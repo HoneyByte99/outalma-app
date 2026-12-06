@@ -122,6 +122,13 @@ void main() {
     await tester.pumpWidget(_page(past, reject));
     await _settle(tester);
     expect(find.byKey(const Key('booking-slot-passed')), findsOneWidget);
+    expect(
+      find.text(
+        'Le créneau est passé : vous pouvez seulement refuser, la demande va expirer.',
+      ),
+      findsOneWidget,
+      reason: 'the header must not still ask to answer before the slot',
+    );
     final accept = tester.widget<ElevatedButton>(
       find.widgetWithText(ElevatedButton, 'Accepter'),
     );

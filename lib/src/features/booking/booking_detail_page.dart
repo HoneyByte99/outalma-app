@@ -1213,6 +1213,11 @@ class _InfoRow extends StatelessWidget {
 // Status header: the status pill and the next step, for this viewer
 // ---------------------------------------------------------------------------
 
+bool _slotPassed(Booking booking) {
+  final at = booking.scheduledAt;
+  return at != null && !at.isAfter(DateTime.now());
+}
+
 class _StatusHeader extends StatelessWidget {
   const _StatusHeader({required this.booking, required this.asProvider});
 
@@ -1224,10 +1229,12 @@ class _StatusHeader extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
     final line = switch (booking.status) {
-      BookingStatus.requested =>
-        asProvider
-            ? l10n.statusLineRequestedProvider
-            : l10n.statusLineRequested,
+      BookingStatus.requested => switch ((asProvider, _slotPassed(booking))) {
+        (true, true) => l10n.statusLineRequestedProviderLate,
+        (true, false) => l10n.statusLineRequestedProvider,
+        (false, true) => l10n.statusLineRequestedLate,
+        (false, false) => l10n.statusLineRequested,
+      },
       BookingStatus.accepted =>
         asProvider ? l10n.statusLineAcceptedProvider : l10n.statusLineAccepted,
       BookingStatus.inProgress =>
@@ -1455,9 +1462,8 @@ class _ProviderActionBarState extends ConsumerState<_ProviderActionBar> {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
     final busy = _loadingAccept || _loadingReject;
-    final at = widget.booking.scheduledAt;
     // Past its slot a request can only be declined; the server expires it.
-    final slotPassed = at != null && !at.isAfter(DateTime.now());
+    final slotPassed = _slotPassed(widget.booking);
 
     return GlassFooter(
       child: Column(

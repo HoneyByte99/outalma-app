@@ -4772,6 +4772,18 @@ abstract class AppLocalizations {
   /// **'Answer before the slot, or the request expires.'**
   String get statusLineRequestedProvider;
 
+  /// No description provided for @statusLineRequestedLate.
+  ///
+  /// In en, this message translates to:
+  /// **'The slot passed without an answer: the request will be cancelled.'**
+  String get statusLineRequestedLate;
+
+  /// No description provided for @statusLineRequestedProviderLate.
+  ///
+  /// In en, this message translates to:
+  /// **'The slot has passed: you can only decline, the request will expire.'**
+  String get statusLineRequestedProviderLate;
+
   /// No description provided for @statusLineAccepted.
   ///
   /// In en, this message translates to:

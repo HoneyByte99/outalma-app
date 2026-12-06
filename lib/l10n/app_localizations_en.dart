@@ -2596,6 +2596,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Answer before the slot, or the request expires.';
 
   @override
+  String get statusLineRequestedLate =>
+      'The slot passed without an answer: the request will be cancelled.';
+
+  @override
+  String get statusLineRequestedProviderLate =>
+      'The slot has passed: you can only decline, the request will expire.';
+
+  @override
   String get statusLineAccepted =>
       'Booking confirmed. The provider will start on the day.';
 

@@ -1229,6 +1229,8 @@
   "timelineExpired": "Expired without a reply",
   "statusLineRequested": "Your request is waiting for the provider's answer.",
   "statusLineRequestedProvider": "Answer before the slot, or the request expires.",
+  "statusLineRequestedLate": "The slot passed without an answer: the request will be cancelled.",
+  "statusLineRequestedProviderLate": "The slot has passed: you can only decline, the request will expire.",
   "statusLineAccepted": "Booking confirmed. The provider will start on the day.",
   "statusLineAcceptedProvider": "Booking confirmed. Start the service on the day.",
   "statusLineInProgress": "Service under way. Confirm the end once the work is done.",

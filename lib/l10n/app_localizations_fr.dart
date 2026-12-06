@@ -2627,6 +2627,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Répondez avant le créneau, sinon la demande expire.';
 
   @override
+  String get statusLineRequestedLate =>
+      'Le créneau est passé sans réponse : la demande va être annulée.';
+
+  @override
+  String get statusLineRequestedProviderLate =>
+      'Le créneau est passé : vous pouvez seulement refuser, la demande va expirer.';
+
+  @override
   String get statusLineAccepted =>
       'Réservation confirmée. Le prestataire démarrera le jour du rendez-vous.';
 

@@ -1168,6 +1168,8 @@
   "timelineExpired": "Expirée sans réponse",
   "statusLineRequested": "Votre demande attend la réponse du prestataire.",
   "statusLineRequestedProvider": "Répondez avant le créneau, sinon la demande expire.",
+  "statusLineRequestedLate": "Le créneau est passé sans réponse : la demande va être annulée.",
+  "statusLineRequestedProviderLate": "Le créneau est passé : vous pouvez seulement refuser, la demande va expirer.",
   "statusLineAccepted": "Réservation confirmée. Le prestataire démarrera le jour du rendez-vous.",
   "statusLineAcceptedProvider": "Réservation confirmée. Démarrez le service le jour du rendez-vous.",
   "statusLineInProgress": "Prestation en cours. Confirmez la fin une fois le travail fait.",
