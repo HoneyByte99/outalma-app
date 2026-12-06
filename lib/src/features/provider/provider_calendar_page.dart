@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 
+import '../shared/app_calendar_style.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app/app_spacing.dart';
 import '../../app/app_theme.dart';
@@ -113,23 +114,8 @@ class _ProviderCalendarPageState extends ConsumerState<ProviderCalendarPage> {
               },
               onPageChanged: (focused) => _focusedDay = focused,
               eventLoader: (day) => _eventsForDay(day, bookings, blockedSlots),
-              calendarStyle: CalendarStyle(
-                todayDecoration: BoxDecoration(
-                  color: oc.primary.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
-                ),
-                todayTextStyle: TextStyle(color: oc.primary),
-                selectedDecoration: BoxDecoration(
-                  color: oc.primary,
-                  shape: BoxShape.circle,
-                ),
-                markerDecoration: BoxDecoration(
-                  color: oc.success,
-                  shape: BoxShape.circle,
-                ),
-                markerSize: 6,
-                markersMaxCount: 3,
-              ),
+              calendarStyle: appCalendarStyle(context, markerColor: oc.success),
+              daysOfWeekStyle: appDaysOfWeekStyle(context),
               headerStyle: HeaderStyle(
                 formatButtonVisible: false,
                 titleCentered: true,
