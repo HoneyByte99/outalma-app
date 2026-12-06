@@ -1243,13 +1243,9 @@ export const setAdminClaim = onCall(async (request) => {
 // Scheduled: booking reminders (every 30 min)
 // ---------------------------------------------------------------------------
 
-/// IANA timezone for a user's country. Cloud Functions run in UTC, so a bare
-/// toLocaleTimeString() prints UTC : "votre RDV à 12:00" for a 14:00 Paris
-/// appointment. Senegal is UTC+0 (correct by accident before this fix); France
-/// is UTC+1/+2. Defaults to Paris (primary market).
-function timeZoneForCountry(country?: string): string {
-  return country === 'SN' ? 'Africa/Dakar' : 'Europe/Paris';
-}
+/// Appointments are given in the service location's time, always Senegal,
+/// as the app shows them (lib/src/domain/booking/service_time.dart).
+const SERVICE_TIME_ZONE = 'Africa/Dakar';
 
 export const sendBookingReminders = onSchedule(
   { schedule: 'every 30 minutes', timeZone: 'Europe/Paris' },
@@ -1293,21 +1289,16 @@ export const sendBookingReminders = onSchedule(
 
       // 24h reminder (between 23.5h and 24.5h before)
       if (!data.reminded24h && diffHours >= 23.5 && diffHours <= 24.5) {
-        // Format the appointment in the customer's local timezone (both
-        // participants share the same market in practice). Without timeZone the
-        // string is UTC : an hour or two off for France.
-        let country: string | undefined;
         let customerName: string | null = null;
         if (customerId) {
           const cs = await db.collection('users').doc(customerId).get();
-          country = cs.data()?.country as string | undefined;
           const name = cs.data()?.displayName;
           customerName = typeof name === 'string' && name.trim().length > 0 ? name : null;
         }
         const timeStr = scheduledAt.toLocaleTimeString('fr-FR', {
           hour: '2-digit',
           minute: '2-digit',
-          timeZone: timeZoneForCountry(country),
+          timeZone: SERVICE_TIME_ZONE,
         });
         // Wrap flag-check + flag-set in a transaction to prevent double-send on scheduler retry
         let shouldSend24h = false;

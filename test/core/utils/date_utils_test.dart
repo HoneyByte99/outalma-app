@@ -55,4 +55,20 @@ void main() {
       expect(label, contains(old.year.toString()));
     });
   });
+
+  group('event times on the device clock', () {
+    test('formatTime shows a UTC instant at the device hour', () {
+      final instant = DateTime.utc(2026, 12, 8, 9, 5);
+      final local = instant.toLocal();
+      final expected =
+          '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+      expect(formatTime(instant), expected);
+    });
+
+    test('isDifferentDay compares device days, not UTC days', () {
+      final a = DateTime(2026, 12, 8, 0, 30).toUtc();
+      final b = DateTime(2026, 12, 8, 23, 30).toUtc();
+      expect(isDifferentDay(a, b), isFalse);
+    });
+  });
 }

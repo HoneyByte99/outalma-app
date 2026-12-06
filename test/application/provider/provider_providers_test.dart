@@ -250,22 +250,28 @@ void main() {
             _b(
               'wrongStatus',
               BookingStatus.done,
-              scheduledAt: DateTime(2026, 5, 10, 9),
+              scheduledAt: DateTime.utc(2026, 5, 10, 9),
             ),
             _b(
               'otherDay',
               BookingStatus.accepted,
-              scheduledAt: DateTime(2026, 5, 11, 9),
+              scheduledAt: DateTime.utc(2026, 5, 11, 9),
             ),
             _b(
               'match',
               BookingStatus.accepted,
-              scheduledAt: DateTime(2026, 5, 10, 14),
+              scheduledAt: DateTime.utc(2026, 5, 10, 14),
             ),
             _b(
               'matchReq',
               BookingStatus.requested,
-              scheduledAt: DateTime(2026, 5, 10, 16),
+              scheduledAt: DateTime.utc(2026, 5, 10, 16),
+            ),
+            // 23:30 in Dakar is already the 11th in Paris: still the 10th.
+            _b(
+              'lateDakar',
+              BookingStatus.accepted,
+              scheduledAt: DateTime.utc(2026, 5, 10, 23, 30),
             ),
           ]),
         );
@@ -274,7 +280,11 @@ void main() {
         final list = await c.read(
           providerBookingsForDateProvider((providerId: 'px', date: day)).future,
         );
-        expect(list.map((b) => b.id).toSet(), {'match', 'matchReq'});
+        expect(list.map((b) => b.id).toSet(), {
+          'match',
+          'matchReq',
+          'lateDakar',
+        });
       },
     );
   });

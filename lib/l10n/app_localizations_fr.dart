@@ -922,6 +922,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get bookingPickSlot => 'Choisir un créneau disponible';
 
   @override
+  String get serviceTimeZoneHint => 'heure de Dakar';
+
+  @override
   String get bookingNoSlots =>
       'Aucun créneau libre ce jour-là. Essayez une autre date.';
 

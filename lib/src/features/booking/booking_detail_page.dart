@@ -17,6 +17,7 @@ import '../../application/phone_share/phone_share_providers.dart';
 import '../../application/review/review_providers.dart';
 import '../../application/service/service_providers.dart';
 import '../../application/user/public_profile_providers.dart';
+import '../../domain/booking/service_time.dart';
 import '../../domain/enums/booking_status.dart';
 import '../../domain/models/booking.dart';
 import '../../domain/models/service.dart';
@@ -29,10 +30,12 @@ import '../shared/maps_launcher.dart';
 import '../shared/user_avatar.dart';
 import '../shared/voice_message_player.dart';
 
-String _formatSchedule(DateTime dt, String locale) {
+/// The appointment at the service location's clock, with that clock named.
+String _formatSchedule(DateTime instant, String locale, String zoneHint) {
+  final dt = toServiceTime(instant);
   final dateFmt = DateFormat('EEE d MMMM yyyy', locale);
   final timeFmt = DateFormat('HH:mm', locale);
-  return '${dateFmt.format(dt)} \u00e0 ${timeFmt.format(dt)}';
+  return '${dateFmt.format(dt)} \u00e0 ${timeFmt.format(dt)} ($zoneHint)';
 }
 
 /// Cancel an accepted/in-progress booking with an optional reason.
@@ -241,7 +244,11 @@ class _DetailContent extends ConsumerWidget {
               title: l10n.bookingSchedule,
               child: _InfoRow(
                 icon: Icons.calendar_today_outlined,
-                label: _formatSchedule(booking.scheduledAt!, locale),
+                label: _formatSchedule(
+                  booking.scheduledAt!,
+                  locale,
+                  l10n.serviceTimeZoneHint,
+                ),
               ),
             ),
             const SizedBox(height: 16),

@@ -20,6 +20,7 @@ import '../../application/service/service_providers.dart';
 import '../../application/user/user_providers.dart';
 import '../../domain/enums/active_mode.dart';
 import '../../core/utils/date_utils.dart' as date_utils;
+import '../../domain/booking/service_time.dart';
 import '../../domain/enums/booking_status.dart';
 import '../../domain/models/booking.dart';
 
@@ -428,7 +429,7 @@ class _BookingCard extends ConsumerWidget {
                       DateFormat(
                         'd MMM, HH:mm',
                         locale,
-                      ).format(booking.scheduledAt!),
+                      ).format(toServiceTime(booking.scheduledAt!)),
                     ),
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: oc.primary,

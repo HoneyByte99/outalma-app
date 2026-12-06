@@ -9,6 +9,7 @@ import '../../core/utils/date_utils.dart' as date_utils;
 import '../shared/mode_badge.dart';
 import '../../application/provider/provider_providers.dart';
 import '../../application/service/service_providers.dart';
+import '../../domain/booking/service_time.dart';
 import '../../domain/enums/booking_status.dart';
 import '../../domain/models/booking.dart';
 import '../shared/booking_status_label.dart';
@@ -286,7 +287,7 @@ class _InboxCard extends ConsumerWidget {
                             DateFormat(
                               'd MMM à HH:mm',
                               'fr_FR',
-                            ).format(booking.scheduledAt!),
+                            ).format(toServiceTime(booking.scheduledAt!)),
                           ),
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(

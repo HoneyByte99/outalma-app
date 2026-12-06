@@ -446,6 +446,7 @@
   "bookingStep2PickDate": "Choisir une date",
   "bookingStep2PickTime": "Choisir une heure",
   "bookingPickSlot": "Choisir un créneau disponible",
+  "serviceTimeZoneHint": "heure de Dakar",
   "bookingNoSlots": "Aucun créneau libre ce jour-là. Essayez une autre date.",
   "bookingProviderUnavailable": "Ce prestataire est indisponible pour le moment.",
   "bookingAddressNotInSenegal": "La prestation doit se situer au Sénégal. Choisissez une adresse au Sénégal.",

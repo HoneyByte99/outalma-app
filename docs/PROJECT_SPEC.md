@@ -1,6 +1,7 @@
 # Outalma — Spec MVP
 
 Marketplace de services à domicile (client ↔ provider), une seule app, France + Sénégal.
+Les prestations ont lieu au Sénégal (décision du 6 décembre 2026) : un rendez-vous se donne à l'heure de Dakar, quel que soit le fuseau du téléphone.
 Cibles : Android, iOS, Web — même codebase Flutter.
 Scope MVP : 100-1 000 users. Pas de paiement intégré.
 

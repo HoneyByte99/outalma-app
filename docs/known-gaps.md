@@ -68,6 +68,8 @@ live.
 
 ## Verified healthy (no need to re-audit)
 
+- Appointment times (2026-12-06): picked, shown and reminded at Dakar time, the service location's clock (Senegal only), on any device; event times show in the device zone. Before, a device in Paris stored 10:00 as 09:00 UTC and showed message times in UTC.
+
 - Booking state machine aligned across Dart / TypeScript / rules / docs.
 - Phone share correctly gated to `accepted/in_progress/done`; the shared number must be the sharer's own (rules), and `users/{uid}` is no longer readable by other accounts (2026-12-06).
 - Chat becomes read-only after `done`; chat only created by `acceptBooking`.

@@ -21,7 +21,9 @@ import '../../data/services/chat_media_service.dart';
 import '../../data/services/geocoding_service.dart';
 import '../../data/services/saved_locations_service.dart';
 import '../../data/services/senegal_location.dart';
+import '../../domain/booking/bookable_hours.dart';
 import '../../domain/booking/booking_submit_error.dart';
+import '../../domain/booking/service_time.dart';
 import '../../domain/models/provider_profile.dart';
 import '../../domain/models/service_zone.dart';
 import '../../domain/utils/current_position.dart';
@@ -235,7 +237,7 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
   DateTime? get _scheduledAt {
     if (_selectedDate == null) return null;
     final time = _selectedTime ?? const TimeOfDay(hour: 9, minute: 0);
-    return DateTime(
+    return serviceInstant(
       _selectedDate!.year,
       _selectedDate!.month,
       _selectedDate!.day,
@@ -423,12 +425,14 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
   }
 
   Future<void> _pickDate() async {
-    final now = DateTime.now();
+    // The calendar shows days at the service location, not on the device.
+    final now = serviceNow();
+    final today = DateTime(now.year, now.month, now.day);
     final picked = await showDatePicker(
       context: context,
-      initialDate: _selectedDate ?? now.add(const Duration(days: 1)),
-      firstDate: now,
-      lastDate: now.add(const Duration(days: 90)),
+      initialDate: _selectedDate ?? today.add(const Duration(days: 1)),
+      firstDate: today,
+      lastDate: today.add(const Duration(days: 90)),
       locale: Localizations.localeOf(context),
     );
     if (picked != null && mounted) {
@@ -470,21 +474,14 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
         providerBookingsForDateProvider(dateKey).future,
       );
 
-      final now = DateTime.now();
-      final slots = <int>[];
-      for (var h = start; h < end; h++) {
-        final slotDt = DateTime(date.year, date.month, date.day, h);
-        if (slotDt.isBefore(now)) continue; // past hour today
-        final isBlocked = blocked.any((s) => s.blocksStart(slotDt));
-        if (isBlocked) continue;
-        final clash = bookings.any(
-          (b) =>
-              b.scheduledAt != null &&
-              b.scheduledAt!.difference(slotDt).inMinutes.abs() < 60,
-        );
-        if (clash) continue;
-        slots.add(h);
-      }
+      final slots = bookableHours(
+        day: date,
+        startHour: start,
+        endHour: end,
+        blocked: blocked,
+        bookings: bookings,
+        now: DateTime.now(),
+      );
       if (!mounted) return;
       setState(() {
         _availableSlots = slots;
@@ -1180,9 +1177,25 @@ class _StepSchedule extends StatelessWidget {
         // Slot picker: only the provider's free hours, no free typing.
         if (selectedDate != null) ...[
           const SizedBox(height: AppSpacing.m),
-          Text(
-            l10n.bookingPickSlot,
-            style: Theme.of(context).textTheme.labelLarge,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                l10n.bookingPickSlot,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  l10n.serviceTimeZoneHint,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 8),
           if (slotsLoading)

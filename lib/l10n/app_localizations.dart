@@ -1760,6 +1760,12 @@ abstract class AppLocalizations {
   /// **'Choose an available time'**
   String get bookingPickSlot;
 
+  /// Shown next to an appointment time: appointments are in the service location's time, always Senegal.
+  ///
+  /// In en, this message translates to:
+  /// **'Dakar time'**
+  String get serviceTimeZoneHint;
+
   /// No description provided for @bookingNoSlots.
   ///
   /// In en, this message translates to:

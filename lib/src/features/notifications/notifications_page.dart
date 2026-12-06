@@ -392,7 +392,7 @@ class _NotificationTile extends StatelessWidget {
     if (diff.inDays < 7) return l10n.notificationTimeDays(diff.inDays);
     // Locale-aware numeric date (fr → d/M/y, en → M/d/y) instead of a hardcoded
     // order.
-    return DateFormat.yMd(l10n.localeName).format(dt);
+    return DateFormat.yMd(l10n.localeName).format(dt.toLocal());
   }
 
   @override

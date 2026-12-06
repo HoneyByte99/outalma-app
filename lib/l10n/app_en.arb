@@ -446,6 +446,10 @@
   "bookingStep2PickDate": "Choose a date",
   "bookingStep2PickTime": "Choose a time",
   "bookingPickSlot": "Choose an available time",
+  "serviceTimeZoneHint": "Dakar time",
+  "@serviceTimeZoneHint": {
+    "description": "Shown next to an appointment time: appointments are in the service location's time, always Senegal."
+  },
   "bookingNoSlots": "No free slots that day. Try another date.",
   "bookingProviderUnavailable": "This provider is currently unavailable.",
   "bookingAddressNotInSenegal": "The service must take place in Senegal. Please choose an address in Senegal.",

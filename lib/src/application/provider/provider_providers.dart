@@ -5,6 +5,7 @@ import '../../application/auth/auth_state.dart';
 import '../../application/booking/booking_providers.dart';
 import '../../application/service/service_providers.dart';
 import '../../data/repositories/firestore_provider_repository.dart';
+import '../../domain/booking/service_time.dart';
 import '../../domain/enums/booking_status.dart';
 import '../../domain/models/blocked_slot.dart';
 import '../../domain/models/booking.dart';
@@ -204,7 +205,7 @@ final blockedSlotsForProviderProvider = StreamProvider.autoDispose
       return ref.watch(providerRepositoryProvider).watchBlockedSlots(uid);
     });
 
-/// Bookings for a specific provider on a specific date (accepted/in_progress).
+/// Active bookings of a provider on a calendar day at the service location.
 final providerBookingsForDateProvider = StreamProvider.autoDispose
     .family<List<Booking>, ({String providerId, DateTime date})>((ref, params) {
       return ref
@@ -220,9 +221,7 @@ final providerBookingsForDateProvider = StreamProvider.autoDispose
                   b.status != BookingStatus.requested) {
                 return false;
               }
-              return b.scheduledAt!.year == params.date.year &&
-                  b.scheduledAt!.month == params.date.month &&
-                  b.scheduledAt!.day == params.date.day;
+              return isOnServiceDay(b.scheduledAt!, params.date);
             }).toList(),
           );
     });

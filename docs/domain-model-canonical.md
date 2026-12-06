@@ -168,7 +168,7 @@ Firestore collection: `bookings/{bookingId}` (top-level, not subcollection)
 | `serviceId` | String | Reference to the service |
 | `status` | String | See BookingStatus above |
 | `requestMessage` | String | Free-text message from client |
-| `scheduledAt` | Timestamp? | Structured date/time for the appointment (preferred) |
+| `scheduledAt` | Timestamp? | Structured date/time for the appointment (preferred). An instant; picked, shown and reminded at the service location's clock, Africa/Dakar (UTC+0, no DST), whatever the device zone (lib/src/domain/booking/service_time.dart). Event times (createdAt, messages, timeline, notifications) show in the device zone. |
 | `schedule` | Map? | Legacy slot info (freeform, kept for backwards compat) |
 | `addressSnapshot` | Map? | Client address at time of booking. Shape: `{address: string, lat?: number, lng?: number}` : coordinates come from Google Places when the user picks an autocomplete suggestion and power the distance estimate + directions button on the booking detail page. |
 | `chatId` | String? | Set by `acceptBooking()` Cloud Function |

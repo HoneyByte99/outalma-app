@@ -910,6 +910,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingPickSlot => 'Choose an available time';
 
   @override
+  String get serviceTimeZoneHint => 'Dakar time';
+
+  @override
   String get bookingNoSlots => 'No free slots that day. Try another date.';
 
   @override

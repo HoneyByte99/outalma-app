@@ -12,6 +12,7 @@ import '../../app/router.dart';
 import '../../application/auth/auth_providers.dart';
 import '../../application/auth/auth_state.dart';
 import '../../application/provider/provider_providers.dart';
+import '../../domain/booking/service_time.dart';
 import '../../domain/enums/booking_status.dart';
 import '../shared/booking_status_label.dart';
 import '../../application/service/service_providers.dart';
@@ -259,7 +260,7 @@ class _ProviderCalendarPageState extends ConsumerState<ProviderCalendarPage> {
     final events = <Object>[];
     for (final b in bookings) {
       if (b.scheduledAt != null &&
-          isSameDay(b.scheduledAt!, day) &&
+          isOnServiceDay(b.scheduledAt!, day) &&
           b.status.isActive) {
         events.add(b);
       }
@@ -323,7 +324,7 @@ class _DayDetailSliver extends ConsumerWidget {
     final oc = context.oc;
     final dayBookings = bookings.where((b) {
       return b.scheduledAt != null &&
-          isSameDay(b.scheduledAt!, day) &&
+          isOnServiceDay(b.scheduledAt!, day) &&
           b.status.isActive;
     }).toList()..sort((a, b) => a.scheduledAt!.compareTo(b.scheduledAt!));
 
@@ -475,8 +476,9 @@ class _UpcomingBookingTile extends ConsumerWidget {
         .valueOrNull;
     final dateFmt = DateFormat('EEE d MMM', locale);
     final timeFmt = DateFormat('HH:mm', locale);
-    final dateStr = dateFmt.format(booking.scheduledAt!);
-    final timeStr = timeFmt.format(booking.scheduledAt!);
+    final slot = toServiceTime(booking.scheduledAt!);
+    final dateStr = dateFmt.format(slot);
+    final timeStr = timeFmt.format(slot);
 
     return GestureDetector(
       onTap: () => context.push(AppRoutes.bookingDeepLink(booking.id)),
@@ -508,7 +510,7 @@ class _UpcomingBookingTile extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    booking.scheduledAt!.day.toString(),
+                    slot.day.toString(),
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       color: oc.primary,
                       fontWeight: FontWeight.w700,
@@ -563,7 +565,7 @@ class _BookingTile extends ConsumerWidget {
         .valueOrNull;
     final timeFmt = DateFormat('HH:mm', locale);
     final timeStr = booking.scheduledAt != null
-        ? timeFmt.format(booking.scheduledAt!)
+        ? timeFmt.format(toServiceTime(booking.scheduledAt!))
         : '-';
 
     return GestureDetector(
