@@ -62,7 +62,7 @@ Dernière mise à jour : 2026-04-04
 - [x] Booking history: active + completed tabs
 - [x] Mini calendrier client (TableCalendar 2 semaines, markers, filtre par jour)
 - [x] Booking detail / status timeline
-- [x] Annulation booking (status=requested uniquement)
+- [x] Annulation booking (tant qu'elle est active, motif facultatif après acceptation)
 - [ ] Service detail: affichage carte avec zones de service (Google Maps widget)
 - [ ] Pagination sur les listes de services
 

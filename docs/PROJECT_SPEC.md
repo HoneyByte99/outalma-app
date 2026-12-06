@@ -16,12 +16,14 @@ Scope MVP : 100-1 000 users. Pas de paiement intégré.
    requested → accepted    (provider: acceptBooking)
    requested → rejected    (provider: rejectBooking)
    requested → cancelled   (client OU provider: cancelBooking)
-   accepted  → in_progress (provider: markInProgress)
-   in_progress → done      (client: confirmDone)
+   accepted  → in_progress (provider: markInProgress, au plus tôt une heure avant scheduledAt)
+   accepted  → cancelled   (client OU provider: cancelBooking, motif facultatif)
+   in_progress → done      (client: confirmDone ; ou système 48 h après max(startedAt, scheduledAt))
+   in_progress → cancelled (client OU provider: cancelBooking, motif facultatif)
    ```
-   Pas d'annulation après accept en MVP. Pas d'autre transition directe.
+   Une réservation s'annule par l'un ou l'autre tant qu'elle est active (`requested`, `accepted`, `in_progress`) ; l'annulation enregistre `cancelledBy` et, s'il est donné, `cancelReason`. `done`, `rejected` et `cancelled` sont terminaux. Pas d'autre transition directe.
 
-3. **Chat booking-gated.** Pas de messagerie libre. Un chat est créé uniquement par `acceptBooking()`. Inaccessible avant et après annulation/rejet.
+3. **Chat booking-gated.** Pas de messagerie libre. Un chat est créé uniquement par `acceptBooking()` : il n'existe donc pas pour une demande rejetée ou annulée avant acceptation. Après `done` ou une annulation postérieure à l'acceptation, il reste lisible par les participants comme historique, en lecture seule.
 
 4. **Téléphone privé (BlaBlaCar).** Le numéro n'est jamais public. Une fois le booking `accepted`, chaque participant peut choisir de partager le sien, après confirmation, tant que la prestation n'est pas terminée ; il peut le retirer à tout moment. Un numéro partagé reste lisible par l'autre participant, `done` compris.
 
@@ -50,7 +52,7 @@ Scope MVP : 100-1 000 users. Pas de paiement intégré.
 - Service detail + zones de service (multi-zones avec lat/lng/rayon)
 - Créer une demande de booking (date structurée `scheduledAt` + adresse autocomplete + message libre)
 - Détection de conflits (bookings existants + créneaux bloqués du provider)
-- Suivi booking (timeline de statuts) + annulation si `status=requested`
+- Suivi booking (timeline de statuts) + annulation tant que la réservation est active (motif facultatif après acceptation)
 - Mini calendrier des bookings en cours (TableCalendar 2 semaines)
 - Chat (après accept uniquement) : texte, images (galerie + caméra), messages vocaux
 - Laisser un avis (après done)
@@ -201,6 +203,8 @@ Collection racine (pas de sous-collection).
 | `acceptedAt` | Timestamp? | Défini par `acceptBooking()` |
 | `rejectedAt` | Timestamp? | Défini par `rejectBooking()` |
 | `cancelledAt` | Timestamp? | Défini par `cancelBooking()` |
+| `cancelledBy` | String? | uid de la partie qui a annulé, défini par `cancelBooking()` |
+| `cancelReason` | String? | Motif facultatif (500 caractères au plus), défini par `cancelBooking()` |
 | `startedAt` | Timestamp? | Défini par `markInProgress()` |
 | `doneAt` | Timestamp? | Défini par `confirmDone()` |
 
@@ -312,7 +316,7 @@ Deny-by-default. Règles complètes dans `firebase/firestore.rules`.
 | `createBooking(providerId, serviceId, requestMessage, scheduledAt?, schedule?, addressSnapshot?)` | Client | Auth requis, scheduledAt doit être futur si fourni | Crée booking status=requested, stocke `reminded24h=false`, `reminded1h=false` |
 | `acceptBooking(bookingId)` | Provider | status=requested, appelant=provider (ou admin) | status=accepted, crée chat, set chatId + acceptedAt |
 | `rejectBooking(bookingId)` | Provider | status=requested, appelant=provider (ou admin) | status=rejected, set rejectedAt |
-| `cancelBooking(bookingId)` | Client ou Provider | status=requested, appelant=participant (ou admin) | status=cancelled, set cancelledAt |
+| `cancelBooking(bookingId, reason?)` | Client ou Provider | status ∈ {requested, accepted, in_progress}, appelant=participant (ou admin) | status=cancelled, set cancelledAt, cancelledBy, cancelReason si donné |
 | `markInProgress(bookingId)` | Provider | status=accepted, appelant=provider (ou admin) | status=in_progress, set startedAt |
 | `confirmDone(bookingId)` | Client | status=in_progress, appelant=client (ou admin) | status=done, set doneAt |
 | `setAdminClaim(uid, admin)` | Admin | Appelant=admin | Pose ou retire le custom claim admin |
