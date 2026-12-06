@@ -2566,4 +2566,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookingYourReview => 'Your review';
+
+  @override
+  String get bookingRejectTitle => 'Decline the request?';
+
+  @override
+  String get bookingRejectContent =>
+      'The client will be told and can pick another slot or provider.';
+
+  @override
+  String get bookingRejectReasonHint => 'A word for the client (optional)';
+
+  @override
+  String get bookingAcceptExpired =>
+      'The slot has passed: this request can no longer be accepted.';
+
+  @override
+  String get timelineAutoClosed => 'Closed automatically';
+
+  @override
+  String get timelineExpired => 'Expired without a reply';
 }

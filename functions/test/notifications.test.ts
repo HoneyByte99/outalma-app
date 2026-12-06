@@ -435,6 +435,42 @@ describe('onBookingStatusChange → recipient selection', () => {
     expect(provDone?.senderName).toBe('Astou');
   });
 
+  it('on an auto-close, tells both sides nobody confirmed', async () => {
+    await seedUser(customer, { pushToken: 'tok-cust' });
+    await seedUser(provider, { pushToken: 'tok-prov' });
+    await runChange(
+      { status: 'in_progress', customerId: customer, providerId: provider },
+      { status: 'done', customerId: customer, providerId: provider, autoClosed: true }
+    );
+    const prov = (await getNotifications(provider))[0];
+    const cust = (await getNotifications(customer))[0];
+    expect(prov?.body).toContain('automatiquement');
+    expect(prov?.body).not.toContain('Le client a confirmé');
+    expect(cust?.body).toContain('automatiquement');
+  });
+
+  it('on an expired request, tells both sides it expired', async () => {
+    await seedUser(customer, { pushToken: 'tok-cust' });
+    await seedUser(provider, { pushToken: 'tok-prov' });
+    await runChange(
+      { status: 'requested', customerId: customer, providerId: provider },
+      {
+        status: 'cancelled',
+        customerId: customer,
+        providerId: provider,
+        cancelledBy: 'system',
+        cancelReason: 'expired',
+      }
+    );
+    const cust = await getNotifications(customer);
+    const prov = await getNotifications(provider);
+    expect(cust).toHaveLength(1);
+    expect(prov).toHaveLength(1);
+    expect(cust[0]?.title).toContain('Demande expirée');
+    expect(cust[0]?.audience).toBe('client');
+    expect(prov[0]?.audience).toBe('provider');
+  });
+
   it('on cancel, notifies the party who did NOT cancel', async () => {
     await seedUser(customer, { pushToken: 'tok-cust' });
     await seedUser(provider, { pushToken: 'tok-prov' });

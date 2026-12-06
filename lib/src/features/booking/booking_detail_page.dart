@@ -998,34 +998,49 @@ class _StatusTimeline extends StatelessWidget {
     return Column(
       children: events.asMap().entries.map((entry) {
         final isLast = entry.key == events.length - 1;
-        final (label, date, isActive) = entry.value;
+        final (label, date, isActive, note) = entry.value;
         return _TimelineRow(
           label: label,
           date: date,
           isActive: isActive,
+          note: note,
           showLine: !isLast,
         );
       }).toList(),
     );
   }
 
-  List<(String, DateTime?, bool)> _buildEvents(AppLocalizations l10n) {
+  /// Label, date, reached, and the reason given when there is one.
+  List<(String, DateTime?, bool, String?)> _buildEvents(AppLocalizations l10n) {
     return [
-      (l10n.timelineRequestSent, booking.createdAt, true),
+      (l10n.timelineRequestSent, booking.createdAt, true, null),
       if (booking.acceptedAt != null)
-        (l10n.timelineAccepted, booking.acceptedAt, true),
+        (l10n.timelineAccepted, booking.acceptedAt, true, null),
       if (booking.rejectedAt != null)
-        (l10n.timelineRejected, booking.rejectedAt, true),
+        (l10n.timelineRejected, booking.rejectedAt, true, booking.rejectReason),
       if (booking.startedAt != null)
-        (l10n.timelineInProgress, booking.startedAt, true),
+        (l10n.timelineInProgress, booking.startedAt, true, null),
       if (booking.cancelledAt != null)
-        (l10n.timelineCancelled, booking.cancelledAt, true),
-      if (booking.doneAt != null) (l10n.timelineDone, booking.doneAt, true),
+        booking.expired
+            ? (l10n.timelineExpired, booking.cancelledAt, true, null)
+            : (
+                l10n.timelineCancelled,
+                booking.cancelledAt,
+                true,
+                booking.cancelReason,
+              ),
+      if (booking.doneAt != null)
+        (
+          booking.autoClosed ? l10n.timelineAutoClosed : l10n.timelineDone,
+          booking.doneAt,
+          true,
+          null,
+        ),
       // Future milestone
       if (booking.status == BookingStatus.requested)
-        (l10n.timelinePendingResponse, null, false),
+        (l10n.timelinePendingResponse, null, false, null),
       if (booking.status == BookingStatus.accepted)
-        (l10n.timelineUpcoming, null, false),
+        (l10n.timelineUpcoming, null, false, null),
     ];
   }
 }
@@ -1036,12 +1051,14 @@ class _TimelineRow extends StatelessWidget {
     required this.date,
     required this.isActive,
     required this.showLine,
+    this.note,
   });
 
   final String label;
   final DateTime? date;
   final bool isActive;
   final bool showLine;
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -1103,6 +1120,16 @@ class _TimelineRow extends StatelessWidget {
                       style: Theme.of(
                         context,
                       ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
+                    ),
+                  ],
+                  if (note != null && note!.trim().isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      '« ${note!.trim()} »',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: oc.primaryText,
+                        fontStyle: FontStyle.italic,
+                      ),
                     ),
                   ],
                 ],
@@ -1276,7 +1303,11 @@ class _ProviderActionBarState extends ConsumerState<_ProviderActionBar> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.message ?? acceptErrMsg),
+            content: Text(
+              e.message == 'booking_expired'
+                  ? AppLocalizations.of(context)!.bookingAcceptExpired
+                  : e.message ?? acceptErrMsg,
+            ),
             backgroundColor: context.oc.error,
           ),
         );
@@ -1296,11 +1327,25 @@ class _ProviderActionBarState extends ConsumerState<_ProviderActionBar> {
   }
 
   Future<void> _reject() async {
-    final rejectedMsg = AppLocalizations.of(context)!.bookingRejected;
-    final rejectErrMsg = AppLocalizations.of(context)!.bookingRejectError;
+    final l10n = AppLocalizations.of(context)!;
+    final rejectedMsg = l10n.bookingRejected;
+    final rejectErrMsg = l10n.bookingRejectError;
+    final reason = await showTextSheet(
+      context,
+      title: l10n.bookingRejectTitle,
+      message: l10n.bookingRejectContent,
+      confirmLabel: l10n.bookingReject,
+      cancelLabel: l10n.bookingBack,
+      destructive: true,
+      field: SheetField(hint: l10n.bookingRejectReasonHint),
+      confirmKey: const Key('booking-reject-confirm'),
+    );
+    if (reason == null || !mounted) return;
     setState(() => _loadingReject = true);
     try {
-      await ref.read(rejectBookingUseCaseProvider).call(widget.booking.id);
+      await ref
+          .read(rejectBookingUseCaseProvider)
+          .call(widget.booking.id, reason: reason);
       if (mounted) {
         ScaffoldMessenger.of(
           context,
@@ -1334,44 +1379,64 @@ class _ProviderActionBarState extends ConsumerState<_ProviderActionBar> {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
     final busy = _loadingAccept || _loadingReject;
+    final at = widget.booking.scheduledAt;
+    // Past its slot a request can only be declined; the server expires it.
+    final slotPassed = at != null && !at.isAfter(DateTime.now());
 
     return GlassFooter(
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: OutlinedButton(
-              onPressed: busy ? null : _reject,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: oc.error,
-                side: BorderSide(color: oc.error),
+          if (slotPassed) ...[
+            Text(
+              l10n.bookingAcceptExpired,
+              key: const Key('booking-slot-passed'),
+              textAlign: TextAlign.center,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
+            ),
+            const SizedBox(height: 8),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: busy ? null : _reject,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: oc.error,
+                    side: BorderSide(color: oc.error),
+                  ),
+                  child: _loadingReject
+                      ? SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: oc.error,
+                          ),
+                        )
+                      : Text(l10n.bookingReject),
+                ),
               ),
-              child: _loadingReject
-                  ? SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: oc.error,
-                      ),
-                    )
-                  : Text(l10n.bookingReject),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: ElevatedButton(
-              onPressed: busy ? null : _accept,
-              child: _loadingAccept
-                  ? SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: oc.cardSurface,
-                      ),
-                    )
-                  : Text(l10n.bookingAccept),
-            ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: busy || slotPassed ? null : _accept,
+                  child: _loadingAccept
+                      ? SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: oc.cardSurface,
+                          ),
+                        )
+                      : Text(l10n.bookingAccept),
+                ),
+              ),
+            ],
           ),
         ],
       ),

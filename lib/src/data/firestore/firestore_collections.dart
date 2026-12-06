@@ -412,6 +412,8 @@ class FirestoreCollections {
       audioMessageUrl: data['audioMessageUrl'] as String?,
       cancelReason: data['cancelReason'] as String?,
       cancelledBy: data['cancelledBy'] as String?,
+      rejectReason: data['rejectReason'] as String?,
+      autoClosed: data['autoClosed'] == true,
     );
   }
 
@@ -451,6 +453,8 @@ class FirestoreCollections {
       // bookings today; this keeps the serializer aligned with the model).
       if (booking.cancelReason != null) 'cancelReason': booking.cancelReason,
       if (booking.cancelledBy != null) 'cancelledBy': booking.cancelledBy,
+      if (booking.rejectReason != null) 'rejectReason': booking.rejectReason,
+      if (booking.autoClosed) 'autoClosed': true,
     };
   }
 

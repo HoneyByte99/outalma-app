@@ -62,6 +62,7 @@ export async function seedBooking(
     providerId: string;
     status: string;
     chatId?: string;
+    scheduledAt?: admin.firestore.Timestamp;
   }
 ): Promise<void> {
   await db().collection('bookings').doc(id).set({

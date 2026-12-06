@@ -1220,5 +1220,11 @@
   "reviewAbout": "Your review of {name}",
   "@reviewAbout": {"placeholders": {"name": {"type": "String"}}},
   "reviewClosed": "Reviews close 14 days after the service.",
-  "bookingYourReview": "Your review"
+  "bookingYourReview": "Your review",
+  "bookingRejectTitle": "Decline the request?",
+  "bookingRejectContent": "The client will be told and can pick another slot or provider.",
+  "bookingRejectReasonHint": "A word for the client (optional)",
+  "bookingAcceptExpired": "The slot has passed: this request can no longer be accepted.",
+  "timelineAutoClosed": "Closed automatically",
+  "timelineExpired": "Expired without a reply"
 }

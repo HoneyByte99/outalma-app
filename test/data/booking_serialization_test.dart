@@ -179,6 +179,38 @@ void main() {
     });
   });
 
+  group('Booking serialization — server markers', () {
+    test(
+      'autoClosed and rejectReason are read from the server fields',
+      () async {
+        await fakeDb.collection('bookings').doc('b_srv').set({
+          'customerId': 'c',
+          'providerId': 'p',
+          'serviceId': 's',
+          'status': 'done',
+          'requestMessage': 'x',
+          'createdAt': DateTime(2024, 1, 15).toUtc(),
+          'autoClosed': true,
+          'rejectReason': 'Indisponible',
+        });
+        final b = (await FirestoreCollections.bookings(
+          fakeDb,
+        ).doc('b_srv').get()).data()!;
+        expect(b.autoClosed, isTrue);
+        expect(b.rejectReason, 'Indisponible');
+      },
+    );
+
+    test('a booking without the markers is not auto-closed', () async {
+      final booking = _makeBooking(status: BookingStatus.done);
+      final col = FirestoreCollections.bookings(fakeDb);
+      await col.doc(booking.id).set(booking);
+      final b = (await col.doc(booking.id).get()).data()!;
+      expect(b.autoClosed, isFalse);
+      expect(b.expired, isFalse);
+    });
+  });
+
   group('Booking serialization — timestamp fields', () {
     test('all timestamp fields roundtrip with millisecond precision', () async {
       final t = DateTime(2024, 3, 10, 14, 30, 0).toUtc();

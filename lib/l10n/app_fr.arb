@@ -1159,5 +1159,11 @@
   "reviewAbout": "Votre avis sur {name}",
   "@reviewAbout": {"placeholders": {"name": {"type": "String"}}},
   "reviewClosed": "Les avis se ferment 14 jours après la prestation.",
-  "bookingYourReview": "Votre avis"
+  "bookingYourReview": "Votre avis",
+  "bookingRejectTitle": "Refuser la demande ?",
+  "bookingRejectContent": "Le client sera prévenu et pourra choisir un autre créneau ou un autre prestataire.",
+  "bookingRejectReasonHint": "Un mot pour le client (facultatif)",
+  "bookingAcceptExpired": "Le créneau est passé : cette demande ne peut plus être acceptée.",
+  "timelineAutoClosed": "Clôturée automatiquement",
+  "timelineExpired": "Expirée sans réponse"
 }

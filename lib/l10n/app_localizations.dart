@@ -4723,6 +4723,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your review'**
   String get bookingYourReview;
+
+  /// No description provided for @bookingRejectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline the request?'**
+  String get bookingRejectTitle;
+
+  /// No description provided for @bookingRejectContent.
+  ///
+  /// In en, this message translates to:
+  /// **'The client will be told and can pick another slot or provider.'**
+  String get bookingRejectContent;
+
+  /// No description provided for @bookingRejectReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A word for the client (optional)'**
+  String get bookingRejectReasonHint;
+
+  /// No description provided for @bookingAcceptExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The slot has passed: this request can no longer be accepted.'**
+  String get bookingAcceptExpired;
+
+  /// No description provided for @timelineAutoClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed automatically'**
+  String get timelineAutoClosed;
+
+  /// No description provided for @timelineExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired without a reply'**
+  String get timelineExpired;
 }
 
 class _AppLocalizationsDelegate

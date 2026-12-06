@@ -2597,4 +2597,24 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get bookingYourReview => 'Votre avis';
+
+  @override
+  String get bookingRejectTitle => 'Refuser la demande ?';
+
+  @override
+  String get bookingRejectContent =>
+      'Le client sera prévenu et pourra choisir un autre créneau ou un autre prestataire.';
+
+  @override
+  String get bookingRejectReasonHint => 'Un mot pour le client (facultatif)';
+
+  @override
+  String get bookingAcceptExpired =>
+      'Le créneau est passé : cette demande ne peut plus être acceptée.';
+
+  @override
+  String get timelineAutoClosed => 'Clôturée automatiquement';
+
+  @override
+  String get timelineExpired => 'Expirée sans réponse';
 }

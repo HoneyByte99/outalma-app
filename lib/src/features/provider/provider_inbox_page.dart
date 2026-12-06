@@ -9,6 +9,7 @@ import '../../core/utils/date_utils.dart' as date_utils;
 import '../shared/mode_badge.dart';
 import '../../application/provider/provider_providers.dart';
 import '../../application/service/service_providers.dart';
+import '../../domain/booking/booking_order.dart';
 import '../../domain/booking/service_time.dart';
 import '../../domain/enums/booking_status.dart';
 import '../../domain/models/booking.dart';
@@ -123,8 +124,7 @@ class _RequestsTab extends ConsumerWidget {
         if (bookings.isEmpty) {
           return const _EmptyState(kind: _InboxEmptyKind.requests);
         }
-        final sorted = [...bookings]
-          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        final sorted = [...bookings]..sort(byAppointment);
         return ListView.separated(
           padding: EdgeInsets.fromLTRB(
             20,

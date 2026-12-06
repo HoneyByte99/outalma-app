@@ -405,6 +405,7 @@ export const acceptBooking = onCall(async (request) => {
       providerId?: string;
       status?: BookingStatus;
       chatId?: string;
+      scheduledAt?: Timestamp | null;
     };
 
     if (!booking.providerId || !booking.customerId) {
@@ -422,6 +423,11 @@ export const acceptBooking = onCall(async (request) => {
     const isAdmin = request.auth?.token?.admin === true;
     if (!isAdmin && booking.providerId !== uid) {
       throw new HttpsError('permission-denied', 'Only the provider can accept this booking.');
+    }
+
+    // A request whose appointment has passed can no longer be accepted.
+    if (booking.scheduledAt && booking.scheduledAt.toMillis() <= Date.now()) {
+      throw new HttpsError('failed-precondition', 'booking_expired');
     }
 
     const chatId = booking.chatId ?? chatIdForBooking(bookingId);
@@ -458,6 +464,13 @@ export const rejectBooking = onCall(async (request) => {
   assertAuthenticated(uid);
 
   const bookingId = requireString(request.data?.bookingId, 'bookingId');
+  // Optional reason shown to the client, bounded like a cancel reason.
+  const reason = typeof request.data?.reason === 'string'
+    ? (request.data.reason as string).trim()
+    : '';
+  if (reason.length > 500) {
+    throw new HttpsError('invalid-argument', 'reason is too long (max 500 chars).');
+  }
   const bookingRef = db.collection('bookings').doc(bookingId);
 
   const result = await db.runTransaction(async (tx) => {
@@ -488,7 +501,8 @@ export const rejectBooking = onCall(async (request) => {
     // IMPORTANT: do NOT create a chat on reject.
     tx.update(bookingRef, {
       status: 'rejected' as BookingStatus,
-      rejectedAt: FieldValue.serverTimestamp()
+      rejectedAt: FieldValue.serverTimestamp(),
+      ...(reason ? { rejectReason: reason } : {}),
     });
 
     return { bookingId };
@@ -587,6 +601,9 @@ export const onMessageCreate = onDocumentCreated(
   }
 );
 
+/// cancelReason of a request the provider never answered before its slot.
+const EXPIRED_REASON = 'expired';
+
 export const onBookingStatusChange = onDocumentUpdated(
   'bookings/{bookingId}',
   async (event) => {
@@ -600,6 +617,8 @@ export const onBookingStatusChange = onDocumentUpdated(
       customerId?: string;
       providerId?: string;
       cancelledBy?: string;
+      cancelReason?: string;
+      autoClosed?: boolean;
     } | undefined;
 
     if (!before || !after) return;
@@ -675,13 +694,17 @@ export const onBookingStatusChange = onDocumentUpdated(
           });
         }
         break;
-      case 'done':
+      case 'done': {
+        // An auto-close is nobody's confirmation: say so to both sides.
+        const auto = after.autoClosed === true;
         if (customerId) {
           notifications.push({
             uids: [customerId],
             type: 'booking_done',
             title: titleWithSender('Prestation terminée', providerName),
-            body: 'Comment s\'est passée la prestation ? Laissez un avis.',
+            body: auto
+              ? 'La réservation a été clôturée automatiquement. Comment s\'est passée la prestation ? Laissez un avis.'
+              : 'Comment s\'est passée la prestation ? Laissez un avis.',
             audience: 'client',
             senderId: providerId,
             senderName: providerName,
@@ -692,24 +715,33 @@ export const onBookingStatusChange = onDocumentUpdated(
             uids: [providerId],
             type: 'booking_done',
             title: titleWithSender('Prestation terminée', customerName),
-            body: 'Le client a confirmé la fin de la prestation. Laissez-lui un avis.',
+            body: auto
+              ? 'La réservation a été clôturée automatiquement, sans confirmation du client. Laissez-lui un avis.'
+              : 'Le client a confirmé la fin de la prestation. Laissez-lui un avis.',
             audience: 'provider',
             senderId: customerId,
             senderName: customerName,
           });
         }
         break;
+      }
       case 'cancelled': {
         // Notify the party who did NOT trigger the cancellation, each in their
-        // own role, so they don't show up for a service that's off.
+        // own role, so they don't show up for a service that's off. A request
+        // expired by the system is news to both.
         const canceller = after.cancelledBy;
+        const expired = canceller === 'system' && after.cancelReason === EXPIRED_REASON;
         const body = 'Cette réservation est annulée. Le créneau est de nouveau libre.';
         if (customerId && customerId !== canceller) {
           notifications.push({
             uids: [customerId],
             type: 'booking_cancelled',
-            title: titleWithSender('Réservation annulée', providerName),
-            body,
+            title: expired
+              ? titleWithSender('Demande expirée', providerName)
+              : titleWithSender('Réservation annulée', providerName),
+            body: expired
+              ? 'Le prestataire n\'a pas répondu avant le créneau. Choisissez un autre créneau ou un autre prestataire.'
+              : body,
             audience: 'client',
             senderId: providerId,
             senderName: providerName,
@@ -719,8 +751,12 @@ export const onBookingStatusChange = onDocumentUpdated(
           notifications.push({
             uids: [providerId],
             type: 'booking_cancelled',
-            title: titleWithSender('Réservation annulée', customerName),
-            body,
+            title: expired
+              ? titleWithSender('Demande expirée', customerName)
+              : titleWithSender('Réservation annulée', customerName),
+            body: expired
+              ? 'Le créneau est passé sans réponse : la demande est annulée.'
+              : body,
             audience: 'provider',
             senderId: customerId,
             senderName: customerName,
@@ -1414,59 +1450,140 @@ export const sendBookingReminders = onSchedule(
 
 /// 48h, the delay fixed on 2026-08-13 (SPEC section 1.5).
 const AUTO_CLOSE_AFTER_MS = 48 * 60 * 60 * 1000;
+/// The client is asked to confirm or report halfway to the auto-close.
+const DONE_REMINDER_AFTER_MS = 24 * 60 * 60 * 1000;
 
 export const autoCloseStaleBookings = onSchedule(
   { schedule: 'every 60 minutes', timeZone: 'Europe/Paris' },
   async () => {
-    const cutoff = Timestamp.fromMillis(
-      Date.now() - AUTO_CLOSE_AFTER_MS
-    );
+    const now = Date.now();
+    const closeCutoff = now - AUTO_CLOSE_AFTER_MS;
+    const remindCutoff = now - DONE_REMINDER_AFTER_MS;
 
-    // status == in_progress AND startedAt <= cutoff. Needs the composite index
-    // (status asc, startedAt asc) added to firestore.indexes.json.
+    // status == in_progress AND startedAt <= the reminder cutoff, the earlier
+    // of the two steps. Needs the composite index (status asc, startedAt asc)
+    // added to firestore.indexes.json.
     const snap = await db
       .collection('bookings')
       .where('status', '==', 'in_progress')
-      .where('startedAt', '<=', cutoff)
+      .where('startedAt', '<=', Timestamp.fromMillis(remindCutoff))
       .get();
 
     let closed = 0;
+    let reminded = 0;
 
     for (const doc of snap.docs) {
       // Re-read and re-check inside the transaction: another scheduler run (retry
       // or overlap) or a manual confirmDone/cancelBooking may have moved this
       // booking since the query. Only a booking that is STILL in_progress and
-      // STILL past the cutoff is closed, which makes the job idempotent.
-      const didClose = await db.runTransaction(async (tx) => {
+      // STILL past the cutoff is touched, which makes the job idempotent.
+      const outcome = await db.runTransaction(async (tx) => {
+        const fresh = await tx.get(doc.ref);
+        if (!fresh.exists) return null;
+        const b = fresh.data() as {
+          status?: BookingStatus;
+          customerId?: string;
+          providerId?: string;
+          startedAt?: Timestamp | null;
+          scheduledAt?: Timestamp | null;
+          doneReminderSentAt?: Timestamp | null;
+        };
+        if (b.status !== 'in_progress' || !b.startedAt) return null;
+        // A booking started ahead of its appointment counts from the appointment.
+        const from = Math.max(
+          b.startedAt.toMillis(),
+          b.scheduledAt ? b.scheduledAt.toMillis() : 0
+        );
+        if (from <= closeCutoff) {
+          tx.update(doc.ref, {
+            status: 'done' as BookingStatus,
+            doneAt: FieldValue.serverTimestamp(),
+            autoClosed: true,
+            closedBy: 'system',
+          });
+          return { kind: 'closed' as const };
+        }
+        if (from <= remindCutoff && !b.doneReminderSentAt && b.customerId) {
+          tx.update(doc.ref, { doneReminderSentAt: FieldValue.serverTimestamp() });
+          return {
+            kind: 'remind' as const,
+            customerId: b.customerId,
+            providerId: b.providerId,
+          };
+        }
+        return null;
+      });
+      if (outcome?.kind === 'closed') closed++;
+      if (outcome?.kind === 'remind') {
+        reminded++;
+        const providerName = await resolveDisplayName(outcome.providerId);
+        const title = titleWithSender('La prestation est-elle terminée ?', providerName);
+        const body =
+          'Confirmez la fin dans la réservation, ou signalez un problème. Sans réponse, elle sera clôturée automatiquement demain.';
+        await sendPushToUsers(
+          [outcome.customerId],
+          { title, body },
+          { type: 'booking_reminder', bookingId: doc.id }
+        );
+        await createNotification(outcome.customerId, {
+          type: 'booking_reminder',
+          title,
+          body,
+          bookingId: doc.id,
+          audience: 'client',
+          senderId: outcome.providerId,
+          senderName: providerName,
+        });
+      }
+    }
+
+    logger.info(
+      `Auto-close stale bookings: checked ${snap.size}, closed ${closed}, reminded ${reminded}`
+    );
+  }
+);
+
+// ---------------------------------------------------------------------------
+// expireStaleRequests
+// ---------------------------------------------------------------------------
+//
+// A request the provider never answers would stay `requested` after its slot,
+// and acceptBooking now refuses it. This cancels such a request on behalf of
+// the system once its appointment has passed; onBookingStatusChange tells both
+// parties it expired.
+export const expireStaleRequests = onSchedule(
+  { schedule: 'every 60 minutes', timeZone: 'Europe/Paris' },
+  async () => {
+    const now = Timestamp.now();
+    // Needs the composite index (status asc, scheduledAt asc).
+    const snap = await db
+      .collection('bookings')
+      .where('status', '==', 'requested')
+      .where('scheduledAt', '<=', now)
+      .get();
+
+    let expired = 0;
+    for (const doc of snap.docs) {
+      const did = await db.runTransaction(async (tx) => {
         const fresh = await tx.get(doc.ref);
         if (!fresh.exists) return false;
         const b = fresh.data() as {
           status?: BookingStatus;
-          startedAt?: Timestamp | null;
           scheduledAt?: Timestamp | null;
         };
-        if (b.status !== 'in_progress') return false;
-        if (!b.startedAt || b.startedAt.toMillis() > cutoff.toMillis()) {
-          return false;
-        }
-        // A booking started ahead of its appointment waits 48h after the appointment.
-        if (b.scheduledAt && b.scheduledAt.toMillis() > cutoff.toMillis()) {
-          return false;
-        }
+        if (b.status !== 'requested' || !b.scheduledAt) return false;
+        if (b.scheduledAt.toMillis() > Date.now()) return false;
         tx.update(doc.ref, {
-          status: 'done' as BookingStatus,
-          doneAt: FieldValue.serverTimestamp(),
-          autoClosed: true,
-          closedBy: 'system',
+          status: 'cancelled' as BookingStatus,
+          cancelledAt: FieldValue.serverTimestamp(),
+          cancelledBy: 'system',
+          cancelReason: EXPIRED_REASON,
         });
         return true;
       });
-      if (didClose) closed++;
+      if (did) expired++;
     }
-
-    logger.info(
-      `Auto-close stale bookings: checked ${snap.size}, closed ${closed}`
-    );
+    logger.info(`Expire stale requests: checked ${snap.size}, expired ${expired}`);
   }
 );
 

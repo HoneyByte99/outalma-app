@@ -30,6 +30,9 @@ Points relevés par plusieurs rapports et vérifiés dans le code.
 Écarts relevés par les rapports détaillés, corrigés après les dix priorités.
 
 - **Avis (F4, F6).** La règle de création n'accepte que les champs de l'app, l'heure du serveur, un commentaire de 1000 caractères au plus, le rôle qui correspond au côté de l'auteur, et ferme les avis 14 jours après la fin ; tests de règles à l'appui. Le formulaire s'ouvre en feuille depuis la réservation, nomme la personne notée et le service, limite le commentaire ; la réservation montre ensuite l'avis donné, ou dit que les avis sont fermés.
+- **Demandes sans réponse (F2).** Une demande dont le créneau est passé ne peut plus être acceptée (serveur et bouton grisé) ; une tâche horaire l'annule au nom du système et prévient les deux parties (« Demande expirée »). La boîte du prestataire trie les demandes par date de rendez-vous.
+- **Clôture automatique visible (F3).** Le client reçoit un rappel 24 h après le début (« confirmez ou signalez »), la clôture à 48 h n'affirme plus que le client a confirmé, et le suivi affiche « Clôturée automatiquement ».
+- **Refus.** Refuser demande confirmation et propose un mot facultatif au client, affiché dans le suivi, comme le motif d'une annulation.
 
 ## Questions pour le propriétaire
 

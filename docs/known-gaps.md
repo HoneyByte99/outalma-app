@@ -76,6 +76,9 @@ live.
 - Start tied to the appointment (2026-12-06): markInProgress refuses a start more than one hour before `scheduledAt`, the app greys out Démarrer until then and says when it opens, and the auto-close waits 48h after the later of start and appointment.
 - Appointment times (2026-12-06): picked, shown and reminded at Dakar time, the service location's clock (Senegal only), on any device; event times show in the device zone. Before, a device in Paris stored 10:00 as 09:00 UTC and showed message times in UTC.
 
+- Unanswered requests (2026-12-06): acceptBooking refuses a request past its slot and expireStaleRequests cancels it on behalf of the system (`cancelledBy: "system"`, `cancelReason: "expired"`), telling both parties. The inbox lists requests by appointment.
+- Auto-close is visible (2026-12-06): a reminder reaches the client 24h after the start, the 48h close says it was automatic in both notifications, and the timeline reads « Clôturée automatiquement ». A refusal asks first and may carry a word to the client (`rejectReason`).
+- Reviews (2026-12-06): the create rule allows only the app's fields, the server's time, a comment of 1000 characters at most, the author's real side, and closes 14 days after `doneAt`.
 - Booking state machine aligned across Dart / TypeScript / rules / docs.
 - Phone share correctly gated to `accepted/in_progress/done`; the shared number must be the sharer's own (rules), and `users/{uid}` is no longer readable by other accounts (2026-12-06).
 - Phone share is confirmed in a sheet, can be withdrawn by its sharer at any time, and can no longer be created after `done` (rules and UI, 2026-12-06). A number already seen may of course have been noted by the other party.
