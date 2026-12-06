@@ -1098,6 +1098,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calendarFullDay => 'All day';
 
   @override
+  String get calendarBlockAction => 'Block';
+
+  @override
+  String get calendarBlockTitle => 'Block time off';
+
+  @override
+  String get calendarBlockReason => 'Reason (optional)';
+
+  @override
+  String get calendarBlockSaved => 'Time off saved';
+
+  @override
+  String get calendarBlockDuration => 'Duration';
+
+  @override
+  String calendarBlockDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get calendarLegendBooking => 'Booking';
 
   @override

@@ -536,6 +536,19 @@
   "inboxTitle": "Missions",
   "inboxCalendarTooltip": "My calendar",
   "calendarFullDay": "All day",
+  "calendarBlockAction": "Block",
+  "calendarBlockTitle": "Block time off",
+  "calendarBlockReason": "Reason (optional)",
+  "calendarBlockSaved": "Time off saved",
+  "calendarBlockDuration": "Duration",
+  "calendarBlockDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@calendarBlockDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "calendarLegendBooking": "Booking",
   "calendarLegendBlocked": "Unavailable",
   "calendarServiceFallback": "Service",

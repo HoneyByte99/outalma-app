@@ -1111,6 +1111,32 @@ class AppLocalizationsFr extends AppLocalizations {
   String get calendarFullDay => 'Journée entière';
 
   @override
+  String get calendarBlockAction => 'Bloquer';
+
+  @override
+  String get calendarBlockTitle => 'Bloquer un créneau';
+
+  @override
+  String get calendarBlockReason => 'Motif (optionnel)';
+
+  @override
+  String get calendarBlockSaved => 'Indisponibilité enregistrée';
+
+  @override
+  String get calendarBlockDuration => 'Durée';
+
+  @override
+  String calendarBlockDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count jours',
+      one: '1 jour',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get calendarLegendBooking => 'Rendez-vous';
 
   @override

@@ -536,6 +536,19 @@
   "inboxTitle": "Missions",
   "inboxCalendarTooltip": "Mon calendrier",
   "calendarFullDay": "Journée entière",
+  "calendarBlockAction": "Bloquer",
+  "calendarBlockTitle": "Bloquer un créneau",
+  "calendarBlockReason": "Motif (optionnel)",
+  "calendarBlockSaved": "Indisponibilité enregistrée",
+  "calendarBlockDuration": "Durée",
+  "calendarBlockDays": "{count, plural, =1{1 jour} other{{count} jours}}",
+  "@calendarBlockDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "calendarLegendBooking": "Rendez-vous",
   "calendarLegendBlocked": "Indisponibilité",
   "calendarServiceFallback": "Service",

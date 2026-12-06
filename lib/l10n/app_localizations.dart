@@ -2090,6 +2090,42 @@ abstract class AppLocalizations {
   /// **'All day'**
   String get calendarFullDay;
 
+  /// No description provided for @calendarBlockAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get calendarBlockAction;
+
+  /// No description provided for @calendarBlockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Block time off'**
+  String get calendarBlockTitle;
+
+  /// No description provided for @calendarBlockReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (optional)'**
+  String get calendarBlockReason;
+
+  /// No description provided for @calendarBlockSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Time off saved'**
+  String get calendarBlockSaved;
+
+  /// No description provided for @calendarBlockDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get calendarBlockDuration;
+
+  /// No description provided for @calendarBlockDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String calendarBlockDays(int count);
+
   /// No description provided for @calendarLegendBooking.
   ///
   /// In en, this message translates to:

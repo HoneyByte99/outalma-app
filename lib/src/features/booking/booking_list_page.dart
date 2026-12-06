@@ -150,6 +150,7 @@ class _ActiveBookingsWithCalendarState
     extends State<_ActiveBookingsWithCalendar> {
   DateTime _focusedDay = DateTime.now();
   DateTime? _selectedDay;
+  CalendarFormat _format = CalendarFormat.twoWeeks;
 
   @override
   Widget build(BuildContext context) {
@@ -181,12 +182,14 @@ class _ActiveBookingsWithCalendarState
         SliverToBoxAdapter(
           child: TableCalendar<Booking>(
             locale: locale,
-            calendarFormat: CalendarFormat.twoWeeks,
+            // The format button only works with onFormatChanged wired back.
+            calendarFormat: _format,
+            onFormatChanged: (format) => setState(() => _format = format),
             availableCalendarFormats: {
               CalendarFormat.twoWeeks: l10n.calendarFormatTwoWeeks,
               CalendarFormat.month: l10n.calendarFormatMonth,
             },
-            firstDay: DateTime.now().subtract(const Duration(days: 30)),
+            firstDay: DateTime.now().subtract(const Duration(days: 365)),
             lastDay: DateTime.now().add(const Duration(days: 365)),
             focusedDay: _focusedDay,
             selectedDayPredicate: (day) => isSameDay(_selectedDay, day),

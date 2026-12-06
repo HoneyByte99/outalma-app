@@ -475,16 +475,7 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
       for (var h = start; h < end; h++) {
         final slotDt = DateTime(date.year, date.month, date.day, h);
         if (slotDt.isBefore(now)) continue; // past hour today
-        final isBlocked = blocked.any((s) {
-          if (s.isFullDay) {
-            return s.date.year == date.year &&
-                s.date.month == date.month &&
-                s.date.day == date.day;
-          }
-          return s.endDate != null &&
-              !slotDt.isBefore(s.date) &&
-              slotDt.isBefore(s.endDate!);
-        });
+        final isBlocked = blocked.any((s) => s.blocksStart(slotDt));
         if (isBlocked) continue;
         final clash = bookings.any(
           (b) =>
