@@ -62,6 +62,10 @@ to a known state. The emulator UI is at http://localhost:4000.
 
 For an Android emulator, add `--dart-define=OUTALMA_EMULATOR_HOST=10.0.2.2`.
 
+To land signed in, and stay signed in across hot restarts, add
+`--dart-define=OUTALMA_EMULATOR_SIGN_IN=prestataire@outalma.test` (any seeded
+account below). It is ignored unless `OUTALMA_EMULATORS` is on.
+
 ## Accounts
 
 All accounts sign in by email with the password `Outalma2026!`.

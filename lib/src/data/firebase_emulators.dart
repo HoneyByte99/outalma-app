@@ -46,6 +46,30 @@ Future<void> connectFirebaseEmulators() async {
   await FirebaseStorage.instance.useStorageEmulator(host, kStorageEmulatorPort);
   FirebaseFunctions.instance.useFunctionsEmulator(host, kFunctionsEmulatorPort);
   debugPrint('[emulators] Firebase connected to $host ($kEmulatorProjectId)');
+  await _signInSeedAccount();
+}
+
+/// A seeded account to sign in at launch, so a simulator session survives hot
+/// restarts without typing. Ignored outside emulator mode.
+const String kEmulatorSignIn = String.fromEnvironment(
+  'OUTALMA_EMULATOR_SIGN_IN',
+);
+
+/// Password of every seeded account (scripts/emulators/seed.js).
+const String _kSeedPassword = 'Outalma2026!';
+
+Future<void> _signInSeedAccount() async {
+  if (kEmulatorSignIn.isEmpty) return;
+  final auth = FirebaseAuth.instance;
+  if (auth.currentUser?.email == kEmulatorSignIn) return;
+  try {
+    await auth.signInWithEmailAndPassword(
+      email: kEmulatorSignIn,
+      password: _kSeedPassword,
+    );
+  } on FirebaseAuthException catch (e) {
+    debugPrint('[emulators] sign-in as $kEmulatorSignIn failed: ${e.code}');
+  }
 }
 
 /// Base URL of the callable functions, for CallableFunctionClient which calls

@@ -8,6 +8,10 @@ void main() {
     expect(kUseFirebaseEmulators, isFalse);
   });
 
+  test('no seed account is signed in without the dart-define', () {
+    expect(kEmulatorSignIn, isEmpty);
+  });
+
   test('callables go to the real Cloud Functions host', () {
     expect(
       callableBaseUrl(projectId: 'outalmaservice-d1e59', region: 'us-central1'),
