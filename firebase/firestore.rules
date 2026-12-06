@@ -715,6 +715,7 @@ service cloud.firestore {
       // a second attempt targets an existing doc → update → denied.
       // revieweeId must be the OTHER booking participant (no self-review).
       allow create: if signedIn()
+        && isWellFormedNewReview()
         && reviewId == request.resource.data.bookingId + '_' + request.auth.uid
         && request.resource.data.reviewerId == request.auth.uid
         && request.resource.data.bookingId is string
@@ -739,7 +740,28 @@ service cloud.firestore {
         // is still accepted, so a client already in the wild keeps working;
         // `onReviewCreated` fills the field in for those.
         && (!('hidden' in request.resource.data)
-            || request.resource.data.hidden == false);
+            || request.resource.data.hidden == false)
+        // The role matches the side of the booking the author is on.
+        && request.resource.data.reviewerRole == (
+          bookingData(request.resource.data.bookingId).customerId == request.auth.uid
+            ? 'client' : 'provider')
+        // Reviews close 14 days after the end of the service.
+        && (bookingData(request.resource.data.bookingId).get('doneAt', null) == null
+            || request.time < bookingData(request.resource.data.bookingId).doneAt
+                 + duration.value(14, 'd'));
+
+      // App fields only, the server's time, a bounded comment and category.
+      function isWellFormedNewReview() {
+        let r = request.resource.data;
+        return r.keys().hasOnly(['bookingId', 'reviewerId', 'revieweeId',
+                 'reviewerRole', 'rating', 'comment', 'categoryId', 'hidden',
+                 'createdAt'])
+          && r.createdAt == request.time
+          && (r.get('comment', null) == null
+              || (r.comment is string && r.comment.size() <= 1000))
+          && (r.get('categoryId', null) == null
+              || (r.categoryId is string && r.categoryId.size() <= 40));
+      }
 
       allow update, delete: if isAdmin();
     }

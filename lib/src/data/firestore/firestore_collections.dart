@@ -614,6 +614,12 @@ class FirestoreCollections {
     );
   }
 
+  /// A new review as written: the server stamps its time, as the rules ask.
+  static Map<String, Object?> newReviewData(Review review) => {
+    ..._reviewToFirestore(review),
+    'createdAt': FieldValue.serverTimestamp(),
+  };
+
   /// `hidden` IS written here, and always as the literal `false`, never as
   /// `review.hidden`.
   ///

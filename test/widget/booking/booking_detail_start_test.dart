@@ -56,7 +56,9 @@ Widget _page(MarkInProgressUseCase start) {
       ).overrideWith((_) => Stream.value(null)),
       publicProfileByIdProvider.overrideWith((_, _) => Stream.value(null)),
       phoneShareProvider.overrideWith((_, _) => Stream.value(null)),
-      hasReviewedProvider(booking.id).overrideWith((_) => Stream.value(false)),
+      myReviewForBookingProvider(
+        booking.id,
+      ).overrideWith((_) => Stream.value(null)),
       markInProgressUseCaseProvider.overrideWithValue(start),
     ],
     child: MaterialApp(

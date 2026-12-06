@@ -99,7 +99,9 @@ Widget _page({
       ),
       phoneShareProvider.overrideWith((_, key) => shares.watch(key.uid)),
       phoneShareRepositoryProvider.overrideWithValue(repo),
-      hasReviewedProvider(booking.id).overrideWith((_) => Stream.value(false)),
+      myReviewForBookingProvider(
+        booking.id,
+      ).overrideWith((_) => Stream.value(null)),
     ],
     child: MaterialApp(
       theme: AppTheme.light(),

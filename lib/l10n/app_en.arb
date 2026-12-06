@@ -1216,5 +1216,9 @@
   },
   "reauthConfirm": "Confirm",
   "reauthPasswordWrong": "Wrong password.",
-  "bookingAddPhoneAction": "Add my number"
+  "bookingAddPhoneAction": "Add my number",
+  "reviewAbout": "Your review of {name}",
+  "@reviewAbout": {"placeholders": {"name": {"type": "String"}}},
+  "reviewClosed": "Reviews close 14 days after the service.",
+  "bookingYourReview": "Your review"
 }

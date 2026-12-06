@@ -220,6 +220,32 @@ void main() {
     });
   });
 
+  group('myReviewForBookingProvider', () {
+    test('gives back the review the current user left', () async {
+      when(() => repo.watchForBooking('b1')).thenAnswer(
+        (_) => Stream.value([
+          _r('x', reviewerId: 'someone_else'),
+          _r('a', reviewerId: 'me'),
+        ]),
+      );
+      final c = makeContainer(auth: () => _AuthedNotifier(_user('me')));
+      addTearDown(c.dispose);
+      await c.read(authNotifierProvider.future);
+      final mine = await c.read(myReviewForBookingProvider('b1').future);
+      expect(mine?.id, 'a');
+    });
+
+    test('null when only the counterparty reviewed', () async {
+      when(
+        () => repo.watchForBooking('b1'),
+      ).thenAnswer((_) => Stream.value([_r('x', reviewerId: 'someone_else')]));
+      final c = makeContainer(auth: () => _AuthedNotifier(_user('me')));
+      addTearDown(c.dispose);
+      await c.read(authNotifierProvider.future);
+      expect(await c.read(myReviewForBookingProvider('b1').future), isNull);
+    });
+  });
+
   test('createReviewUseCaseProvider exposes a CreateReviewUseCase', () {
     final c = makeContainer();
     addTearDown(c.dispose);

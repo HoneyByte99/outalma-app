@@ -2555,4 +2555,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookingAddPhoneAction => 'Add my number';
+
+  @override
+  String reviewAbout(String name) {
+    return 'Your review of $name';
+  }
+
+  @override
+  String get reviewClosed => 'Reviews close 14 days after the service.';
+
+  @override
+  String get bookingYourReview => 'Your review';
 }

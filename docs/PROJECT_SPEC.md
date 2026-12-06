@@ -238,10 +238,12 @@ Créé exclusivement par `acceptBooking()`. ID dérivé : `chat_{bookingId}`.
 | `revieweeId` | String | UID de la personne notée |
 | `reviewerRole` | String | "client" ou "provider" |
 | `rating` | int | 1 à 5 |
-| `comment` | String? | Texte libre |
-| `createdAt` | Timestamp | UTC |
+| `comment` | String? | Texte libre, 1000 caractères au plus |
+| `categoryId` | String? | Catégorie du service noté |
+| `hidden` | bool | Toujours `false` à la création ; seul un admin le passe à `true` |
+| `createdAt` | Timestamp | Heure du serveur (la règle exige `request.time`) |
 
-Un booking génère au plus 2 documents review (un par sens).
+Un booking génère au plus 2 documents review (un par sens). La règle n'accepte que ces champs, un `reviewerRole` conforme au côté de l'auteur dans la réservation, et ferme les avis 14 jours après `doneAt`.
 
 ### `bookings/{bookingId}/phoneShares/{uid}`
 | Champ | Type | Notes |
@@ -293,7 +295,7 @@ Deny-by-default. Règles complètes dans `firebase/firestore.rules`.
 | `chats` | Lecture/écriture = participants ou admin ; création par Cloud Function uniquement |
 | `chats/messages` | Lecture = participants ; création = participant authentifié (senderId = uid), réservation ni terminée ni annulée, champs de l'app seulement, type text, image ou voice, `createdAt` = heure serveur, `readBy` vide ; text OU mediaUrl requis ; accusé de lecture = ajout de son seul uid |
 | `phoneShares` | Lisible si `status ∈ {accepted, in_progress, done}` et participant ; création par l'auteur en `accepted` ou `in_progress` ; suppression par l'auteur ; illisible entre deux comptes bloqués (chacun lit le sien) ; liste réservée aux admins, l'app lit chaque partage par son id |
-| `reviews` | Lecture publique ; création = reviewer authentifié, une fois par sens par booking |
+| `reviews` | Lecture publique ; création = reviewer authentifié, une fois par sens par booking, champs de l'app seuls, heure du serveur, 14 jours après la fin au plus |
 | `reports` | Création = tout utilisateur authentifié ; lecture/modération = admin |
 | `notifications` | Lecture/écriture = owner uniquement |
 

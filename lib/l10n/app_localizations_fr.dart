@@ -2585,4 +2585,16 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get bookingAddPhoneAction => 'Ajouter mon numéro';
+
+  @override
+  String reviewAbout(String name) {
+    return 'Votre avis sur $name';
+  }
+
+  @override
+  String get reviewClosed =>
+      'Les avis se ferment 14 jours après la prestation.';
+
+  @override
+  String get bookingYourReview => 'Votre avis';
 }

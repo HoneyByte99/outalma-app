@@ -86,7 +86,11 @@ class FirestoreReviewRepository implements ReviewRepository {
     // submission becomes an update, which the Firestore create-only rule
     // rejects. Prevents duplicate/spam reviews skewing the average.
     final ref = col.doc('${review.bookingId}_${review.reviewerId}');
-    await ref.set(review);
+    // Raw write so createdAt is the server's time, which the rules require.
+    await _db
+        .collection('reviews')
+        .doc(ref.id)
+        .set(FirestoreCollections.newReviewData(review));
     final snap = await ref.get();
     return snap.data()!;
   }

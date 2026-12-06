@@ -359,7 +359,9 @@ describe('reviews block gating', () => {
       bookingId: 'b1',
       reviewerId: 'alice',
       revieweeId: 'bob',
+      reviewerRole: 'client',
       rating: 5,
+      createdAt: serverTimestamp(),
     });
   }
 
@@ -379,6 +381,90 @@ describe('reviews block gating', () => {
       setDoc(doc(db, 'users/bob/blockedUsers/alice'), { at: Timestamp.now() })
     );
     await assertFails(review(asUser('alice')));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Reviews create shape: app fields only, server time, a bounded comment, the
+// author's real side of the booking, and a 14-day window after the end.
+// ---------------------------------------------------------------------------
+describe('reviews create shape', () => {
+  const DAY = 24 * 3600 * 1000;
+  async function seedBooking(doneAgoDays: number | null) {
+    await seed((db) =>
+      setDoc(doc(db, 'bookings/b2'), {
+        customerId: 'alice',
+        providerId: 'bob',
+        status: 'done',
+        ...(doneAgoDays === null
+          ? {}
+          : { doneAt: Timestamp.fromMillis(Date.now() - doneAgoDays * DAY) }),
+      })
+    );
+  }
+
+  const byClient = (extra: Record<string, unknown> = {}) =>
+    setDoc(doc(asUser('alice'), 'reviews/b2_alice'), {
+      bookingId: 'b2',
+      reviewerId: 'alice',
+      revieweeId: 'bob',
+      reviewerRole: 'client',
+      rating: 4,
+      comment: 'Ponctuel et soigneux.',
+      categoryId: 'menage',
+      hidden: false,
+      createdAt: serverTimestamp(),
+      ...extra,
+    });
+
+  test('CAN create a well formed review within the window', async () => {
+    await seedBooking(2);
+    await assertSucceeds(byClient());
+  });
+
+  test('CAN create when the booking predates doneAt', async () => {
+    await seedBooking(null);
+    await assertSucceeds(byClient());
+  });
+
+  test('the provider CAN review the client with the provider role', async () => {
+    await seedBooking(1);
+    await assertSucceeds(
+      setDoc(doc(asUser('bob'), 'reviews/b2_bob'), {
+        bookingId: 'b2',
+        reviewerId: 'bob',
+        revieweeId: 'alice',
+        reviewerRole: 'provider',
+        rating: 5,
+        createdAt: serverTimestamp(),
+      })
+    );
+  });
+
+  test('CANNOT backdate createdAt', async () => {
+    await seedBooking(1);
+    await assertFails(byClient({ createdAt: Timestamp.fromMillis(Date.now() - 30 * DAY) }));
+  });
+
+  test('CANNOT add a field the app does not write', async () => {
+    await seedBooking(1);
+    await assertFails(byClient({ verified: true }));
+  });
+
+  test('CANNOT write a comment over 1000 characters', async () => {
+    await seedBooking(1);
+    await assertFails(byClient({ comment: 'a'.repeat(1001) }));
+    await assertSucceeds(byClient({ comment: 'a'.repeat(1000) }));
+  });
+
+  test('CANNOT claim the other side of the booking', async () => {
+    await seedBooking(1);
+    await assertFails(byClient({ reviewerRole: 'provider' }));
+  });
+
+  test('CANNOT review once the 14-day window has passed', async () => {
+    await seedBooking(15);
+    await assertFails(byClient());
   });
 });
 
@@ -688,7 +774,9 @@ describe('reviews public read', () => {
         bookingId: 'b9',
         reviewerId: 'alice',
         revieweeId: 'bob',
+        reviewerRole: 'client',
         rating: 5,
+        createdAt: serverTimestamp(),
         ...extra,
       });
 

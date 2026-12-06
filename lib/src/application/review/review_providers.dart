@@ -125,3 +125,20 @@ final hasReviewedProvider = StreamProvider.autoDispose.family<bool, String>((
       .watchForBooking(bookingId)
       .map((reviews) => reviews.any((r) => r.reviewerId == uid));
 });
+
+/// The current user's own review of [bookingId], so it can be shown back;
+/// null when none yet.
+final myReviewForBookingProvider = StreamProvider.autoDispose
+    .family<Review?, String>((ref, bookingId) {
+      final authState = ref.watch(authNotifierProvider).valueOrNull;
+      if (authState is! AuthAuthenticated) return Stream.value(null);
+      final uid = authState.user.id;
+      return ref.watch(reviewRepositoryProvider).watchForBooking(bookingId).map(
+        (reviews) {
+          for (final r in reviews) {
+            if (r.reviewerId == uid) return r;
+          }
+          return null;
+        },
+      );
+    });

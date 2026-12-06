@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/src/data/repositories/firestore_review_repository.dart';
@@ -210,6 +211,27 @@ void main() {
             'an absent key cannot satisfy the public read rule, and a value '
             'other than false would be the client owning a moderation verdict',
       );
+    });
+
+    test('create() stamps the server time, not the device clock', () async {
+      // The rule asks createdAt == request.time, so a backdated or skewed
+      // device clock can neither order nor age a review.
+      final before = DateTime.now().subtract(const Duration(minutes: 1));
+      final written = await repo.create(
+        Review(
+          id: '',
+          bookingId: 'b_time',
+          reviewerId: 'client_1',
+          revieweeId: 'target',
+          reviewerRole: ReviewerRole.client,
+          rating: 4,
+          createdAt: DateTime.utc(2020, 1, 1),
+        ),
+      );
+      final raw = await db.collection('reviews').doc(written.id).get();
+      final stamped = (raw.data()!['createdAt'] as Timestamp).toDate();
+      expect(stamped.isAfter(before), isTrue);
+      expect(written.createdAt.year, isNot(2020));
     });
   });
 }

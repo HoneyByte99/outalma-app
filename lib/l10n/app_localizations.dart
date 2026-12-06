@@ -4705,6 +4705,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add my number'**
   String get bookingAddPhoneAction;
+
+  /// No description provided for @reviewAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Your review of {name}'**
+  String reviewAbout(String name);
+
+  /// No description provided for @reviewClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews close 14 days after the service.'**
+  String get reviewClosed;
+
+  /// No description provided for @bookingYourReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Your review'**
+  String get bookingYourReview;
 }
 
 class _AppLocalizationsDelegate

@@ -1155,5 +1155,9 @@
   "reauthCodeIntro": "Pour protéger votre compte, saisissez le code envoyé au {phone}.",
   "reauthConfirm": "Confirmer",
   "reauthPasswordWrong": "Mot de passe incorrect.",
-  "bookingAddPhoneAction": "Ajouter mon numéro"
+  "bookingAddPhoneAction": "Ajouter mon numéro",
+  "reviewAbout": "Votre avis sur {name}",
+  "@reviewAbout": {"placeholders": {"name": {"type": "String"}}},
+  "reviewClosed": "Les avis se ferment 14 jours après la prestation.",
+  "bookingYourReview": "Votre avis"
 }

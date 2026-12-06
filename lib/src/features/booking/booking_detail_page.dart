@@ -19,6 +19,7 @@ import '../../application/phone_share/phone_share_providers.dart';
 import '../../application/review/review_providers.dart';
 import '../../application/service/service_providers.dart';
 import '../../application/user/public_profile_providers.dart';
+import '../../domain/review/review_window.dart';
 import '../../domain/booking/service_time.dart';
 import '../../domain/booking/start_window.dart';
 import '../../domain/enums/booking_status.dart';
@@ -29,6 +30,7 @@ import '../../core/utils/date_utils.dart' as date_utils;
 import '../../core/utils/format_utils.dart';
 import '../../domain/utils/distance.dart';
 import '../review/rating_summary.dart';
+import '../review/review_form_page.dart';
 import '../profile/change_phone_sheet.dart';
 import '../shared/gender_icon.dart';
 import '../shared/maps_launcher.dart';
@@ -272,7 +274,7 @@ class _DetailContent extends ConsumerWidget {
 
             // ---- Review CTA (when done and not yet reviewed) ----
             if (booking.status == BookingStatus.done) ...[
-              _ReviewSection(bookingId: booking.id, currentUid: uid),
+              _ReviewSection(booking: booking),
               const SizedBox(height: 16),
             ],
 
@@ -884,55 +886,93 @@ class _ChatButton extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Review section: shows form button if not yet reviewed, else confirmation
+// Review section: the review given, shown back; else the way to leave one
+// while the window is open.
 // ---------------------------------------------------------------------------
 
 class _ReviewSection extends ConsumerWidget {
-  const _ReviewSection({required this.bookingId, required this.currentUid});
+  const _ReviewSection({required this.booking});
 
-  final String bookingId;
-  final String? currentUid;
+  final Booking booking;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
-    final hasReviewedAsync = ref.watch(hasReviewedProvider(bookingId));
+    final text = Theme.of(context).textTheme;
+    final mine = ref.watch(myReviewForBookingProvider(booking.id));
 
-    return hasReviewedAsync.when(
+    return mine.when(
       loading: () => const SizedBox.shrink(),
       error: (_, __) => const SizedBox.shrink(),
-      data: (hasReviewed) {
-        if (hasReviewed) {
+      data: (review) {
+        if (review != null) {
           return Container(
+            key: const Key('booking-my-review'),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: oc.successAccent,
+              color: oc.cardSurface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: oc.success.withValues(alpha: 0.3)),
+              border: Border.all(color: oc.border),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  Icons.check_circle_outline_rounded,
-                  color: oc.success,
-                  size: 20,
+                Row(
+                  children: [
+                    Text(
+                      l10n.bookingYourReview,
+                      style: text.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const Spacer(),
+                    Icon(
+                      Icons.check_circle_outline_rounded,
+                      color: oc.success,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      l10n.bookingReviewSent,
+                      style: text.bodySmall?.copyWith(color: oc.success),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 10),
-                Text(
-                  l10n.bookingReviewSent,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: oc.success,
-                    fontWeight: FontWeight.w500,
+                const SizedBox(height: 8),
+                Row(
+                  children: List.generate(
+                    5,
+                    (i) => Icon(
+                      i < review.rating
+                          ? Icons.star_rounded
+                          : Icons.star_outline_rounded,
+                      size: 20,
+                      color: i < review.rating ? oc.star : oc.border,
+                    ),
                   ),
                 ),
+                if (review.comment != null && review.comment!.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    review.comment!,
+                    style: text.bodyMedium?.copyWith(color: oc.primaryText),
+                  ),
+                ],
               ],
             ),
           );
         }
 
+        if (!canReviewBooking(booking, DateTime.now())) {
+          return Text(
+            l10n.reviewClosed,
+            style: text.bodySmall?.copyWith(color: oc.secondaryText),
+          );
+        }
+
         return ElevatedButton.icon(
-          onPressed: () => context.push(AppRoutes.review(bookingId)),
+          onPressed: () => showReviewSheet(context, booking.id),
           icon: const Icon(Icons.star_outline_rounded, size: 18),
           label: Text(l10n.bookingLeaveReview),
         );
