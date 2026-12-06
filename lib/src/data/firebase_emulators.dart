@@ -61,7 +61,16 @@ const String _kSeedPassword = 'Outalma2026!';
 Future<void> _signInSeedAccount() async {
   if (kEmulatorSignIn.isEmpty) return;
   final auth = FirebaseAuth.instance;
-  if (auth.currentUser?.email == kEmulatorSignIn) return;
+  final current = auth.currentUser;
+  if (current != null && current.email == kEmulatorSignIn) {
+    // A reseed deletes the account behind a kept session.
+    try {
+      await current.reload();
+      return;
+    } on FirebaseAuthException {
+      await auth.signOut();
+    }
+  }
   try {
     await auth.signInWithEmailAndPassword(
       email: kEmulatorSignIn,
