@@ -19,6 +19,10 @@ class LargeTitleSliverAppBar extends StatelessWidget {
   final PreferredSizeWidget? bottom;
 
   static const double _toolbar = kToolbarHeight;
+
+  /// Height of the folded header, status bar included: what covers the top of a NestedScrollView body.
+  static double foldedHeight(BuildContext context, {double bottomHeight = 0}) =>
+      MediaQuery.paddingOf(context).top + _toolbar + bottomHeight;
   // Material pads the title 28 above the bottom edge, and not at all above a tab bar.
   static const double _largeTitleRow = 68;
   static const double _largeTitleRowAboveTabs = 48;
@@ -57,8 +61,7 @@ class LargeTitleSliverAppBar extends StatelessWidget {
         bottom: bottom,
         toolbarHeight: _toolbar,
         // Material counts the status bar and the tab bar in this one, not in expandedHeight.
-        collapsedHeight:
-            MediaQuery.paddingOf(context).top + _toolbar + bottomHeight,
+        collapsedHeight: foldedHeight(context, bottomHeight: bottomHeight),
         expandedHeight:
             _toolbar +
             (bottom == null ? _largeTitleRow : _largeTitleRowAboveTabs) +

@@ -11,6 +11,7 @@ import '../../app/app_spacing.dart';
 import '../../app/app_theme.dart';
 import '../../app/router.dart';
 import '../shared/mode_badge.dart';
+import '../shared/soft_top_edge.dart';
 import '../shared/large_title_app_bar.dart';
 import '../../application/booking/booking_providers.dart';
 import '../../application/provider/provider_providers.dart';
@@ -48,6 +49,13 @@ class _BookingListPageState extends ConsumerState<BookingListPage>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
+    final tabBar = TabBar(
+      controller: _tabController,
+      tabs: [
+        Tab(text: l10n.tabActive),
+        Tab(text: l10n.tabDone),
+      ],
+    );
     return Scaffold(
       backgroundColor: oc.background,
       body: NestedScrollView(
@@ -55,21 +63,21 @@ class _BookingListPageState extends ConsumerState<BookingListPage>
           LargeTitleSliverAppBar(
             title: l10n.bookingsTitle,
             actions: const [ModeBadge(), BellIconButton(), SizedBox(width: 4)],
-            bottom: TabBar(
-              controller: _tabController,
-              tabs: [
-                Tab(text: l10n.tabActive),
-                Tab(text: l10n.tabDone),
-              ],
-            ),
+            bottom: tabBar,
           ),
         ],
-        body: TabBarView(
-          controller: _tabController,
-          children: const [
-            _BookingTab(isActive: true),
-            _BookingTab(isActive: false),
-          ],
+        body: SoftTopEdge(
+          overlap: LargeTitleSliverAppBar.foldedHeight(
+            context,
+            bottomHeight: tabBar.preferredSize.height,
+          ),
+          child: TabBarView(
+            controller: _tabController,
+            children: const [
+              _BookingTab(isActive: true),
+              _BookingTab(isActive: false),
+            ],
+          ),
         ),
       ),
     );

@@ -23,6 +23,7 @@ import '../shared/category_icon.dart';
 import '../shared/user_avatar.dart';
 import '../../domain/models/service.dart';
 import '../shared/app_sheet.dart';
+import '../shared/soft_top_edge.dart';
 import '../shared/large_title_app_bar.dart';
 
 class ProviderDashboardPage extends ConsumerWidget {
@@ -55,81 +56,87 @@ class ProviderDashboardPage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: oc.background,
-      body: CustomScrollView(
-        slivers: [
+      body: NestedScrollView(
+        headerSliverBuilder: (context, _) => [
           LargeTitleSliverAppBar(
             title: l10n.dashboardTitle,
             actions: const [ModeBadge(), BellIconButton(), SizedBox(width: 4)],
           ),
-
-          // Operational dashboard. No service yet : profile card +
-          // create-first-service CTA.
-          if (servicesCount == 0)
-            SliverToBoxAdapter(
-              child: Column(
-                children: [
-                  if (profile != null) _ProviderHubCard(profile: profile),
-                  servicesAsync.when(
-                    loading: () => const Padding(
-                      padding: EdgeInsets.all(32),
-                      child: CircularProgressIndicator(),
-                    ),
-                    error: (_, __) =>
-                        _ErrorState(message: l10n.dashboardServicesError),
-                    data: (_) => const _EmptyServices(),
-                  ),
-                ],
-              ),
-            )
-          // Has services : profile card + stats + services list.
-          else ...[
-            if (profile != null)
-              SliverToBoxAdapter(child: _ProviderHubCard(profile: profile)),
-            const SliverToBoxAdapter(child: _ProviderStatsRow()),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xl,
-                AppSpacing.xl,
-                AppSpacing.xl,
-                AppSpacing.s,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      l10n.dashboardMyServices,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xl,
-                0,
-                AppSpacing.xl,
-                AppSpacing.xxxl,
-              ),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, i) => _ServiceTile(
-                    service: visibleServices[i],
-                    // When the provider is paused, every listing is hidden from
-                    // clients regardless of its own published flag - reflect
-                    // that on the tile so the hub/listing hierarchy is clear.
-                    providerPaused: profile != null && !profile.active,
-                  ),
-                  childCount: servicesCount,
-                ),
-              ),
-            ),
-          ],
-          SliverToBoxAdapter(
-            child: SizedBox(height: MediaQuery.paddingOf(context).bottom),
-          ),
         ],
+        body: SoftTopEdge(
+          overlap: LargeTitleSliverAppBar.foldedHeight(context),
+          child: CustomScrollView(
+            slivers: [
+              // Operational dashboard. No service yet : profile card +
+              // create-first-service CTA.
+              if (servicesCount == 0)
+                SliverToBoxAdapter(
+                  child: Column(
+                    children: [
+                      if (profile != null) _ProviderHubCard(profile: profile),
+                      servicesAsync.when(
+                        loading: () => const Padding(
+                          padding: EdgeInsets.all(32),
+                          child: CircularProgressIndicator(),
+                        ),
+                        error: (_, __) =>
+                            _ErrorState(message: l10n.dashboardServicesError),
+                        data: (_) => const _EmptyServices(),
+                      ),
+                    ],
+                  ),
+                )
+              // Has services : profile card + stats + services list.
+              else ...[
+                if (profile != null)
+                  SliverToBoxAdapter(child: _ProviderHubCard(profile: profile)),
+                const SliverToBoxAdapter(child: _ProviderStatsRow()),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.xl,
+                    AppSpacing.xl,
+                    AppSpacing.xl,
+                    AppSpacing.s,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          l10n.dashboardMyServices,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.xl,
+                    0,
+                    AppSpacing.xl,
+                    AppSpacing.xxxl,
+                  ),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, i) => _ServiceTile(
+                        service: visibleServices[i],
+                        // When the provider is paused, every listing is hidden from
+                        // clients regardless of its own published flag - reflect
+                        // that on the tile so the hub/listing hierarchy is clear.
+                        providerPaused: profile != null && !profile.active,
+                      ),
+                      childCount: servicesCount,
+                    ),
+                  ),
+                ),
+              ],
+              SliverToBoxAdapter(
+                child: SizedBox(height: MediaQuery.paddingOf(context).bottom),
+              ),
+            ],
+          ),
+        ),
       ),
       floatingActionButton: showFab
           ? FloatingActionButton(

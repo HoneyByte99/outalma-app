@@ -20,6 +20,7 @@ import '../../domain/models/chat.dart';
 import '../../domain/enums/message_type.dart';
 import '../../domain/models/chat_message.dart';
 import '../shared/user_avatar.dart';
+import '../shared/soft_top_edge.dart';
 import '../shared/large_title_app_bar.dart';
 
 // ---------------------------------------------------------------------------
@@ -66,6 +67,13 @@ class _ChatsListPageState extends ConsumerState<ChatsListPage>
     final oc = context.oc;
     final chatsAsync = ref.watch(chatsForModeProvider);
 
+    final tabBar = TabBar(
+      controller: _tabController,
+      tabs: [
+        Tab(text: l10n.chatTabActive),
+        Tab(text: l10n.chatTabDone),
+      ],
+    );
     return Scaffold(
       backgroundColor: oc.background,
       body: NestedScrollView(
@@ -73,44 +81,44 @@ class _ChatsListPageState extends ConsumerState<ChatsListPage>
           LargeTitleSliverAppBar(
             title: l10n.messagesTitle,
             actions: const [ModeBadge(), BellIconButton(), SizedBox(width: 4)],
-            bottom: TabBar(
-              controller: _tabController,
-              tabs: [
-                Tab(text: l10n.chatTabActive),
-                Tab(text: l10n.chatTabDone),
-              ],
-            ),
+            bottom: tabBar,
           ),
         ],
-        body: chatsAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, __) => Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  l10n.chatLoadError,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
-                ),
-                TextButton(
-                  onPressed: () => ref.invalidate(chatsForModeProvider),
-                  child: Text(l10n.retry),
-                ),
-              ],
-            ),
+        body: SoftTopEdge(
+          overlap: LargeTitleSliverAppBar.foldedHeight(
+            context,
+            bottomHeight: tabBar.preferredSize.height,
           ),
-          data: (chats) {
-            if (chats.isEmpty) return const _EmptyChats();
-            return TabBarView(
-              controller: _tabController,
-              children: [
-                _ChatListFiltered(chats: chats, activeOnly: true),
-                _ChatListFiltered(chats: chats, activeOnly: false),
-              ],
-            );
-          },
+          child: chatsAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (_, __) => Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    l10n.chatLoadError,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
+                  ),
+                  TextButton(
+                    onPressed: () => ref.invalidate(chatsForModeProvider),
+                    child: Text(l10n.retry),
+                  ),
+                ],
+              ),
+            ),
+            data: (chats) {
+              if (chats.isEmpty) return const _EmptyChats();
+              return TabBarView(
+                controller: _tabController,
+                children: [
+                  _ChatListFiltered(chats: chats, activeOnly: true),
+                  _ChatListFiltered(chats: chats, activeOnly: false),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );

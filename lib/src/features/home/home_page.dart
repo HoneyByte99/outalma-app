@@ -14,6 +14,7 @@ import '../../application/review/review_providers.dart';
 import '../../application/service/service_providers.dart';
 import '../../application/user/public_profile_providers.dart';
 import '../../application/user/user_providers.dart';
+import '../shared/soft_top_edge.dart';
 import '../shared/current_position_messages.dart';
 import '../shared/service_location_label.dart';
 import '../shared/service_price_label.dart';
@@ -175,7 +176,10 @@ class _HomePageState extends ConsumerState<HomePage> {
             delegate: _PinnedCategories(background: oc.background),
           ),
         ],
-        body: const _ServiceGrid(),
+        body: const SoftTopEdge(
+          overlap: _PinnedCategories.extent,
+          child: _ServiceGrid(),
+        ),
       ),
     );
   }
@@ -187,13 +191,13 @@ class _PinnedCategories extends SliverPersistentHeaderDelegate {
 
   final Color background;
 
-  static const double _extent = AppSpacing.minTouchTarget + AppSpacing.l;
+  static const double extent = AppSpacing.minTouchTarget + AppSpacing.l;
 
   @override
-  double get minExtent => _extent;
+  double get minExtent => extent;
 
   @override
-  double get maxExtent => _extent;
+  double get maxExtent => extent;
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlaps) {

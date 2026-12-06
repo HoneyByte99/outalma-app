@@ -25,6 +25,7 @@ import '../../domain/enums/identity_status.dart';
 import '../../domain/models/app_user.dart';
 import '../../domain/models/review.dart';
 import '../shared/user_avatar.dart';
+import '../shared/soft_top_edge.dart';
 import '../shared/large_title_app_bar.dart';
 
 class ProfilePage extends ConsumerWidget {
@@ -42,85 +43,93 @@ class ProfilePage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: oc.background,
-      body: CustomScrollView(
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        slivers: [
+      body: NestedScrollView(
+        headerSliverBuilder: (context, _) => [
           LargeTitleSliverAppBar(
             title: l10n.profileTitle,
             actions: const [ModeBadge(), SizedBox(width: 4)],
           ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
-            sliver: SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const _EditableUserHeader(),
-                  const SizedBox(height: 28),
-
-                  if (user != null) ...[
-                    _MyReviewsTile(uid: user.id),
-                    const SizedBox(height: 28),
-                  ],
-
-                  // Primary action: active mode (client / provider).
-                  _SectionLabel(label: l10n.profileActiveMode),
-                  const SizedBox(height: 12),
-                  const _ModeToggle(),
-                  const SizedBox(height: 28),
-
-                  // Identity verification (provider only): the natural place a
-                  // provider looks for their own verification state and the entry to
-                  // the capture flow. Hidden in client mode, where it means nothing.
-                  if (user != null &&
-                      ref.watch(activeModeProvider) == ActiveMode.provider) ...[
-                    _SectionLabel(label: l10n.profileIdentitySection),
-                    const SizedBox(height: 12),
-                    const _IdentityVerificationCard(),
-                    const SizedBox(height: 28),
-                  ],
-
-                  // Identity: edit profile.
-                  if (user != null) ...[
-                    _SectionLabel(label: l10n.profileInformation),
-                    const SizedBox(height: 12),
-                    _ProfileForm(user: user),
-                    const SizedBox(height: 28),
-                  ],
-
-                  // Preferences.
-                  _SectionLabel(label: l10n.profileAppearance),
-                  const SizedBox(height: 12),
-                  const _ThemeSelector(),
-                  const SizedBox(height: 28),
-                  _SectionLabel(label: l10n.profileLanguage),
-                  const SizedBox(height: 12),
-                  const _LanguageSelector(),
-                  const SizedBox(height: 28),
-
-                  // Legal & privacy.
-                  _SectionLabel(label: l10n.legalSection),
-                  const SizedBox(height: 12),
-                  const _LegalLinksSection(),
-                  const SizedBox(height: 12),
-                  const _BlockedAccountsTile(),
-                  const SizedBox(height: 28),
-
-                  // Account actions at the bottom , sign out, then the destructive
-                  // delete account last.
-                  _SectionLabel(label: l10n.profileAccount),
-                  const SizedBox(height: 12),
-                  _AccountSection(user: user),
-                  const SizedBox(height: 12),
-                  const _DeleteAccountSection(),
-                ],
-              ),
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: SizedBox(height: MediaQuery.paddingOf(context).bottom),
-          ),
         ],
+        body: SoftTopEdge(
+          overlap: LargeTitleSliverAppBar.foldedHeight(context),
+          child: CustomScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _EditableUserHeader(),
+                      const SizedBox(height: 28),
+
+                      if (user != null) ...[
+                        _MyReviewsTile(uid: user.id),
+                        const SizedBox(height: 28),
+                      ],
+
+                      // Primary action: active mode (client / provider).
+                      _SectionLabel(label: l10n.profileActiveMode),
+                      const SizedBox(height: 12),
+                      const _ModeToggle(),
+                      const SizedBox(height: 28),
+
+                      // Identity verification (provider only): the natural place a
+                      // provider looks for their own verification state and the entry to
+                      // the capture flow. Hidden in client mode, where it means nothing.
+                      if (user != null &&
+                          ref.watch(activeModeProvider) ==
+                              ActiveMode.provider) ...[
+                        _SectionLabel(label: l10n.profileIdentitySection),
+                        const SizedBox(height: 12),
+                        const _IdentityVerificationCard(),
+                        const SizedBox(height: 28),
+                      ],
+
+                      // Identity: edit profile.
+                      if (user != null) ...[
+                        _SectionLabel(label: l10n.profileInformation),
+                        const SizedBox(height: 12),
+                        _ProfileForm(user: user),
+                        const SizedBox(height: 28),
+                      ],
+
+                      // Preferences.
+                      _SectionLabel(label: l10n.profileAppearance),
+                      const SizedBox(height: 12),
+                      const _ThemeSelector(),
+                      const SizedBox(height: 28),
+                      _SectionLabel(label: l10n.profileLanguage),
+                      const SizedBox(height: 12),
+                      const _LanguageSelector(),
+                      const SizedBox(height: 28),
+
+                      // Legal & privacy.
+                      _SectionLabel(label: l10n.legalSection),
+                      const SizedBox(height: 12),
+                      const _LegalLinksSection(),
+                      const SizedBox(height: 12),
+                      const _BlockedAccountsTile(),
+                      const SizedBox(height: 28),
+
+                      // Account actions at the bottom , sign out, then the destructive
+                      // delete account last.
+                      _SectionLabel(label: l10n.profileAccount),
+                      const SizedBox(height: 12),
+                      _AccountSection(user: user),
+                      const SizedBox(height: 12),
+                      const _DeleteAccountSection(),
+                    ],
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: SizedBox(height: MediaQuery.paddingOf(context).bottom),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
