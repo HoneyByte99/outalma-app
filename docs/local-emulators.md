@@ -84,8 +84,8 @@ All accounts sign in by email with the password `Outalma2026!`.
 
 Forty generated accounts complete the set (`pro1@` to `pro18@`, `client19@` to
 `client40@` on `outalma.test`). The data covers both countries, the four
-price modes, extra tasks, services with and without photos or description,
-unpublished, pending and rejected services, legacy bookings without
+price modes, extra tasks, services with one to three photos (one left bare:
+the first of `pro5@`), services without description, unpublished, pending and rejected services, legacy bookings without
 `scheduledAt`, addresses without coordinates, image, edited, deleted, replied
 and reacted messages, and long names, titles and messages.
 

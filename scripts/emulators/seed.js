@@ -77,11 +77,11 @@ const STREETS = {
 const PHOTOS = {
   menage: ['https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=900&q=80', 'https://images.unsplash.com/photo-1527515545081-5db817172677?w=900&q=80', 'https://images.unsplash.com/photo-1563453392212-326f5e854473?w=900&q=80'],
   plomberie: ['https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=900&q=80', 'https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=900&q=80', 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?w=900&q=80'],
-  jardinage: ['https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=900&q=80', 'https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?w=900&q=80', 'https://images.unsplash.com/photo-1599598425997-5202edd56bdb?w=900&q=80'],
+  jardinage: ['https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=900&q=80', 'https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?w=900&q=80'],
   electricite: ['https://images.unsplash.com/photo-1621905251918-48416bd8575a?w=900&q=80', 'https://images.unsplash.com/photo-1581244277943-fe4a9c777189?w=900&q=80', 'https://images.unsplash.com/photo-1572981779307-38b8cabb2407?w=900&q=80'],
   peinture: ['https://images.unsplash.com/photo-1562259929-b4e1fd3aef09?w=900&q=80', 'https://images.unsplash.com/photo-1589939705384-5185137a7f0f?w=900&q=80'],
-  bricolage: ['https://images.unsplash.com/photo-1504148455328-c376907d081c?w=900&q=80', 'https://images.unsplash.com/photo-1530124566582-a45a7e3d0c70?w=900&q=80', 'https://images.unsplash.com/photo-1581783898377-1c85bf937427?w=900&q=80'],
-  gardeEnfants: ['https://images.unsplash.com/photo-1587654780293-06a082aab379?w=900&q=80', 'https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?w=900&q=80', 'https://images.unsplash.com/photo-1516627145497-ae6968895b74?w=900&q=80'],
+  bricolage: ['https://images.unsplash.com/photo-1504148455328-c376907d081c?w=900&q=80', 'https://images.unsplash.com/photo-1581783898377-1c85bf937427?w=900&q=80'],
+  gardeEnfants: ['https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?w=900&q=80', 'https://images.unsplash.com/photo-1516627145497-ae6968895b74?w=900&q=80'],
   cuisine: ['https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=900&q=80', 'https://images.unsplash.com/photo-1495521821757-a1efb6729352?w=900&q=80'],
   repassage: ['https://images.unsplash.com/photo-1489274495757-95c7c837b101?w=900&q=80'],
 };
@@ -270,7 +270,7 @@ function buildPeople() {
         gender: chance(0.9) ? gender : null,
         phone: chance(0.85) ? (country === 'SN' ? `+22177${String(1000000 + n * 7919).slice(-7)}` : `+336${String(10000000 + n * 7919).slice(-8)}`) : null,
         mode: role === 'pro' ? 'provider' : 'client',
-        image: pick(['photo', 'avatar', 'avatar', 'none']),
+        image: pick(['photo', 'photo', 'avatar']),
         provider: role === 'pro' ? { verified: pick(['verified', 'verified', 'pending', null, null]) } : undefined,
       });
     }
@@ -405,8 +405,11 @@ async function main() {
         const c2 = pick(CITIES[p.country]);
         zones.push({ label: c2.label, lat: c2.lat, lng: c2.lng, radiusKm: pick([5, 10]) });
       }
-      const nPhotos = pick([0, 1, 2, 3, 3]);
-      const photos = PHOTOS[categoryId].slice(0, nPhotos);
+      // Every service has photos, rotated so cards differ; one is left bare for the empty state.
+      const pool = PHOTOS[categoryId];
+      const start = int(0, pool.length - 1);
+      const rotated = pool.slice(start).concat(pool.slice(0, start));
+      const photos = p.key === 'pro5' && i === 0 ? [] : rotated.slice(0, int(1, Math.min(3, pool.length)));
       let published = true;
       let status = 'approved';
       if (p.provider.suspended) published = false;
