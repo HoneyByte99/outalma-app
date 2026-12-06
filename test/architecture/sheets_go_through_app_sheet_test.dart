@@ -35,7 +35,11 @@ final _scaffoldBottomSheet = RegExp(r'\bbottomSheet\s*:');
 // must all trip. A legitimate page-level use is added to this allowlist with
 // its justification.
 final _viewInsets = RegExp(r'viewInsets');
-const _viewInsetsAllowlist = <String>{_sheetHelper};
+const _viewInsetsAllowlist = <String>{
+  _sheetHelper,
+  // The native glass tab bar pads the body; that padding yields while the keyboard covers the bar.
+  'lib/src/app/app_shell.dart',
+};
 
 // A sheet left non scroll-controlled is capped TWICE: the SDK at 9/16 of the
 // screen, then KeyboardAwareSheet at what the keyboard leaves. On 375x667

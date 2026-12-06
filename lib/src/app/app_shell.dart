@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:uikit_tab_bar/uikit_tab_bar.dart';
 
 import '../application/auth/auth_providers.dart';
 import '../application/auth/auth_state.dart';
@@ -131,14 +132,35 @@ class _AppShellState extends ConsumerState<AppShell>
     // the OS prompt, so a banner then would be premature and misleading.
     final showNotifBanner = notifStatus == AuthorizationStatus.denied;
 
+    final body = Column(
+      children: [
+        if (showNotifBanner)
+          SafeArea(bottom: false, child: _NotifDisabledBanner(l10n: l10n)),
+        Expanded(child: shell),
+      ],
+    );
+
+    // iOS 26+: system glass bar, kept outside the Scaffold that resizes for the keyboard.
+    if (UIKitTabBar.isNativeSupported) {
+      return UIKitTabScaffold(
+        tabBar: UIKitTabBar(
+          tabs: isProvider
+              ? nativeProviderTabs(l10n, providerInboxCount)
+              : nativeClientTabs(l10n, clientActiveCount),
+          selectedId: '$currentLogical',
+          // A guest tap leaves selectedId unchanged, so the bar snaps back.
+          onSelected: (id) => onTap(int.parse(id)),
+          onReselect: (id) => onTap(int.parse(id)),
+          // Minimizing reads every vertical pan, sheets included.
+          minimizeBehavior: UIKitTabBarMinimizeBehavior.never,
+          style: UIKitTabBarStyle(tintColor: accent, selectedColor: accent),
+        ),
+        body: BarInsetYieldsToKeyboard(child: Scaffold(body: body)),
+      );
+    }
+
     return Scaffold(
-      body: Column(
-        children: [
-          if (showNotifBanner)
-            SafeArea(bottom: false, child: _NotifDisabledBanner(l10n: l10n)),
-          Expanded(child: shell),
-        ],
-      ),
+      body: body,
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: oc.border, width: 1)),
@@ -266,6 +288,79 @@ List<NavigationDestination> _providerDestinations(
       label: l10n.navProfile,
     ),
   ];
+}
+
+/// Tabs of the native bar in client mode, ids being the logical indexes.
+@visibleForTesting
+List<UIKitTab> nativeClientTabs(AppLocalizations l10n, int activeCount) => [
+  UIKitTab(
+    id: '0',
+    label: l10n.navHome,
+    icon: const UIKitTabIcon.symbol('house'),
+    selectedIcon: const UIKitTabIcon.symbol('house.fill'),
+  ),
+  UIKitTab(
+    id: '1',
+    label: l10n.navBookings,
+    icon: const UIKitTabIcon.symbol('calendar'),
+    badge: _badge(activeCount),
+  ),
+  ..._sharedNativeTabs(l10n),
+];
+
+/// Tabs of the native bar in provider mode, ids being the logical indexes.
+@visibleForTesting
+List<UIKitTab> nativeProviderTabs(AppLocalizations l10n, int inboxCount) => [
+  UIKitTab(
+    id: '0',
+    label: l10n.navDashboard,
+    icon: const UIKitTabIcon.symbol('square.grid.2x2'),
+    selectedIcon: const UIKitTabIcon.symbol('square.grid.2x2.fill'),
+  ),
+  UIKitTab(
+    id: '1',
+    label: l10n.navMissions,
+    icon: const UIKitTabIcon.symbol('tray'),
+    selectedIcon: const UIKitTabIcon.symbol('tray.fill'),
+    badge: _badge(inboxCount),
+  ),
+  ..._sharedNativeTabs(l10n),
+];
+
+List<UIKitTab> _sharedNativeTabs(AppLocalizations l10n) => [
+  UIKitTab(
+    id: '2',
+    label: l10n.navChats,
+    icon: const UIKitTabIcon.symbol('bubble.left.and.bubble.right'),
+    selectedIcon: const UIKitTabIcon.symbol(
+      'bubble.left.and.bubble.right.fill',
+    ),
+  ),
+  UIKitTab(
+    id: '3',
+    label: l10n.navProfile,
+    icon: const UIKitTabIcon.symbol('person'),
+    selectedIcon: const UIKitTabIcon.symbol('person.fill'),
+  ),
+];
+
+String? _badge(int count) => count > 0 ? '$count' : null;
+
+/// Drops the bar's bottom inset while the keyboard covers the bar.
+class BarInsetYieldsToKeyboard extends StatelessWidget {
+  const BarInsetYieldsToKeyboard({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.viewInsetsOf(context).bottom <= 0) return child;
+    return MediaQuery.removePadding(
+      context: context,
+      removeBottom: true,
+      child: child,
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------

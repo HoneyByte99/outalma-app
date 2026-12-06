@@ -68,6 +68,7 @@ dependencies:
   # wall, a hand, a cow), which the sharpness gate alone cannot catch. It never
   # reads or stores the text; only "some text is present" gates the capture.
   google_mlkit_text_recognition: ^0.16.0
+  uikit_tab_bar: ^0.5.0
 
 dependency_overrides:
   record_linux: ^1.3.0
