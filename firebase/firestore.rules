@@ -33,8 +33,8 @@ service cloud.firestore {
     }
 
     // ---------- USERS ----------
-    // Any signed-in user may read profiles (needed to display provider names/avatars
-    // on service cards, chat tiles, etc.). Writes remain self-only AND must not
+    // Only the owner and staff may read (names and avatars come from
+    // public_profiles). Writes remain self-only AND must not
     // touch security-sensitive fields (phoneE164, email, id). Those fields are
     // server-managed (Cloud Functions via admin SDK bypass these rules).
     // `createdAt` is intentionally not checked: Dart DateTime↔Timestamp round-trip
@@ -128,7 +128,9 @@ service cloud.firestore {
           || avatarIdOk();
       }
 
-      allow read: if signedIn();
+      // Owner and staff only: this document holds the phone number and the
+      // email. Everyone else reads names and avatars from public_profiles.
+      allow read: if isSelf(uid) || isMinSupport();
       allow create: if isAdmin() || (isSelf(uid) && isUserCreateSafe() && isGenderSafe() && avatarIdOk());
       allow update: if isAdmin() || (isSelf(uid) && isUserUpdateSafe() && isGenderSafe() && isAvatarUpdateSafe());
       allow delete: if isAdmin();
@@ -609,6 +611,12 @@ service cloud.firestore {
 
     // ---------- PHONE SHARE (unlock after accept or beyond) ----------
     match /bookings/{bookingId}/phoneShares/{uid} {
+      // The number shared is the one on the sharer's account, never a typed one.
+      function isOwnAccountPhone() {
+        return request.resource.data.phone
+          == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('phoneE164', '');
+      }
+
       allow read: if isAdmin()
         || (isBookingParticipant(bookingId) && bookingAccessible(bookingId));
 
@@ -618,6 +626,7 @@ service cloud.firestore {
             && bookingAccessible(bookingId)
             && request.resource.data.phone is string
             && request.resource.data.phone.matches('^\\+[1-9][0-9]{6,14}$')
+            && isOwnAccountPhone()
             && request.resource.data.createdAt is timestamp);
 
       allow update: if isAdmin()
@@ -625,7 +634,8 @@ service cloud.firestore {
             && isSelf(uid)
             && bookingAccessible(bookingId)
             && request.resource.data.phone is string
-            && request.resource.data.phone.matches('^\\+[1-9][0-9]{6,14}$'));
+            && request.resource.data.phone.matches('^\\+[1-9][0-9]{6,14}$')
+            && isOwnAccountPhone());
 
       allow delete: if isAdmin();
     }

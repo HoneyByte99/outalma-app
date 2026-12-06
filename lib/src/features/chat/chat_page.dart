@@ -26,7 +26,7 @@ import '../../application/auth/auth_state.dart';
 import '../../application/booking/booking_providers.dart';
 import '../../application/chat/chat_providers.dart';
 import '../../application/notification/notification_providers.dart';
-import '../../application/user/user_providers.dart';
+import '../../application/user/public_profile_providers.dart';
 import '../../core/utils/date_utils.dart' as date_utils;
 import '../../data/services/chat_media_service.dart';
 import '../../domain/enums/booking_status.dart';
@@ -803,7 +803,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         ? null
         : chat.participantIds.firstWhere((id) => id != myUid, orElse: () => '');
     final otherUser = (otherUid != null && otherUid.isNotEmpty)
-        ? ref.watch(userByIdProvider(otherUid)).valueOrNull
+        ? ref.watch(publicProfileByIdProvider(otherUid)).valueOrNull
         : null;
     final chatTitle = (otherUser != null && otherUser.displayName.isNotEmpty)
         ? otherUser.displayName
@@ -1465,7 +1465,7 @@ class _MessageBubble extends ConsumerWidget {
 
     // For received messages, resolve sender profile for the avatar.
     final senderAsync = !isMe
-        ? ref.watch(userByIdProvider(message.senderId))
+        ? ref.watch(publicProfileByIdProvider(message.senderId))
         : null;
     final sender = senderAsync?.valueOrNull;
 

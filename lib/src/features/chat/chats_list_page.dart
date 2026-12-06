@@ -13,7 +13,7 @@ import '../../application/auth/auth_state.dart';
 import '../../application/booking/booking_providers.dart';
 import '../../application/chat/chat_providers.dart';
 import '../../application/provider/provider_providers.dart';
-import '../../application/user/user_providers.dart';
+import '../../application/user/public_profile_providers.dart';
 import '../../core/utils/date_utils.dart' as date_utils;
 import '../../domain/enums/booking_status.dart';
 import '../../domain/models/chat.dart';
@@ -192,7 +192,7 @@ class _ChatTile extends ConsumerWidget {
       orElse: () => '',
     );
     final otherUserAsync = otherUid.isNotEmpty
-        ? ref.watch(userByIdProvider(otherUid))
+        ? ref.watch(publicProfileByIdProvider(otherUid))
         : null;
     final otherUser = otherUserAsync?.valueOrNull;
 

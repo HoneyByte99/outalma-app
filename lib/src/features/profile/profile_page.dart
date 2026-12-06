@@ -15,6 +15,7 @@ import '../../application/identity/identity_verification_providers.dart';
 import '../../application/locale/locale_provider.dart';
 import '../../application/review/review_providers.dart';
 import '../../application/theme/theme_provider.dart';
+import '../../application/user/public_profile_providers.dart';
 import '../../application/user/user_providers.dart';
 import '../../data/services/avatar_upload_service.dart';
 import 'avatar_picker_sheet.dart';
@@ -1414,7 +1415,7 @@ class _ReviewTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final oc = context.oc;
-    final reviewer = ref.watch(userByIdProvider(review.reviewerId)).valueOrNull;
+    final reviewer = ref.watch(publicProfileByIdProvider(review.reviewerId)).valueOrNull;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),

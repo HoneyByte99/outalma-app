@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_theme.dart';
 import '../../application/chat/chat_providers.dart';
-import '../../domain/models/app_user.dart';
+import '../../domain/models/public_profile.dart';
 import '../shared/user_avatar.dart';
 import '../../../l10n/app_localizations.dart';
 
@@ -72,7 +72,7 @@ class BlockedUsersPage extends ConsumerWidget {
 class _BlockedUserTile extends ConsumerWidget {
   const _BlockedUserTile({required this.user, required this.l10n});
 
-  final AppUser user;
+  final PublicProfile user;
   final AppLocalizations l10n;
 
   @override

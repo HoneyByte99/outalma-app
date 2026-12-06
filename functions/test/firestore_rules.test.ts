@@ -1202,3 +1202,71 @@ describe('users avatarId is a catalogue token', () => {
     );
   });
 });
+
+// Regression 2026-12-06: any signed-in account could read anyone's users doc,
+// phone number and email included, and could share any number on a booking.
+describe('contact details stay private', () => {
+  beforeEach(async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'users/bob'), {
+        displayName: 'Bob',
+        email: 'bob@example.com',
+        phoneE164: '+221770000000',
+        country: 'SN',
+      });
+      await setDoc(doc(db, 'users/alice'), {
+        displayName: 'Alice',
+        email: 'alice@example.com',
+        phoneE164: '+33612345678',
+        country: 'FR',
+      });
+      await setDoc(doc(db, 'bookings/b1'), {
+        customerId: 'alice',
+        providerId: 'bob',
+        status: 'accepted',
+      });
+    });
+  });
+
+  test('another signed-in account CANNOT read a users doc', async () => {
+    await assertFails(getDoc(doc(asUser('mallory'), 'users/bob')));
+    await assertFails(getDoc(doc(asUser('alice'), 'users/bob')));
+  });
+
+  test('the owner and support staff can', async () => {
+    await assertSucceeds(getDoc(doc(asUser('bob'), 'users/bob')));
+    await assertSucceeds(getDoc(doc(asUser('agent', { support: true }), 'users/bob')));
+    await assertSucceeds(getDoc(doc(asAdmin(), 'users/bob')));
+  });
+
+  test('a participant shares the number on their account', async () => {
+    await assertSucceeds(
+      setDoc(doc(asUser('alice'), 'bookings/b1/phoneShares/alice'), {
+        phone: '+33612345678',
+        createdAt: Timestamp.now(),
+      })
+    );
+  });
+
+  test('a participant CANNOT share a number that is not theirs', async () => {
+    await assertFails(
+      setDoc(doc(asUser('alice'), 'bookings/b1/phoneShares/alice'), {
+        phone: '+33699999999',
+        createdAt: Timestamp.now(),
+      })
+    );
+    await seed((db) =>
+      setDoc(doc(db, 'bookings/b1/phoneShares/alice'), {
+        phone: '+33612345678',
+        createdAt: Timestamp.now(),
+      })
+    );
+    await assertFails(
+      setDoc(
+        doc(asUser('alice'), 'bookings/b1/phoneShares/alice'),
+        { phone: '+221770000000' },
+        { merge: true }
+      )
+    );
+  });
+});

@@ -12,12 +12,9 @@ final publicProfileRepositoryProvider = Provider<PublicProfileRepository>(
 
 /// Streams one [PublicProfile] by uid.
 ///
-/// This is the guest-safe way to resolve a display name, an avatar or the
-/// phone-verified flag. Use it on EVERY surface a visitor without an account can
-/// reach (home cards, service detail, public provider profile, reviews);
-/// `userByIdProvider` reads `users/{uid}`, which is gated on `signedIn()` and
-/// therefore fails for a guest. `userByIdProvider` stays correct behind the
-/// login wall (chat, bookings, own profile), where the extra fields are needed.
+/// The only way to resolve another person's name, avatar or phone-verified
+/// flag: `users/{uid}` is readable by its owner alone, since it holds the phone
+/// number and the email.
 ///
 /// autoDispose: a reviews list instantiates one provider per distinct uid, which
 /// would otherwise accumulate Firestore listeners for the app's lifetime.

@@ -3,11 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../application/auth/auth_providers.dart';
 import '../../application/auth/auth_state.dart';
+import '../../application/user/public_profile_providers.dart';
 import '../../application/user/user_providers.dart';
 import '../../data/repositories/firestore_chat_repository.dart';
 import '../../domain/enums/active_mode.dart';
-import '../../domain/models/app_user.dart';
 import '../../domain/models/chat.dart';
+import '../../domain/models/public_profile.dart';
 import '../../domain/models/chat_message.dart';
 import '../../domain/repositories/chat_repository.dart';
 
@@ -107,14 +108,14 @@ final blockedUserIdsProvider = StreamProvider.autoDispose<Set<String>>((ref) {
 /// Resolves the blocked user ids to their profiles for the "blocked accounts"
 /// management screen. Re-runs whenever the blocked set changes (e.g. after an
 /// unblock), so the list updates live.
-final blockedUsersProvider = FutureProvider.autoDispose<List<AppUser>>((
+final blockedUsersProvider = FutureProvider.autoDispose<List<PublicProfile>>((
   ref,
 ) async {
   final ids = ref.watch(blockedUserIdsProvider).valueOrNull ?? <String>{};
   if (ids.isEmpty) return const [];
-  final repo = ref.watch(userRepositoryProvider);
-  final users = await Future.wait(ids.map(repo.getById));
-  final resolved = users.whereType<AppUser>().toList();
+  final repo = ref.watch(publicProfileRepositoryProvider);
+  final users = await Future.wait(ids.map((id) => repo.watchById(id).first));
+  final resolved = users.whereType<PublicProfile>().toList();
   resolved.sort(
     (a, b) =>
         a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()),

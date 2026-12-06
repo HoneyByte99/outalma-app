@@ -16,7 +16,7 @@ import '../../application/booking/booking_providers.dart';
 import '../../application/phone_share/phone_share_providers.dart';
 import '../../application/review/review_providers.dart';
 import '../../application/service/service_providers.dart';
-import '../../application/user/user_providers.dart';
+import '../../application/user/public_profile_providers.dart';
 import '../../domain/enums/booking_status.dart';
 import '../../domain/models/booking.dart';
 import '../../domain/models/service.dart';
@@ -319,7 +319,7 @@ class _ProviderLink extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
-    final provider = ref.watch(userByIdProvider(providerId)).valueOrNull;
+    final provider = ref.watch(publicProfileByIdProvider(providerId)).valueOrNull;
 
     return InkWell(
       borderRadius: BorderRadius.circular(16),
@@ -394,7 +394,7 @@ class _ClientSummary extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
-    final client = ref.watch(userByIdProvider(clientId)).valueOrNull;
+    final client = ref.watch(publicProfileByIdProvider(clientId)).valueOrNull;
 
     // Tappable trust card: opens the client's reviews so the provider can
     // judge them (e.g. before accepting a request).

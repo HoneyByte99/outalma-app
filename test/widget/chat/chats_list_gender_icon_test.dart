@@ -16,11 +16,12 @@ import 'package:outalma_app/src/application/booking/booking_providers.dart';
 import 'package:outalma_app/src/application/chat/chat_providers.dart';
 import 'package:outalma_app/src/application/notification/notification_providers.dart';
 import 'package:outalma_app/src/application/provider/provider_providers.dart';
-import 'package:outalma_app/src/application/user/user_providers.dart';
+import 'package:outalma_app/src/application/user/public_profile_providers.dart';
 import 'package:outalma_app/src/domain/enums/active_mode.dart';
 import 'package:outalma_app/src/domain/enums/gender.dart';
 import 'package:outalma_app/src/domain/models/app_user.dart';
 import 'package:outalma_app/src/domain/models/chat.dart';
+import 'package:outalma_app/src/domain/models/public_profile.dart';
 import 'package:outalma_app/src/features/chat/chats_list_page.dart';
 import 'package:outalma_app/src/features/shared/gender_icon.dart';
 
@@ -48,15 +49,12 @@ Widget _wrap({required Chat chat, required Gender? otherGender}) {
       providerBookingHistoryProvider.overrideWith((_) => Stream.value([])),
       unreadNotificationsCountProvider.overrideWithValue(0),
       chatMessagesProvider(chat.id).overrideWith((_) => Stream.value([])),
-      userByIdProvider(otherUid).overrideWith(
+      publicProfileByIdProvider(otherUid).overrideWith(
         (_) => Stream.value(
-          AppUser(
+          PublicProfile(
             id: otherUid,
             displayName: 'Awa Cissé',
-            email: 'awa@test.com',
             country: 'SN',
-            activeMode: ActiveMode.provider,
-            createdAt: DateTime(2024, 1, 1),
             gender: otherGender,
           ),
         ),
