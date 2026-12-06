@@ -41,6 +41,23 @@ class _FakeAuthNotifier extends AuthNotifier {
   );
 }
 
+ChatRepository _quietRepo() {
+  final repo = _MockChatRepository();
+  when(
+    () => repo.markMessagesRead(
+      chatId: any(named: 'chatId'),
+      uid: any(named: 'uid'),
+    ),
+  ).thenAnswer((_) async {});
+  when(
+    () => repo.setTyping(
+      chatId: any(named: 'chatId'),
+      uid: any(named: 'uid'),
+    ),
+  ).thenAnswer((_) async {});
+  return repo;
+}
+
 /// [keyboardInset] simulates the on-screen keyboard: the test binding never
 /// opens a real one, so the bottom view inset is injected right above the
 /// page, the same way the platform reports it to the app.
@@ -53,6 +70,10 @@ Widget _wrap({
     chatMessagesProvider('chat_1').overrideWith((_) => Stream.value(messages)),
     chatDetailProvider('chat_1').overrideWith((_) => Stream.value(null)),
     otherTypingProvider('chat_1').overrideWith((_) => Stream.value(null)),
+    // Unread messages on screen are marked read: give that write a target.
+    chatRepositoryProvider.overrideWithValue(_quietRepo()),
+    firestoreProvider.overrideWithValue(FakeFirebaseFirestore()),
+    notificationsProvider.overrideWith((_) => Stream.value(const [])),
   ],
   child: MaterialApp(
     theme: AppTheme.light(),
@@ -476,6 +497,127 @@ void main() {
         tester.getBottomLeft(sent).dy,
         lessThanOrEqualTo(_listBottom(tester)),
       );
+    });
+  });
+
+  group('ChatPage send and read receipts', () {
+    late _MockChatRepository repo;
+
+    setUp(() {
+      repo = _MockChatRepository();
+      registerFallbackValue(
+        ChatMessage(
+          id: 'fallback',
+          chatId: 'chat_1',
+          senderId: 'user_1',
+          type: MessageType.text,
+          createdAt: DateTime(2024, 1, 1),
+        ),
+      );
+      when(
+        () => repo.markMessagesRead(
+          chatId: any(named: 'chatId'),
+          uid: any(named: 'uid'),
+        ),
+      ).thenAnswer((_) async {});
+      when(
+        () => repo.setTyping(
+          chatId: any(named: 'chatId'),
+          uid: any(named: 'uid'),
+        ),
+      ).thenAnswer((_) async {});
+    });
+
+    Future<void> pumpThread(
+      WidgetTester tester,
+      StreamController<List<ChatMessage>> messages,
+    ) async {
+      await tester.pumpWidget(
+        _wrapStreams(
+          messages: messages.stream,
+          typing: Stream.value(null),
+          repo: repo,
+        ),
+      );
+      messages.add(_someMessages());
+      await _settleThread(tester);
+    }
+
+    testWidgets('the composer empties before the server answers', (
+      tester,
+    ) async {
+      final messages = StreamController<List<ChatMessage>>();
+      addTearDown(messages.close);
+      final never = Completer<ChatMessage>();
+      when(() => repo.sendMessage(any())).thenAnswer((_) => never.future);
+      await pumpThread(tester, messages);
+      await tester.enterText(find.byType(TextField), 'Bonjour');
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.send_rounded));
+      await tester.pump();
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        '',
+      );
+    });
+
+    testWidgets('a failed send puts the text back', (tester) async {
+      final messages = StreamController<List<ChatMessage>>();
+      addTearDown(messages.close);
+      when(() => repo.sendMessage(any())).thenThrow(Exception('offline'));
+      await pumpThread(tester, messages);
+      await tester.enterText(find.byType(TextField), 'Bonjour');
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.send_rounded));
+      await _settleThread(tester);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        'Bonjour',
+      );
+    });
+
+    testWidgets('a message is not marked read while a page covers the chat', (
+      tester,
+    ) async {
+      final messages = StreamController<List<ChatMessage>>();
+      addTearDown(messages.close);
+      await pumpThread(tester, messages);
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(builder: (_) => const Scaffold()),
+        ),
+      );
+      await _settleThread(tester);
+      clearInteractions(repo);
+
+      messages.add([
+        ..._someMessages(),
+        ChatMessage(
+          id: 'msg_new',
+          chatId: 'chat_1',
+          senderId: 'user_2',
+          type: MessageType.text,
+          createdAt: DateTime(2024, 1, 2),
+          text: 'nouveau',
+        ),
+      ]);
+      await _settleThread(tester);
+      verifyNever(
+        () => repo.markMessagesRead(
+          chatId: any(named: 'chatId'),
+          uid: any(named: 'uid'),
+        ),
+      );
+
+      navigator.pop();
+      await _settleThread(tester);
+      verify(
+        () => repo.markMessagesRead(
+          chatId: 'chat_1',
+          uid: any(named: 'uid'),
+        ),
+      ).called(greaterThanOrEqualTo(1));
     });
   });
 }

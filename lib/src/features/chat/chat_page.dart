@@ -73,7 +73,8 @@ class ChatPage extends ConsumerStatefulWidget {
   ConsumerState<ChatPage> createState() => _ChatPageState();
 }
 
-class _ChatPageState extends ConsumerState<ChatPage> {
+class _ChatPageState extends ConsumerState<ChatPage>
+    with WidgetsBindingObserver {
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
   final _recorder = AudioRecorder();
@@ -103,12 +104,30 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // Mark messages read on initial load.
     Future.microtask(_markRead);
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Back in front: what arrived meanwhile is now actually seen.
+    if (state == AppLifecycleState.resumed) _markRead();
+  }
+
+  /// A message counts as read only while this thread is on screen: the app in
+  /// front and no page or sheet over the chat.
+  bool get _threadVisible {
+    final appInFront =
+        WidgetsBinding.instance.lifecycleState == null ||
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    final route = ModalRoute.of(context);
+    return appInFront && (route == null || route.isCurrent);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _typingCooldown?.cancel();
     _recordingTimer?.cancel();
     _controller.dispose();
@@ -132,6 +151,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   }
 
   Future<void> _markRead() async {
+    if (!mounted || !_threadVisible) return;
     final authState = ref.read(authNotifierProvider).valueOrNull;
     if (authState is! AuthAuthenticated) return;
     await ref
@@ -232,9 +252,12 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     final l10n = AppLocalizations.of(context)!;
     final errorMsg = l10n.chatErrorSend;
 
-    setState(() => _sending = true);
-
+    // Optimistic: the composer empties at once and the bubble shows from the
+    // local write with its clock; a failure puts the text back.
     final replyTo = _replyingTo;
+    _controller.clear();
+    setState(() => _replyingTo = null);
+    SchedulerBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
     try {
       await ref
           .read(chatRepositoryProvider)
@@ -251,17 +274,12 @@ class _ChatPageState extends ConsumerState<ChatPage> {
               replyToSenderId: replyTo?.senderId,
             ),
           );
-      if (mounted) {
-        _controller.clear();
-        setState(() => _replyingTo = null);
-        SchedulerBinding.instance.addPostFrameCallback(
-          (_) => _scrollToBottom(),
-        );
-      }
     } catch (_) {
-      // Text + reply context are preserved (only cleared on success), so the
-      // user can retry directly from the SnackBar action.
+      // Text + reply context come back, unless something new was typed, so
+      // the user can retry directly from the SnackBar action.
       if (mounted) {
+        if (_controller.text.trim().isEmpty) _controller.text = text;
+        setState(() => _replyingTo ??= replyTo);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(errorMsg),
@@ -274,8 +292,6 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           ),
         );
       }
-    } finally {
-      if (mounted) setState(() => _sending = false);
     }
   }
 
@@ -853,6 +869,16 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         if (hasUnread) _markRead();
       },
     );
+    // ModalRoute.of rebuilds this page when it comes back on top: what arrived
+    // while a page covered it is read now.
+    if (ModalRoute.of(context)?.isCurrent ?? true) {
+      final msgs = ref.read(chatMessagesProvider(widget.chatId)).valueOrNull;
+      if (myUid != null &&
+          msgs != null &&
+          msgs.any((m) => m.senderId != myUid && !m.readBy.contains(myUid))) {
+        Future.microtask(_markRead);
+      }
+    }
 
     return Scaffold(
       backgroundColor: oc.background,
@@ -2509,15 +2535,23 @@ class _InputBarState extends State<_InputBar> {
                           child: Container(
                             width: _held ? 54 : 48,
                             height: _held ? 54 : 48,
+                            // Tinted at rest so the empty composer has no
+                            // filled action; filled while it records.
                             decoration: BoxDecoration(
-                              color: _willCancel ? oc.error : oc.primary,
+                              color: _willCancel
+                                  ? oc.error
+                                  : _held
+                                  ? oc.primary
+                                  : oc.primary.withValues(alpha: 0.12),
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
                               _willCancel
                                   ? Icons.delete_outline_rounded
                                   : Icons.mic_rounded,
-                              color: oc.surface,
+                              color: _willCancel || _held
+                                  ? oc.onFill
+                                  : oc.primary,
                               size: _held ? 26 : 22,
                             ),
                           ),
