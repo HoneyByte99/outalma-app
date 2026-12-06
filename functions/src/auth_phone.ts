@@ -28,12 +28,15 @@
 // Twilio, Firebase Auth and the quota ever see.
 
 import * as admin from 'firebase-admin';
+// The namespace forms are undefined in the Functions emulator runtime.
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import * as logger from 'firebase-functions/logger';
 import { GENDERS, Gender } from './public_profiles';
 import { consumeOtpQuota } from './otp_rate_limit';
 import { canonicalPhone } from './phone_canonical';
+import { createNotification } from './notify';
 import {
   checkFailure,
   INVALID_OR_EXPIRED_CODE,
@@ -257,14 +260,31 @@ const liveTwilioClient: TwilioClient = {
   checkVerification: twilioCheckVerification,
 };
 
-let activeTwilioClient: TwilioClient = liveTwilioClient;
+/// Local emulators only: no SMS, and the code is always 123456. Both checks
+/// must hold, and neither can in production, where the project is never demo-.
+export const EMULATOR_OTP_CODE = '123456';
+const emulatorTwilioClient: TwilioClient = {
+  async startVerification(phone) {
+    logger.info('Emulator OTP, no SMS sent', { phone, code: EMULATOR_OTP_CODE });
+  },
+  async checkVerification(_phone, code) {
+    if (code !== EMULATOR_OTP_CODE) {
+      throw new HttpsError('permission-denied', INVALID_OR_EXPIRED_CODE);
+    }
+  },
+};
+const onLocalEmulator =
+  process.env.FUNCTIONS_EMULATOR === 'true' &&
+  (process.env.GCLOUD_PROJECT ?? '').startsWith('demo-');
+
+let activeTwilioClient: TwilioClient = onLocalEmulator ? emulatorTwilioClient : liveTwilioClient;
 
 export function setTwilioClient(client: TwilioClient): void {
   activeTwilioClient = client;
 }
 
 export function resetTwilioClient(): void {
-  activeTwilioClient = liveTwilioClient;
+  activeTwilioClient = onLocalEmulator ? emulatorTwilioClient : liveTwilioClient;
 }
 
 // ---------------------------------------------------------------------------
@@ -451,9 +471,9 @@ export const verifyPhoneOtpAndSignUp = onCall(
       country,
       gender,
       activeMode: 'client',
-      createdAt: admin.firestore.Timestamp.now(),
+      createdAt: Timestamp.now(),
       // Consent proof (RGPD) - the sign-up screen gates submission on acceptance.
-      termsAcceptedAt: admin.firestore.Timestamp.now(),
+      termsAcceptedAt: Timestamp.now(),
     });
 
     const customToken = await auth.createCustomToken(uid, {
@@ -461,5 +481,102 @@ export const verifyPhoneOtpAndSignUp = onCall(
     });
 
     return { customToken, uid };
+  }
+);
+
+// ---------------------------------------------------------------------------
+// changeMyPhone: add or replace the phone number of the signed-in account
+// ---------------------------------------------------------------------------
+
+/// How recent the caller's sign-in must be. Past it, the app proves the
+/// account again (password, or a code on the current number) and retries.
+export const RECENT_LOGIN_SECONDS = 10 * 60;
+
+const ACTIVE_SHARE_STATUSES = ['accepted', 'in_progress'];
+
+/// Points the caller's phone shares at the new number: kept on bookings still
+/// under way, removed elsewhere so a past contact no longer gets any number.
+async function refreshPhoneShares(uid: string, phone: string): Promise<number> {
+  const [asCustomer, asProvider] = await Promise.all([
+    db().collection('bookings').where('customerId', '==', uid).get(),
+    db().collection('bookings').where('providerId', '==', uid).get(),
+  ]);
+  let touched = 0;
+  for (const booking of [...asCustomer.docs, ...asProvider.docs]) {
+    const share = booking.ref.collection('phoneShares').doc(uid);
+    if (!(await share.get()).exists) continue;
+    if (ACTIVE_SHARE_STATUSES.includes(booking.get('status'))) {
+      await share.update({ phone });
+    } else {
+      await share.delete();
+    }
+    touched++;
+  }
+  return touched;
+}
+
+export const changeMyPhone = onCall(
+  {
+    secrets: [TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_VERIFY_SERVICE_SID],
+    region: 'us-central1',
+  },
+  async (request) => {
+    const uid = request.auth?.uid;
+    if (!uid) throw new HttpsError('unauthenticated', 'Sign in first');
+    const phone = canonicalPhone(request.data?.phone);
+    const code = assertCode(request.data?.code);
+
+    // Checked before the code is spent, so a stale session costs no SMS.
+    const authTime = Number(request.auth?.token?.auth_time ?? 0);
+    if (Date.now() / 1000 - authTime > RECENT_LOGIN_SECONDS) {
+      throw new HttpsError('failed-precondition', 'Recent sign-in required', {
+        code: 'requires-recent-login',
+      });
+    }
+
+    const userRef = db().collection('users').doc(uid);
+    const current = (await userRef.get()).get('phoneE164');
+    if (current === phone) {
+      throw new HttpsError('invalid-argument', 'This is already your number', {
+        code: 'same-phone',
+      });
+    }
+
+    await activeTwilioClient.checkVerification(phone, code);
+
+    const owner = await findUserUidByPhone(phone);
+    if (owner !== null && owner !== uid) {
+      throw new HttpsError('already-exists', 'Phone number already registered', {
+        code: 'phone-taken',
+      });
+    }
+    try {
+      await admin.auth().updateUser(uid, { phoneNumber: phone });
+    } catch (e) {
+      if ((e as AuthErrorLike).code === 'auth/phone-number-already-exists') {
+        throw new HttpsError('already-exists', 'Phone number already registered', {
+          code: 'phone-taken',
+        });
+      }
+      throw e;
+    }
+    await userRef.update({
+      phoneE164: phone,
+      phoneChangedAt: FieldValue.serverTimestamp(),
+    });
+
+    const shares = await refreshPhoneShares(uid, phone);
+    logger.info('Phone changed', { uid, added: !current, shares });
+
+    // The account holder learns of the change even if someone else made it.
+    const audience = (await userRef.get()).get('activeMode') === 'provider' ? 'provider' : 'client';
+    await createNotification(uid, {
+      type: 'phone_changed',
+      title: current ? 'Numéro de téléphone modifié' : 'Numéro de téléphone ajouté',
+      body: "Si vous n'êtes pas à l'origine de ce changement, contactez le support.",
+      audience,
+    });
+
+    return { phoneE164: phone };
   }
 );

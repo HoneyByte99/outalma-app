@@ -69,7 +69,7 @@ live.
 ## Verified healthy (no need to re-audit)
 
 - Booking state machine aligned across Dart / TypeScript / rules / docs.
-- Phone share correctly gated to `accepted/in_progress/done`.
+- Phone share correctly gated to `accepted/in_progress/done`; the shared number must be the sharer's own (rules), and `users/{uid}` is no longer readable by other accounts (2026-12-06).
 - Chat becomes read-only after `done`; chat only created by `acceptBooking`.
 - Review duplicate prevention (deterministic `{bookingId}_{reviewerId}` id) and
   `done`-only window are server-enforced and symmetric.

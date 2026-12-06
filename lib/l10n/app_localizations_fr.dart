@@ -753,7 +753,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get bookingAddPhoneInProfile =>
-      'Ajoutez votre numéro dans votre profil pour le partager.';
+      'Ajoutez votre numéro pour pouvoir le partager.';
 
   @override
   String get bookingPhoneShared => 'Votre numéro est partagé';
@@ -2445,4 +2445,41 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get countryNameCA => 'Canada';
+
+  @override
+  String get phoneChangeAdd => 'Ajouter un numéro';
+
+  @override
+  String get phoneChangeTitle => 'Changer de numéro';
+
+  @override
+  String get phoneChangeIntro =>
+      'Nous envoyons un code à ce numéro pour vérifier qu\'il est bien à vous.';
+
+  @override
+  String get phoneChangeSaved => 'Numéro mis à jour';
+
+  @override
+  String get phoneChangeSame => 'C\'est déjà votre numéro.';
+
+  @override
+  String get reauthTitle => 'Confirmez qu\'il s\'agit bien de vous';
+
+  @override
+  String get reauthPasswordIntro =>
+      'Pour protéger votre compte, saisissez votre mot de passe.';
+
+  @override
+  String reauthCodeIntro(String phone) {
+    return 'Pour protéger votre compte, saisissez le code envoyé au $phone.';
+  }
+
+  @override
+  String get reauthConfirm => 'Confirmer';
+
+  @override
+  String get reauthPasswordWrong => 'Mot de passe incorrect.';
+
+  @override
+  String get bookingAddPhoneAction => 'Ajouter mon numéro';
 }

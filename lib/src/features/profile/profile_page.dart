@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app/app_spacing.dart';
 import '../../app/app_theme.dart';
+import 'change_phone_sheet.dart';
 import '../shared/mode_badge.dart';
 import '../../app/router.dart';
 import '../../application/auth/auth_providers.dart';
@@ -402,6 +403,14 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
     super.dispose();
   }
 
+  Future<void> _changePhone() async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    if (await showChangePhoneSheet(context)) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.phoneChangeSaved)));
+    }
+  }
+
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final l10n = AppLocalizations.of(context)!;
@@ -447,13 +456,15 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Email , read-only
-            _ReadOnlyField(
-              label: l10n.fieldEmail,
-              value: widget.user.email,
-              icon: Icons.lock_outline_rounded,
-            ),
-            const SizedBox(height: 14),
+            // Email, read-only; phone accounts have none.
+            if (widget.user.email.isNotEmpty) ...[
+              _ReadOnlyField(
+                label: l10n.fieldEmail,
+                value: widget.user.email,
+                icon: Icons.lock_outline_rounded,
+              ),
+              const SizedBox(height: 14),
+            ],
 
             // Display name
             TextFormField(
@@ -471,12 +482,15 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
             ),
             const SizedBox(height: 14),
 
-            // Phone , read-only. Changing the phone requires re-verification
-            // via OTP and will be handled by a dedicated flow.
+            // Phone: changed only through a code sent to the new number.
             _ReadOnlyField(
+              key: const Key('profile-phone'),
               label: l10n.fieldPhone,
-              value: _phone == null || _phone!.isEmpty ? '-' : _phone!,
+              value: _phone == null || _phone!.isEmpty
+                  ? l10n.phoneChangeAdd
+                  : _phone!,
               icon: Icons.phone_outlined,
+              onTap: _changePhone,
             ),
             const SizedBox(height: 20),
 
@@ -516,14 +530,19 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
 
 class _ReadOnlyField extends StatelessWidget {
   const _ReadOnlyField({
+    super.key,
     required this.label,
     required this.value,
     required this.icon,
+    this.onTap,
   });
 
   final String label;
   final String value;
   final IconData icon;
+
+  /// When set, the field opens its own edit flow instead of being locked.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -539,26 +558,41 @@ class _ReadOnlyField extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-          decoration: BoxDecoration(
-            color: oc.surfaceVariant,
+        Material(
+          color: onTap == null ? oc.surfaceVariant : oc.cardSurface,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            onTap: onTap,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: oc.border),
-          ),
-          child: Row(
-            children: [
-              Icon(icon, size: 18, color: oc.icons),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  value,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: oc.secondaryText),
-                ),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: oc.border),
               ),
-            ],
+              child: Row(
+                children: [
+                  Icon(icon, size: 18, color: oc.icons),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      value,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: onTap == null
+                            ? oc.secondaryText
+                            : oc.primaryText,
+                      ),
+                    ),
+                  ),
+                  if (onTap != null)
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: oc.icons,
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ],
@@ -1415,7 +1449,9 @@ class _ReviewTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final oc = context.oc;
-    final reviewer = ref.watch(publicProfileByIdProvider(review.reviewerId)).valueOrNull;
+    final reviewer = ref
+        .watch(publicProfileByIdProvider(review.reviewerId))
+        .valueOrNull;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),

@@ -742,8 +742,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingPhoneCopied => 'Number copied';
 
   @override
-  String get bookingAddPhoneInProfile =>
-      'Add your phone number in your profile to share it.';
+  String get bookingAddPhoneInProfile => 'Add your phone number to share it.';
 
   @override
   String get bookingPhoneShared => 'Your phone number is shared';
@@ -2417,4 +2416,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get countryNameCA => 'Canada';
+
+  @override
+  String get phoneChangeAdd => 'Add a number';
+
+  @override
+  String get phoneChangeTitle => 'Change number';
+
+  @override
+  String get phoneChangeIntro =>
+      'We\'ll text a code to this number to check it\'s yours.';
+
+  @override
+  String get phoneChangeSaved => 'Number updated';
+
+  @override
+  String get phoneChangeSame => 'This is already your number.';
+
+  @override
+  String get reauthTitle => 'Confirm it\'s you';
+
+  @override
+  String get reauthPasswordIntro =>
+      'To protect your account, enter your password.';
+
+  @override
+  String reauthCodeIntro(String phone) {
+    return 'To protect your account, enter the code sent to $phone.';
+  }
+
+  @override
+  String get reauthConfirm => 'Confirm';
+
+  @override
+  String get reauthPasswordWrong => 'Wrong password.';
+
+  @override
+  String get bookingAddPhoneAction => 'Add my number';
 }

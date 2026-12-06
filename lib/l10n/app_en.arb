@@ -354,7 +354,7 @@
       }
     }
   },
-  "serviceZoneDistancePart": "\u00b7 {km} km",
+  "serviceZoneDistancePart": "· {km} km",
   "@serviceZoneDistancePart": {
     "description": "Service card: the distance part of the location line ALONE, rendered in its own box beside the zone name so the ellipsis can never eat it. Keep it identical to the tail of serviceZoneWithDistance, which is the same line assembled for screen readers.",
     "placeholders": {
@@ -378,7 +378,7 @@
   "bookingCallAction": "Call",
   "bookingWhatsappAction": "WhatsApp",
   "bookingPhoneCopied": "Number copied",
-  "bookingAddPhoneInProfile": "Add your phone number in your profile to share it.",
+  "bookingAddPhoneInProfile": "Add your phone number to share it.",
   "bookingPhoneShared": "Your phone number is shared",
   "bookingSharePhone": "Share my number ({phone})",
   "@bookingSharePhone": {
@@ -1126,5 +1126,23 @@
   "countryNameIT": "Italy",
   "countryNamePT": "Portugal",
   "countryNameUS": "United States",
-  "countryNameCA": "Canada"
+  "countryNameCA": "Canada",
+  "phoneChangeAdd": "Add a number",
+  "phoneChangeTitle": "Change number",
+  "phoneChangeIntro": "We'll text a code to this number to check it's yours.",
+  "phoneChangeSaved": "Number updated",
+  "phoneChangeSame": "This is already your number.",
+  "reauthTitle": "Confirm it's you",
+  "reauthPasswordIntro": "To protect your account, enter your password.",
+  "reauthCodeIntro": "To protect your account, enter the code sent to {phone}.",
+  "@reauthCodeIntro": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "reauthConfirm": "Confirm",
+  "reauthPasswordWrong": "Wrong password.",
+  "bookingAddPhoneAction": "Add my number"
 }

@@ -91,7 +91,7 @@ and reacted messages, and long names, titles and messages.
 
 ## Limits
 
-- Phone sign-in calls Twilio and cannot work locally: use the email accounts.
+- Phone codes are not sent: on the emulators every code is `123456` (sign-in, sign-up, phone change). Nothing is written to Twilio.
 - Push notifications are not delivered; the in-app notification list is seeded.
 - Scheduled functions (reminders, auto-close) do not run in the emulator.
 - Derived documents (`public_profiles`, `provider_ratings`, `rating_events`,

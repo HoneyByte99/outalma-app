@@ -118,6 +118,7 @@ export {
   requestPhoneOtp,
   verifyPhoneOtpAndSignIn,
   verifyPhoneOtpAndSignUp,
+  changeMyPhone,
 } from './auth_phone';
 
 // NOTE: legacy `sendOtpTwilio` / `verifyOtpTwilio` callables (file

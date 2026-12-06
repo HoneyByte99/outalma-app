@@ -23,6 +23,7 @@ import '../../domain/models/service.dart';
 import '../../core/utils/date_utils.dart' as date_utils;
 import '../../domain/utils/distance.dart';
 import '../review/rating_summary.dart';
+import '../profile/change_phone_sheet.dart';
 import '../shared/gender_icon.dart';
 import '../shared/maps_launcher.dart';
 import '../shared/user_avatar.dart';
@@ -319,7 +320,9 @@ class _ProviderLink extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
-    final provider = ref.watch(publicProfileByIdProvider(providerId)).valueOrNull;
+    final provider = ref
+        .watch(publicProfileByIdProvider(providerId))
+        .valueOrNull;
 
     return InkWell(
       borderRadius: BorderRadius.circular(16),
@@ -560,6 +563,20 @@ class _ContactSection extends ConsumerWidget {
                   style: Theme.of(
                     context,
                   ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  key: const Key('booking-add-phone'),
+                  onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    if (await showChangePhoneSheet(context)) {
+                      messenger.showSnackBar(
+                        SnackBar(content: Text(l10n.phoneChangeSaved)),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.add_call, size: 18),
+                  label: Text(l10n.bookingAddPhoneAction),
                 ),
               ],
 

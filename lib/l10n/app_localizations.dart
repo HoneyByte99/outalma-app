@@ -1439,7 +1439,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookingAddPhoneInProfile.
   ///
   /// In en, this message translates to:
-  /// **'Add your phone number in your profile to share it.'**
+  /// **'Add your phone number to share it.'**
   String get bookingAddPhoneInProfile;
 
   /// No description provided for @bookingPhoneShared.
@@ -4471,6 +4471,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Canada'**
   String get countryNameCA;
+
+  /// No description provided for @phoneChangeAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a number'**
+  String get phoneChangeAdd;
+
+  /// No description provided for @phoneChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change number'**
+  String get phoneChangeTitle;
+
+  /// No description provided for @phoneChangeIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll text a code to this number to check it\'s yours.'**
+  String get phoneChangeIntro;
+
+  /// No description provided for @phoneChangeSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Number updated'**
+  String get phoneChangeSaved;
+
+  /// No description provided for @phoneChangeSame.
+  ///
+  /// In en, this message translates to:
+  /// **'This is already your number.'**
+  String get phoneChangeSame;
+
+  /// No description provided for @reauthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it\'s you'**
+  String get reauthTitle;
+
+  /// No description provided for @reauthPasswordIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'To protect your account, enter your password.'**
+  String get reauthPasswordIntro;
+
+  /// No description provided for @reauthCodeIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'To protect your account, enter the code sent to {phone}.'**
+  String reauthCodeIntro(String phone);
+
+  /// No description provided for @reauthConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get reauthConfirm;
+
+  /// No description provided for @reauthPasswordWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong password.'**
+  String get reauthPasswordWrong;
+
+  /// No description provided for @bookingAddPhoneAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add my number'**
+  String get bookingAddPhoneAction;
 }
 
 class _AppLocalizationsDelegate

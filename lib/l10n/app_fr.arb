@@ -354,7 +354,7 @@
       }
     }
   },
-  "serviceZoneDistancePart": "\u00b7 {km} km",
+  "serviceZoneDistancePart": "· {km} km",
   "@serviceZoneDistancePart": {
     "description": "Service card: the distance part of the location line ALONE, rendered in its own box beside the zone name so the ellipsis can never eat it. Keep it identical to the tail of serviceZoneWithDistance, which is the same line assembled for screen readers.",
     "placeholders": {
@@ -378,7 +378,7 @@
   "bookingCallAction": "Appeler",
   "bookingWhatsappAction": "WhatsApp",
   "bookingPhoneCopied": "Numéro copié",
-  "bookingAddPhoneInProfile": "Ajoutez votre numéro dans votre profil pour le partager.",
+  "bookingAddPhoneInProfile": "Ajoutez votre numéro pour pouvoir le partager.",
   "bookingPhoneShared": "Votre numéro est partagé",
   "bookingSharePhone": "Partager mon numéro ({phone})",
   "@bookingSharePhone": {
@@ -1085,5 +1085,16 @@
   "countryNameIT": "Italie",
   "countryNamePT": "Portugal",
   "countryNameUS": "États-Unis",
-  "countryNameCA": "Canada"
+  "countryNameCA": "Canada",
+  "phoneChangeAdd": "Ajouter un numéro",
+  "phoneChangeTitle": "Changer de numéro",
+  "phoneChangeIntro": "Nous envoyons un code à ce numéro pour vérifier qu'il est bien à vous.",
+  "phoneChangeSaved": "Numéro mis à jour",
+  "phoneChangeSame": "C'est déjà votre numéro.",
+  "reauthTitle": "Confirmez qu'il s'agit bien de vous",
+  "reauthPasswordIntro": "Pour protéger votre compte, saisissez votre mot de passe.",
+  "reauthCodeIntro": "Pour protéger votre compte, saisissez le code envoyé au {phone}.",
+  "reauthConfirm": "Confirmer",
+  "reauthPasswordWrong": "Mot de passe incorrect.",
+  "bookingAddPhoneAction": "Ajouter mon numéro"
 }

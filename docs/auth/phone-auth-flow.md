@@ -72,7 +72,7 @@ All three functions use **`firebase-admin`** which bypasses Firestore rules — 
 Best-effort from the E.164 prefix:
 - `+33...` → `FR`
 - `+221...` → `SN`
-- Anything else → `FR` (sensible default for the marketplace's main market). User can change country in profile.
+- Anything else → `FR` (sensible default for the marketplace's main market). Country cannot be changed in the app yet.
 
 ## What is **not** allowed
 
@@ -108,9 +108,25 @@ firebase functions:secrets:set TWILIO_AUTH_TOKEN
 firebase deploy --only functions:requestPhoneOtp,functions:verifyPhoneOtpAndSignIn,functions:verifyPhoneOtpAndSignUp
 ```
 
+## Adding or changing the phone number
+
+From Profile (the phone row) or from a booking that asks for a number:
+
+1. The app checks the sign-in is under 9 minutes old. Otherwise it proves the
+   account first: the password for an email account, or a code sent to the
+   current number for a phone account.
+2. `requestPhoneOtp` sends a code to the new number.
+3. `changeMyPhone({phone, code})` checks the session is under 10 minutes old,
+   checks the code, refuses a number held by another account (Firebase Auth is
+   the source of truth), then sets the number on the Auth user and on
+   `users/{uid}`. Phone shares on bookings still under way move to the new
+   number; the others are deleted. The account gets a notification.
+
+An email account that adds a number can then also sign in by phone. No SMS is
+sent to the old number: Twilio Verify only sends codes.
+
 ## Future work
 
-- Dedicated "change phone" flow: prompt OTP on the new number + verify ownership of the current one.
 - WhatsApp channel as a cheaper alternative to SMS in Senegal — to evaluate during Phase 3 deliverability tests.
 - Phase 3 deliverability tests (FR + SN, real numbers) to confirm Twilio is the right provider or trigger a switch to Vonage.
 

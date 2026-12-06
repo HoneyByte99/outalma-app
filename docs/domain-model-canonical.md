@@ -41,7 +41,7 @@ These names must match exactly across:
 
 ## AppUser
 
-Firestore collection: `users/{uid}`
+Firestore collection: `users/{uid}`, readable by its owner and staff only (it holds the email and phone number). Everyone else reads names and avatars from `public_profiles`.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -49,7 +49,7 @@ Firestore collection: `users/{uid}`
 | `displayName` | String | Public display name |
 | `photoPath` | String? | The HTTPS download URL of the uploaded photo, not a Storage path. The name is a legacy misnomer; corrected here on 2026-09-02 after being wrong since the field shipped. |
 | `email` | String | From Firebase Auth |
-| `phoneE164` | String? | Private : never exposed publicly |
+| `phoneE164` | String? | Private. Written only by Cloud Functions: at phone sign-up, or by `changeMyPhone` after a code sent to the new number. |
 | `country` | String | "FR" or "SN" |
 | `activeMode` | String | "client" or "provider", the current UI switch state |
 | `pushToken` | String? | FCM token for notifications |
