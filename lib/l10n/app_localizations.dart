@@ -1769,7 +1769,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookingStep2Subtitle.
   ///
   /// In en, this message translates to:
-  /// **'Select a time slot (optional).'**
+  /// **'Choose a day, then a free time.'**
   String get bookingStep2Subtitle;
 
   /// No description provided for @bookingStep2PickDate.
@@ -1801,6 +1801,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No free slots that day. Try another date.'**
   String get bookingNoSlots;
+
+  /// No description provided for @bookingSlotTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This time was just booked. Please choose another one.'**
+  String get bookingSlotTaken;
+
+  /// No description provided for @bookingNoAvailability.
+  ///
+  /// In en, this message translates to:
+  /// **'This provider has no free time in the next 90 days.'**
+  String get bookingNoAvailability;
+
+  /// No description provided for @bookingAvailabilityError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the availability. Check your connection and try again.'**
+  String get bookingAvailabilityError;
+
+  /// No description provided for @bookingDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard the request?'**
+  String get bookingDiscardTitle;
+
+  /// No description provided for @bookingDiscardContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your message, time and address will be lost.'**
+  String get bookingDiscardContent;
+
+  /// No description provided for @bookingDiscardKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get bookingDiscardKeep;
+
+  /// No description provided for @bookingDiscardConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get bookingDiscardConfirm;
 
   /// No description provided for @bookingProviderUnavailable.
   ///

@@ -1,7 +1,7 @@
 // Harness widget tests for BookingRequestSheet.
 // The sheet depends on createBookingUseCaseProvider and geocodingServiceProvider
-// (accessed only on submit/address-search), and providerBookingsForDateProvider
-// (accessed only when a date is chosen). For a smoke render at step 0 (message),
+// (accessed only on submit/address-search), and the provider's blocked slots
+// (read when a date is picked). For a smoke render at step 0 (message),
 // no provider overrides are required beyond a stub for createBookingUseCase.
 //
 // NOTE: record / audio plugin calls happen only on user interaction, not on
@@ -22,6 +22,7 @@ import 'package:outalma_app/src/application/booking/booking_providers.dart';
 import 'package:outalma_app/src/application/booking/create_booking_use_case.dart';
 import 'package:outalma_app/src/application/provider/provider_providers.dart';
 import 'package:outalma_app/src/data/services/geocoding_service.dart';
+import 'package:outalma_app/src/domain/models/blocked_slot.dart';
 import 'package:outalma_app/src/domain/models/service_zone.dart';
 import 'package:outalma_app/src/features/booking/booking_request_sheet.dart';
 import 'package:outalma_app/src/features/shared/app_sheet.dart';
@@ -103,23 +104,39 @@ Future<void> _pumpSheet(
 List<Override> _baseOverrides({
   required CreateBookingUseCase useCase,
   GeocodingService? geocoding,
+  List<BlockedSlot> blocked = const [],
 }) => [
   createBookingUseCaseProvider.overrideWithValue(useCase),
   if (geocoding != null) geocodingServiceProvider.overrideWithValue(geocoding),
   providerProfileByIdProvider(
     'prov_1',
   ).overrideWith((ref) => Stream.value(null)),
+  blockedSlotsForProviderProvider(
+    'prov_1',
+  ).overrideWith((ref) => Stream.value(blocked)),
 ];
+
+/// Picks the first free day the calendar offers, then its first free hour.
+Future<void> _pickFirstSlot(WidgetTester tester) async {
+  await tester.tap(find.text('Choisir une date'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('OK'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byType(ChoiceChip).first);
+  await tester.pump();
+}
 
 Future<void> _goToAddressStep(WidgetTester tester) async {
   await tester.tap(find.text('Continuer')); // step 0 -> 1
   await tester.pump();
+  await _pickFirstSlot(tester);
   await tester.tap(find.text('Continuer')); // step 1 -> 2
   await tester.pump();
 }
 
 void main() {
   _keyboardGroup();
+  _draftAndScheduleGroup();
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     registerFallbackValue(Uri.parse('https://example.test'));
@@ -703,6 +720,7 @@ Future<void> _pumpSheetInRoute(
                   isScrollControlled: true,
                   backgroundColor: Colors.transparent,
                   maxHeightFraction: 0.85,
+                  enableDrag: false,
                   builder: (_) => const BookingRequestSheet(
                     serviceId: 'svc_1',
                     providerId: 'prov_1',
@@ -736,28 +754,52 @@ void _keyboardGroup() {
         keyboard: keyboard,
       );
 
-      keyboard.value = kReferenceKeyboard;
-      await tester.pumpAndSettle();
       final messageField = find.byType(TextFormField);
       await tester.tap(messageField);
+      await tester.pumpAndSettle();
+      keyboard.value = kReferenceKeyboard;
+      // The real keyboard also changes the window metrics, which is what makes
+      // the focused field bring its caret back into view.
+      tester.view.viewInsets = const FakeViewPadding(
+        bottom: kReferenceKeyboard,
+      );
+      addTearDown(tester.view.resetViewInsets);
       await tester.pumpAndSettle();
 
       // The whole sheet is lifted above the keyboard (before the fix it kept
       // 0.85 of the FULL screen and its bottom sat at the screen bottom)...
       final sheet = find.byType(SingleChildScrollView);
       expectAboveKeyboard(tester, sheet, inset: kReferenceKeyboard);
-      // ...and the five-line message field starts inside the visible sheet:
-      // its caret line is readable, the rest is one drag away.
+      // ...and the line being typed sits inside the visible scroll area, with
+      // the header and the footer around it; the rest is one drag away.
       final sheetRect = tester.getRect(sheet);
-      final fieldTop = tester.getRect(messageField).top;
-      expect(fieldTop, greaterThanOrEqualTo(sheetRect.top));
-      expect(fieldTop, lessThan(sheetRect.bottom - 40));
+      final editable = tester
+          .state<EditableTextState>(
+            find.descendant(
+              of: messageField,
+              matching: find.byType(EditableText),
+            ),
+          )
+          .renderEditable;
+      final caret = editable.getLocalRectForCaret(
+        editable.selection?.extent ?? const TextPosition(offset: 0),
+      );
+      final caretRect = MatrixUtils.transformRect(
+        editable.getTransformTo(null),
+        caret,
+      );
+      expect(caretRect.top, greaterThanOrEqualTo(sheetRect.top));
+      expect(caretRect.bottom, lessThanOrEqualTo(sheetRect.bottom));
+      expectAboveKeyboard(
+        tester,
+        find.text('Continuer'),
+        inset: kReferenceKeyboard,
+      );
     });
 
     testWidgets('step 3: the address suggestions stay above the keyboard', (
       tester,
     ) async {
-      useSurface(tester, kReferenceSurface);
       final geocoding = _MockGeocodingService();
       when(() => geocoding.autocomplete(any())).thenAnswer(
         (_) async => const [
@@ -777,6 +819,8 @@ void _keyboardGroup() {
       );
       await _goToAddressStep(tester);
       await tester.pumpAndSettle();
+      useSurface(tester, kReferenceSurface);
+      await tester.pumpAndSettle();
 
       keyboard.value = kReferenceKeyboard;
       await tester.pumpAndSettle();
@@ -789,6 +833,127 @@ void _keyboardGroup() {
         tester,
         find.text('Saint-Louis, Senegal'),
         inset: kReferenceKeyboard,
+      );
+    });
+  });
+}
+
+// Audit 2026-12-06, booking sheet: footer under the keyboard, draft lost on a
+// tap above the sheet, days without a free hour offered, slot optional.
+void _draftAndScheduleGroup() {
+  group('BookingRequestSheet draft and schedule', () {
+    testWidgets('step 3: the send button stays above the keyboard', (
+      tester,
+    ) async {
+      final keyboard = ValueNotifier<double>(0);
+      await _pumpSheetInRoute(
+        tester,
+        overrides: _baseOverrides(useCase: _MockCreateBookingUseCase()),
+        keyboard: keyboard,
+      );
+      await _goToAddressStep(tester);
+      await tester.pumpAndSettle();
+      useSurface(tester, kReferenceSurface);
+      await tester.tap(find.byKey(const Key('bookingAddressField')));
+      await tester.pumpAndSettle();
+      keyboard.value = kReferenceKeyboard;
+      await tester.pumpAndSettle();
+      expectAboveKeyboard(
+        tester,
+        find.text('Envoyer la demande'),
+        inset: kReferenceKeyboard,
+      );
+    });
+
+    testWidgets('a tap above the sheet asks before dropping a draft', (
+      tester,
+    ) async {
+      final keyboard = ValueNotifier<double>(0);
+      await _pumpSheetInRoute(
+        tester,
+        overrides: _baseOverrides(useCase: _MockCreateBookingUseCase()),
+        keyboard: keyboard,
+      );
+      await tester.enterText(find.byType(TextFormField), 'Demain matin ?');
+      await tester.pump();
+
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+      expect(find.text('Abandonner la demande ?'), findsOneWidget);
+      await tester.tap(find.text('Continuer la demande'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BookingRequestSheet), findsOneWidget);
+      expect(find.text('Demain matin ?'), findsOneWidget);
+
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Abandonner'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BookingRequestSheet), findsNothing);
+    });
+
+    testWidgets('an untouched sheet closes at once', (tester) async {
+      final keyboard = ValueNotifier<double>(0);
+      await _pumpSheetInRoute(
+        tester,
+        overrides: _baseOverrides(useCase: _MockCreateBookingUseCase()),
+        keyboard: keyboard,
+      );
+      await tester.tap(find.byKey(const Key('bookingSheetClose')));
+      await tester.pumpAndSettle();
+      expect(find.text('Abandonner la demande ?'), findsNothing);
+      expect(find.byType(BookingRequestSheet), findsNothing);
+    });
+
+    testWidgets('step 2 needs a day and a free hour', (tester) async {
+      await _pumpSheet(
+        tester,
+        overrides: _baseOverrides(useCase: _MockCreateBookingUseCase()),
+      );
+      await tester.tap(find.text('Continuer'));
+      await tester.pump();
+
+      ElevatedButton next() => tester.widget<ElevatedButton>(
+        find.widgetWithText(ElevatedButton, 'Continuer'),
+      );
+      expect(next().onPressed, isNull);
+
+      await tester.tap(find.text('Choisir une date'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(next().onPressed, isNull, reason: 'a day alone is not enough');
+
+      await tester.tap(find.byType(ChoiceChip).first);
+      await tester.pump();
+      expect(next().onPressed, isNotNull);
+    });
+
+    testWidgets('no calendar when the provider has no free day', (
+      tester,
+    ) async {
+      final now = DateTime.now().toUtc();
+      final allBlocked = BlockedSlot(
+        id: 'away',
+        date: DateTime.utc(now.year, now.month, now.day, 12),
+        endDate: DateTime.utc(now.year, now.month, now.day + 120, 23, 59),
+      );
+      await _pumpSheet(
+        tester,
+        overrides: _baseOverrides(
+          useCase: _MockCreateBookingUseCase(),
+          blocked: [allBlocked],
+        ),
+      );
+      await tester.tap(find.text('Continuer'));
+      await tester.pump();
+      await tester.tap(find.text('Choisir une date'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DatePickerDialog), findsNothing);
+      expect(
+        find.textContaining('aucun créneau libre dans les 90 prochains jours'),
+        findsOneWidget,
       );
     });
   });

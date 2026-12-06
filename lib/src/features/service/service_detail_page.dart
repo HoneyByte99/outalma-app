@@ -685,6 +685,7 @@ class _BookingBottomBarState extends ConsumerState<_BookingBottomBar> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       maxHeightFraction: sheetFractionTall,
+      enableDrag: false,
       builder: (_) => BookingRequestSheet(
         serviceId: service.id,
         providerId: service.providerId,

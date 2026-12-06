@@ -14,6 +14,13 @@ void main() {
       );
     });
 
+    test('recognises the slot-taken code', () {
+      expect(
+        classifyBookingSubmitError(detailsCode: 'BOOKING_SLOT_TAKEN'),
+        BookingSubmitErrorKind.slotTaken,
+      );
+    });
+
     test('falls back to unknown when details.code is absent', () {
       expect(
         classifyBookingSubmitError(detailsCode: null),

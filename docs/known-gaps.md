@@ -40,7 +40,12 @@ live.
   to the 7 catalogue categories (also closes the old #16).
 - **Working hours + free slots.** `ProviderProfile.workingHourStart/End` (default
   8–18); the client booking step offers only free slots (working hours − blocked −
-  booked − past) as chips instead of a free time picker. No more 4am requests.
+  past) as chips instead of a free time picker. No more 4am requests. The calendar
+  greys out days with no free slot and a slot is required (2026-12-06).
+  Booked hours are not hidden: Firestore rules let a client read only their own
+  bookings, so the old client-side filter never saw the provider's agenda. The
+  server refuses a taken slot (`BOOKING_SLOT_TAKEN`) and the sheet asks for
+  another hour.
 - **Lazy onboarding.** Dashboard shows a non-blocking "complete your profile" nudge
   when bio/serviceArea are missing (instead of a blocking "activate" on a missing
   doc) — fixes "I can accept missions but the app says activate your profile".

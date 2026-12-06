@@ -24,6 +24,7 @@ import '../../data/services/senegal_location.dart';
 import '../../domain/booking/bookable_hours.dart';
 import '../../domain/booking/booking_submit_error.dart';
 import '../../domain/booking/service_time.dart';
+import '../../domain/models/blocked_slot.dart';
 import '../../domain/models/provider_profile.dart';
 import '../../domain/models/service_zone.dart';
 import '../../domain/utils/current_position.dart';
@@ -81,6 +82,9 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
   // from these instead of free-typing a time.
   List<int> _availableSlots = const [];
   bool _slotsLoading = false;
+  int _hourStart = kDefaultWorkingHourStart;
+  int _hourEnd = kDefaultWorkingHourEnd;
+  List<BlockedSlot> _blocked = const [];
 
   // Coordinates resolved for the CURRENT address text: from a picked
   // suggestion, "use my location", or a saved address. Cleared as soon as the
@@ -89,6 +93,10 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
   ({double lat, double lng, String? countryCode})? _resolvedLocation;
 
   bool _defaultMessageSet = false;
+  String _defaultMessage = '';
+
+  /// Set once the client chose to drop the draft, so the next pop goes through.
+  bool _discardConfirmed = false;
 
   // Point 1 (CADRAGE booking-ux): every error path of this sheet surfaces
   // through this in-sheet banner, never a ScaffoldMessenger SnackBar, which
@@ -113,7 +121,8 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
     if (!_defaultMessageSet) {
       _defaultMessageSet = true;
       final l10n = AppLocalizations.of(context)!;
-      _messageController.text = l10n.bookingDefaultMessage(widget.serviceTitle);
+      _defaultMessage = l10n.bookingDefaultMessage(widget.serviceTitle);
+      _messageController.text = _defaultMessage;
     }
   }
 
@@ -234,9 +243,42 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
     return '$m:$s';
   }
 
+  /// Whether closing the sheet would lose something the client entered.
+  bool get _hasDraft =>
+      _messageController.text.trim() != _defaultMessage.trim() ||
+      _recordedBytes != null ||
+      _selectedDate != null ||
+      _addressController.text.trim().isNotEmpty;
+
+  Future<void> _confirmDiscard() async {
+    final l10n = AppLocalizations.of(context)!;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.bookingDiscardTitle),
+        content: Text(l10n.bookingDiscardContent),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.bookingDiscardKeep),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: ctx.oc.error),
+            child: Text(l10n.bookingDiscardConfirm),
+          ),
+        ],
+      ),
+    );
+    if (discard != true || !mounted) return;
+    setState(() => _discardConfirmed = true);
+    Navigator.of(context).pop();
+  }
+
+  /// The appointment, once both a day and a free hour are chosen.
   DateTime? get _scheduledAt {
-    if (_selectedDate == null) return null;
-    final time = _selectedTime ?? const TimeOfDay(hour: 9, minute: 0);
+    final time = _selectedTime;
+    if (_selectedDate == null || time == null) return null;
     return serviceInstant(
       _selectedDate!.year,
       _selectedDate!.month,
@@ -252,8 +294,9 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
         if (_voiceMode) return _recordedBytes != null;
         return _messageController.text.trim().isNotEmpty;
       case 1:
-        // Schedule is optional, but a paused provider can't be booked, so
-        // don't let the client advance past the "indisponible" banner.
+        // A day and a free hour are required: the provider plans on them,
+        // and a paused provider can't be booked at all.
+        if (_selectedDate == null || _selectedTime == null) return false;
         final paused =
             ref
                 .read(providerProfileByIdProvider(widget.providerId))
@@ -409,11 +452,11 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
         final kind = classifyBookingSubmitError(
           detailsCode: _detailsCode(e.details),
         );
-        _showError(
-          kind == BookingSubmitErrorKind.outsideZones
-              ? _zoneCoverageMessage(l10n)
-              : (e.message ?? errorMsg),
-        );
+        _showError(switch (kind) {
+          BookingSubmitErrorKind.outsideZones => _zoneCoverageMessage(l10n),
+          BookingSubmitErrorKind.slotTaken => l10n.bookingSlotTaken,
+          BookingSubmitErrorKind.unknown => e.message ?? errorMsg,
+        });
       }
     } catch (_) {
       if (mounted) {
@@ -424,76 +467,95 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
     }
   }
 
-  Future<void> _pickDate() async {
-    // The calendar shows days at the service location, not on the device.
-    final now = serviceNow();
-    final today = DateTime(now.year, now.month, now.day);
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _selectedDate ?? today.add(const Duration(days: 1)),
-      firstDate: today,
-      lastDate: today.add(const Duration(days: 90)),
-      locale: Localizations.localeOf(context),
-    );
-    if (picked != null && mounted) {
-      setState(() {
-        _selectedDate = picked;
-        _selectedTime = null; // a new date invalidates the chosen slot
-      });
-      await _recomputeSlots();
-    }
-  }
+  /// How far ahead a client may book.
+  static const _bookingHorizonDays = 90;
 
-  void _selectSlot(int hour) {
-    setState(() => _selectedTime = TimeOfDay(hour: hour, minute: 0));
-  }
-
-  /// Builds the list of bookable hours for [_selectedDate]: the provider's
-  /// working-hours window, minus blocked periods, minus hours within 60 min of
-  /// an existing booking, minus past hours when the date is today.
-  Future<void> _recomputeSlots() async {
-    final date = _selectedDate;
-    if (date == null) {
-      setState(() => _availableSlots = const []);
-      return;
-    }
-    setState(() => _slotsLoading = true);
+  /// Reads the provider's hours and blocked periods. Other clients' bookings
+  /// stay private (rules), so a taken hour is refused by createBooking.
+  /// False, with the error shown, when they can't be read.
+  Future<bool> _loadAvailability() async {
     try {
       final profile = await ref.read(
         providerProfileByIdProvider(widget.providerId).future,
       );
-      final start = profile?.effectiveHourStart ?? kDefaultWorkingHourStart;
-      final end = profile?.effectiveHourEnd ?? kDefaultWorkingHourEnd;
-
       final blocked = await ref.read(
         blockedSlotsForProviderProvider(widget.providerId).future,
       );
-      final dateKey = (providerId: widget.providerId, date: date);
-      ref.invalidate(providerBookingsForDateProvider(dateKey));
-      final bookings = await ref.read(
-        providerBookingsForDateProvider(dateKey).future,
-      );
-
-      final slots = bookableHours(
-        day: date,
-        startHour: start,
-        endHour: end,
-        blocked: blocked,
-        bookings: bookings,
-        now: DateTime.now(),
-      );
-      if (!mounted) return;
-      setState(() {
-        _availableSlots = slots;
-        if (_selectedTime != null && !slots.contains(_selectedTime!.hour)) {
-          _selectedTime = null;
-        }
-      });
-    } catch (_) {
-      if (mounted) setState(() => _availableSlots = const []);
-    } finally {
-      if (mounted) setState(() => _slotsLoading = false);
+      _hourStart = profile?.effectiveHourStart ?? kDefaultWorkingHourStart;
+      _hourEnd = profile?.effectiveHourEnd ?? kDefaultWorkingHourEnd;
+      _blocked = blocked;
+      return true;
+    } catch (e) {
+      debugPrint('Booking sheet: availability not loaded: $e');
+      if (mounted) {
+        _showError(AppLocalizations.of(context)!.bookingAvailabilityError);
+      }
+      return false;
     }
+  }
+
+  List<int> _hoursFor(DateTime day) => bookableHours(
+    day: day,
+    startHour: _hourStart,
+    endHour: _hourEnd,
+    blocked: _blocked,
+    bookings: const [],
+    now: DateTime.now(),
+  );
+
+  Future<void> _pickDate() async {
+    if (_slotsLoading) return;
+    setState(() => _slotsLoading = true);
+    final loaded = await _loadAvailability();
+    if (!mounted) return;
+    setState(() => _slotsLoading = false);
+    if (!loaded) return;
+
+    // The calendar shows days at the service location, not on the device.
+    final now = serviceNow();
+    final today = DateTime(now.year, now.month, now.day);
+    final free = bookableDays(
+      first: today,
+      count: _bookingHorizonDays + 1,
+      startHour: _hourStart,
+      endHour: _hourEnd,
+      blocked: _blocked,
+      bookings: const [],
+      now: DateTime.now(),
+    );
+    if (free.isEmpty) {
+      _showError(AppLocalizations.of(context)!.bookingNoAvailability);
+      return;
+    }
+    final freeSet = free.toSet();
+    final current = _selectedDate;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current != null && freeSet.contains(current)
+          ? current
+          : free.first,
+      firstDate: today,
+      lastDate: today.add(const Duration(days: _bookingHorizonDays)),
+      selectableDayPredicate: (day) =>
+          freeSet.contains(DateTime(day.year, day.month, day.day)),
+      locale: Localizations.localeOf(context),
+    );
+    if (picked == null || !mounted) return;
+    final day = DateTime(picked.year, picked.month, picked.day);
+    final hours = _hoursFor(day);
+    setState(() {
+      _errorBanner = null;
+      _selectedDate = day;
+      _availableSlots = hours;
+      // A new date keeps the chosen hour only while it is still free.
+      if (_selectedTime != null && !hours.contains(_selectedTime!.hour)) {
+        _selectedTime = null;
+      }
+    });
+  }
+
+  void _selectSlot(int hour) {
+    setState(() => _selectedTime = TimeOfDay(hour: hour, minute: 0));
   }
 
   @override
@@ -502,127 +564,156 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
     final oc = context.oc;
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: oc.cardSurface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, AppSpacing.l),
+    // A tap above the sheet or a back gesture asks before dropping a draft;
+    // the drag-to-close is off (showAppSheet enableDrag) for the same reason.
+    return PopScope(
+      canPop: _discardConfirmed || !_hasDraft,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmDiscard();
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: oc.cardSurface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SafeArea(
+          top: false,
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Handle
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: oc.border,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+              // Header, outside the scroll view so it never moves.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 8, 0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    l10n.bookingRequestTitle,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.titleLarge,
+                                  ),
+                                ),
+                                _StepIndicator(current: _step, total: 3),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              widget.serviceTitle,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: oc.secondaryText),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      key: const Key('bookingSheetClose'),
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).closeButtonTooltip,
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.of(context).maybePop(),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 16),
 
-              // Title + step indicator
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.bookingRequestTitle,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  ),
-                  _StepIndicator(current: _step, total: 3),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                widget.serviceTitle,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 20),
-
-              if (_errorBanner != null) ...[
-                _ErrorBanner(
-                  message: _errorBanner!,
-                  onDismiss: () => setState(() => _errorBanner = null),
-                ),
-                const SizedBox(height: 16),
-              ],
-
-              // Step content
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                child: KeyedSubtree(
-                  key: ValueKey(_step),
-                  child: _buildStepContent(),
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // Navigation buttons
-              Row(
-                children: [
-                  if (_step > 0) ...[
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: _loading
-                            ? null
-                            : () => setState(() {
-                                _step--;
-                                _errorBanner = null;
-                              }),
-                        child: Text(l10n.bookingBack),
+              Flexible(
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (_errorBanner != null) ...[
+                        _ErrorBanner(
+                          message: _errorBanner!,
+                          onDismiss: () => setState(() => _errorBanner = null),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        child: KeyedSubtree(
+                          key: ValueKey(_step),
+                          child: _buildStepContent(),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                  ],
-                  Expanded(
-                    child: _step < 2
-                        ? ElevatedButton(
-                            onPressed: _canAdvance
-                                ? () => setState(() {
-                                    _step++;
-                                    _errorBanner = null;
-                                  })
-                                : null,
-                            child: Text(l10n.bookingContinue),
-                          )
-                        : ElevatedButton(
-                            onPressed: (_loading || !_canAdvance)
-                                ? null
-                                : _submit,
-                            child: _loading
-                                ? SizedBox(
-                                    height: 20,
-                                    width: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: oc.cardSurface,
-                                    ),
-                                  )
-                                : Text(l10n.bookingSend),
-                          ),
+                    ],
                   ),
-                ],
+                ),
               ),
-              // Breathing room under the action row, but only where the
-              // system leaves none: the SafeArea above already inset the
-              // whole sheet by the home indicator on the devices that have
-              // one (bottomPadding > 0), and stacking 12 px on top of it
-              // would read as a gap.
-              SizedBox(height: bottomPadding > 0 ? 0 : 12),
+
+              // Footer, outside the scroll view: always above the keyboard.
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  8,
+                  20,
+                  bottomPadding > 0 ? 8 : 16,
+                ),
+                child: // Navigation buttons
+                Row(
+                  children: [
+                    if (_step > 0) ...[
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _loading
+                              ? null
+                              : () => setState(() {
+                                  _step--;
+                                  _errorBanner = null;
+                                }),
+                          child: Text(l10n.bookingBack),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: _step < 2
+                          ? ElevatedButton(
+                              onPressed: _canAdvance
+                                  ? () => setState(() {
+                                      _step++;
+                                      _errorBanner = null;
+                                    })
+                                  : null,
+                              child: Text(l10n.bookingContinue),
+                            )
+                          : ElevatedButton(
+                              onPressed: (_loading || !_canAdvance)
+                                  ? null
+                                  : _submit,
+                              child: _loading
+                                  ? SizedBox(
+                                      height: 20,
+                                      width: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: oc.cardSurface,
+                                      ),
+                                    )
+                                  : Text(l10n.bookingSend),
+                            ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -1177,25 +1268,19 @@ class _StepSchedule extends StatelessWidget {
         // Slot picker: only the provider's free hours, no free typing.
         if (selectedDate != null) ...[
           const SizedBox(height: AppSpacing.m),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                l10n.bookingPickSlot,
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  l10n.serviceTimeZoneHint,
-                  overflow: TextOverflow.ellipsis,
+          Text.rich(
+            TextSpan(
+              text: l10n.bookingPickSlot,
+              style: Theme.of(context).textTheme.labelLarge,
+              children: [
+                TextSpan(
+                  text: '  ${l10n.serviceTimeZoneHint}',
                   style: Theme.of(
                     context,
                   ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 8),
           if (slotsLoading)

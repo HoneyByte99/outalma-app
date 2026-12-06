@@ -239,56 +239,6 @@ void main() {
     });
   });
 
-  group('providerBookingsForDateProvider', () {
-    test(
-      'keeps only scheduled bookings on the target day with valid status',
-      () async {
-        final day = DateTime(2026, 5, 10);
-        when(() => bookingRepo.watchForProvider('px')).thenAnswer(
-          (_) => Stream.value([
-            _b('noSched', BookingStatus.accepted),
-            _b(
-              'wrongStatus',
-              BookingStatus.done,
-              scheduledAt: DateTime.utc(2026, 5, 10, 9),
-            ),
-            _b(
-              'otherDay',
-              BookingStatus.accepted,
-              scheduledAt: DateTime.utc(2026, 5, 11, 9),
-            ),
-            _b(
-              'match',
-              BookingStatus.accepted,
-              scheduledAt: DateTime.utc(2026, 5, 10, 14),
-            ),
-            _b(
-              'matchReq',
-              BookingStatus.requested,
-              scheduledAt: DateTime.utc(2026, 5, 10, 16),
-            ),
-            // 23:30 in Dakar is already the 11th in Paris: still the 10th.
-            _b(
-              'lateDakar',
-              BookingStatus.accepted,
-              scheduledAt: DateTime.utc(2026, 5, 10, 23, 30),
-            ),
-          ]),
-        );
-        final c = authed();
-        addTearDown(c.dispose);
-        final list = await c.read(
-          providerBookingsForDateProvider((providerId: 'px', date: day)).future,
-        );
-        expect(list.map((b) => b.id).toSet(), {
-          'match',
-          'matchReq',
-          'lateDakar',
-        });
-      },
-    );
-  });
-
   group('providerStatsProvider', () {
     test('computes month count, acceptance rate and upcoming', () async {
       final now = DateTime.now();

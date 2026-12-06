@@ -929,7 +929,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get bookingStep2Title => 'Date et heure souhaitées';
 
   @override
-  String get bookingStep2Subtitle => 'Sélectionnez un créneau (optionnel).';
+  String get bookingStep2Subtitle =>
+      'Choisissez un jour, puis un créneau libre.';
 
   @override
   String get bookingStep2PickDate => 'Choisir une date';
@@ -946,6 +947,31 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get bookingNoSlots =>
       'Aucun créneau libre ce jour-là. Essayez une autre date.';
+
+  @override
+  String get bookingSlotTaken =>
+      'Ce créneau vient d\'être réservé. Choisissez une autre heure.';
+
+  @override
+  String get bookingNoAvailability =>
+      'Ce prestataire n\'a aucun créneau libre dans les 90 prochains jours.';
+
+  @override
+  String get bookingAvailabilityError =>
+      'Impossible de charger les disponibilités. Vérifiez votre connexion et réessayez.';
+
+  @override
+  String get bookingDiscardTitle => 'Abandonner la demande ?';
+
+  @override
+  String get bookingDiscardContent =>
+      'Votre message, le créneau et l\'adresse saisis seront perdus.';
+
+  @override
+  String get bookingDiscardKeep => 'Continuer la demande';
+
+  @override
+  String get bookingDiscardConfirm => 'Abandonner';
 
   @override
   String get bookingProviderUnavailable =>

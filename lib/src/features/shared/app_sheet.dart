@@ -31,6 +31,7 @@ Future<T?> showAppSheet<T>({
   bool? showDragHandle,
   bool useSafeArea = true,
   double maxHeightFraction = 1.0,
+  bool enableDrag = true,
 }) {
   openAppSheets.value++;
   return showModalBottomSheet<T>(
@@ -39,6 +40,8 @@ Future<T?> showAppSheet<T>({
     backgroundColor: backgroundColor,
     shape: shape,
     showDragHandle: showDragHandle,
+    // Off for a sheet holding a draft: a drag closes it without asking it first.
+    enableDrag: enableDrag,
     // With useSafeArea the route keeps the sheet below the status bar by
     // itself, which is why [sheetMaxHeight] does not need the top safe area.
     useSafeArea: useSafeArea,

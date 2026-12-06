@@ -226,14 +226,16 @@ describe('createBooking', () => {
         scheduledAt: admin.firestore.Timestamp.fromDate(when),
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
       });
-    await expectReject(
+    await expect(
       call(
         fns.createBooking,
         { ...validData, scheduledAt: when.toISOString() },
         { uid: customer }
-      ),
-      'failed-precondition'
-    );
+      )
+    ).rejects.toMatchObject({
+      code: expect.stringContaining('failed-precondition'),
+      details: { code: 'BOOKING_SLOT_TAKEN' },
+    });
   });
 
   it('allows a booking 3h away from an existing one', async () => {

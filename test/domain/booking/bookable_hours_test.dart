@@ -57,4 +57,48 @@ void main() {
     );
     expect(_hours(bookings: [cancelled]), [8, 9, 10, 11]);
   });
+
+  group('bookableDays', () {
+    List<DateTime> days({List<BlockedSlot> blocked = const []}) => bookableDays(
+      first: DateTime(2026, 12, 8),
+      count: 4,
+      startHour: 8,
+      endHour: 12,
+      blocked: blocked,
+      bookings: const [],
+      now: _before,
+    );
+
+    test('every day with a free hour is offered', () {
+      expect(days(), [
+        DateTime(2026, 12, 8),
+        DateTime(2026, 12, 9),
+        DateTime(2026, 12, 10),
+        DateTime(2026, 12, 11),
+      ]);
+    });
+
+    test('a fully blocked day is left out', () {
+      final dayOff = BlockedSlot(
+        id: 'off',
+        date: DateTime.utc(2026, 12, 9, 12),
+      );
+      expect(days(blocked: [dayOff]), isNot(contains(DateTime(2026, 12, 9))));
+      expect(days(blocked: [dayOff]), hasLength(3));
+    });
+
+    test('a day already past in Dakar is left out', () {
+      final lateToday = DateTime.utc(2026, 12, 8, 13);
+      final list = bookableDays(
+        first: DateTime(2026, 12, 8),
+        count: 2,
+        startHour: 8,
+        endHour: 12,
+        blocked: const [],
+        bookings: const [],
+        now: lateToday,
+      );
+      expect(list, [DateTime(2026, 12, 9)]);
+    });
+  });
 }

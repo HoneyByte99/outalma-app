@@ -453,7 +453,7 @@
     }
   },
   "bookingStep2Title": "Preferred date and time",
-  "bookingStep2Subtitle": "Select a time slot (optional).",
+  "bookingStep2Subtitle": "Choose a day, then a free time.",
   "bookingStep2PickDate": "Choose a date",
   "bookingStep2PickTime": "Choose a time",
   "bookingPickSlot": "Choose an available time",
@@ -462,6 +462,13 @@
     "description": "Shown next to an appointment time: appointments are in the service location's time, always Senegal."
   },
   "bookingNoSlots": "No free slots that day. Try another date.",
+  "bookingSlotTaken": "This time was just booked. Please choose another one.",
+  "bookingNoAvailability": "This provider has no free time in the next 90 days.",
+  "bookingAvailabilityError": "Could not load the availability. Check your connection and try again.",
+  "bookingDiscardTitle": "Discard the request?",
+  "bookingDiscardContent": "Your message, time and address will be lost.",
+  "bookingDiscardKeep": "Keep editing",
+  "bookingDiscardConfirm": "Discard",
   "bookingProviderUnavailable": "This provider is currently unavailable.",
   "bookingAddressNotInSenegal": "The service must take place in Senegal. Please choose an address in Senegal.",
   "bookingAddressOutsideZones": "This provider does not serve this address. Zones covered: {zones}.",

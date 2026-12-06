@@ -5,7 +5,6 @@ import '../../application/auth/auth_state.dart';
 import '../../application/booking/booking_providers.dart';
 import '../../application/service/service_providers.dart';
 import '../../data/repositories/firestore_provider_repository.dart';
-import '../../domain/booking/service_time.dart';
 import '../../domain/enums/booking_status.dart';
 import '../../domain/models/blocked_slot.dart';
 import '../../domain/models/booking.dart';
@@ -203,25 +202,4 @@ final providerBlockedSlotsProvider = StreamProvider<List<BlockedSlot>>((ref) {
 final blockedSlotsForProviderProvider = StreamProvider.autoDispose
     .family<List<BlockedSlot>, String>((ref, uid) {
       return ref.watch(providerRepositoryProvider).watchBlockedSlots(uid);
-    });
-
-/// Active bookings of a provider on a calendar day at the service location.
-final providerBookingsForDateProvider = StreamProvider.autoDispose
-    .family<List<Booking>, ({String providerId, DateTime date})>((ref, params) {
-      return ref
-          .watch(bookingRepositoryProvider)
-          .watchForProvider(params.providerId)
-          .map(
-            (list) => list.where((b) {
-              if (b.scheduledAt == null) {
-                return false;
-              }
-              if (b.status != BookingStatus.accepted &&
-                  b.status != BookingStatus.inProgress &&
-                  b.status != BookingStatus.requested) {
-                return false;
-              }
-              return isOnServiceDay(b.scheduledAt!, params.date);
-            }).toList(),
-          );
     });

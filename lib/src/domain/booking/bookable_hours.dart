@@ -40,3 +40,30 @@ List<int> bookableHours({
   }
   return hours;
 }
+
+/// The days, from [first] for [count] days, that still have at least one
+/// bookable hour, as date-only DateTimes (the calendar's own day values).
+List<DateTime> bookableDays({
+  required DateTime first,
+  required int count,
+  required int startHour,
+  required int endHour,
+  required List<BlockedSlot> blocked,
+  required List<Booking> bookings,
+  required DateTime now,
+}) {
+  final days = <DateTime>[];
+  for (var i = 0; i < count; i++) {
+    final day = DateTime(first.year, first.month, first.day + i);
+    final hours = bookableHours(
+      day: day,
+      startHour: startHour,
+      endHour: endHour,
+      blocked: blocked,
+      bookings: bookings,
+      now: now,
+    );
+    if (hours.isNotEmpty) days.add(day);
+  }
+  return days;
+}

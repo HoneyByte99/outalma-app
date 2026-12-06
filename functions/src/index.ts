@@ -364,7 +364,8 @@ export const createBooking = onCall(async (request) => {
       if (conflict) {
         throw new HttpsError(
           'failed-precondition',
-          'The provider already has a booking around this time.'
+          'The provider already has a booking around this time.',
+          { code: 'BOOKING_SLOT_TAKEN' }
         );
       }
     }

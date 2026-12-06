@@ -917,7 +917,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingStep2Title => 'Preferred date and time';
 
   @override
-  String get bookingStep2Subtitle => 'Select a time slot (optional).';
+  String get bookingStep2Subtitle => 'Choose a day, then a free time.';
 
   @override
   String get bookingStep2PickDate => 'Choose a date';
@@ -933,6 +933,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookingNoSlots => 'No free slots that day. Try another date.';
+
+  @override
+  String get bookingSlotTaken =>
+      'This time was just booked. Please choose another one.';
+
+  @override
+  String get bookingNoAvailability =>
+      'This provider has no free time in the next 90 days.';
+
+  @override
+  String get bookingAvailabilityError =>
+      'Could not load the availability. Check your connection and try again.';
+
+  @override
+  String get bookingDiscardTitle => 'Discard the request?';
+
+  @override
+  String get bookingDiscardContent =>
+      'Your message, time and address will be lost.';
+
+  @override
+  String get bookingDiscardKeep => 'Keep editing';
+
+  @override
+  String get bookingDiscardConfirm => 'Discard';
 
   @override
   String get bookingProviderUnavailable =>
