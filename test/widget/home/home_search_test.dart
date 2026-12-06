@@ -93,6 +93,44 @@ void main() {
     });
   });
 
+  // Like the native tab bar: the search leaves while the grid scrolls down and comes back on scroll up.
+  group('HomePage: search bar follows the scroll direction', () {
+    final many = [for (var i = 0; i < 30; i++) _service('Service $i')];
+
+    Future<void> scroll(WidgetTester tester, String from, double dy) async {
+      await tester.drag(find.text(from), Offset(0, dy));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    testWidgets('hides on scroll down, shows on scroll up', (tester) async {
+      await tester.pumpWidget(_wrap(services: many));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(TextField).hitTestable(), findsOneWidget);
+
+      await scroll(tester, 'Service 2', -500);
+      expect(find.byType(TextField).hitTestable(), findsNothing);
+
+      final visible = find.textContaining('Service ').hitTestable().first;
+      await tester.drag(visible, const Offset(0, 80));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(TextField).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('stays while it has focus', (tester) async {
+      await tester.pumpWidget(_wrap(services: many));
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.byType(TextField));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      await scroll(tester, 'Service 2', -500);
+      expect(find.byType(TextField).hitTestable(), findsOneWidget);
+    });
+  });
+
   // On a phone keyboard in Senegal, typing without accents is the common case.
   // TWO cases, deliberately mirrored: with only the first, folding the title
   // alone passes and the mutation "fold removed on the query side" survives.
