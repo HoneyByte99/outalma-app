@@ -12,9 +12,12 @@ app moves its Firebase options onto that project, so even a real
 
 These files are gitignored; create them if they are missing.
 
-- `lib/firebase_options.dart`: the real one, or a copy of
-  `lib/firebase_options.dart.example` with any placeholder values. Only the
-  shape matters in emulator mode.
+- `lib/firebase_options.dart`: keep the real one. Emulator mode moves it onto
+  `demo-outalma` by itself, so there is no need for a demo copy, and a normal
+  build refuses to start on a `demo-` project (builds 37 and 39 shipped with
+  one and showed no listings and no working sign-in). If it is lost, rebuild it
+  from `firebase apps:sdkconfig` for the iOS app `com.honeybyte.outalmaApp`,
+  the Android app `com.honeybyte.outalma_app` and the web app.
 - `ios/Flutter/Secrets.xcconfig`: `MAPS_API_KEY = <key>`. A placeholder lets the
   app start, but maps stay blank without a real key.
 - `functions/.secret.local`: dummy values for `OTP_HASH_KEY`,

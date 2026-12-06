@@ -14,7 +14,14 @@ live.
 Latest deploy: **2026-12-06**, indexes, Firestore and Storage rules and all
 functions (new: `expireStaleRequests`). Build `1.0.0+39` went to TestFlight the
 same evening, about an hour after the rules. Builds older than 39 can no longer write reviews (the rules now
-require `reviewerRole` and a server `createdAt`).
+require `reviewerRole` and a server `createdAt`). Builds 37 and 39 were built
+with a demo `firebase_options.dart` and reach no backend (no listings, no
+sign-in); build `1.0.0+40`, uploaded the same night, carries the production
+config and replaces them. A normal build now refuses demo options at start.
+
+Pending deploy: `verifyPhoneOtpAndSignIn` and `verifyPhoneOtpAndSignUp` (sign-up
+ticket, existing number signed in from sign-up). Until then build 40 falls back
+to a second code on sign-up for a new number.
 
 - **Batch 1 — Provider journey.** Provider inbox now has a Completed tab
   (`providerCompletedBookingsProvider`) listing done/rejected/cancelled bookings;
