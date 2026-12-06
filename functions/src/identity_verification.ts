@@ -8,6 +8,8 @@
 // verdict: everything stored here is read from the objects by this file.
 
 import * as admin from 'firebase-admin';
+// The namespace forms are undefined in the Functions emulator runtime.
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { createHash } from 'crypto';
 import * as path from 'path';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
@@ -90,14 +92,14 @@ export function projectFromGuard(
   if (guard.verified) {
     tx.set(ref, {
       identityStatus: 'verified',
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
     return 'verified';
   }
   if (guard.pendingId) {
     tx.set(ref, {
       identityStatus: 'pending',
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
     return 'pending';
   }
@@ -305,7 +307,7 @@ export const submitIdentityVerification = onCall(OCR_RUNTIME, async (request) =>
       cniSexe: null,
       mrzValid: false,
       rejectionReason: null,
-      submittedAt: admin.firestore.FieldValue.serverTimestamp(),
+      submittedAt: FieldValue.serverTimestamp(),
       reviewedAt: null,
     });
 
@@ -658,7 +660,7 @@ export async function extractAndFlag(
       // Dead field of the September debugging pass, replaced by the two above.
       // Removed here and in `decide`, because this write never reaches a file
       // that is already decided.
-      extractionDiagnostic: admin.firestore.FieldValue.delete(),
+      extractionDiagnostic: FieldValue.delete(),
       // Review aid only (decision D1): no face carried readable text, so the
       // upload is likely not a document. The reviewer decides; nothing is
       // auto-rejected.
@@ -868,7 +870,7 @@ async function decide(
 
     // An extraction still pending long after submission is dead: normalise it
     // here, the only place in this increment able to observe it.
-    const submittedAtMs = (data.submittedAt as admin.firestore.Timestamp | null)
+    const submittedAtMs = (data.submittedAt as Timestamp | null)
       ?.toMillis?.();
     const staleExtraction =
       data.extractionStatus === 'pending' &&
@@ -877,7 +879,7 @@ async function decide(
 
     tx.update(verifRef, {
       status: opts.status,
-      reviewedAt: admin.firestore.FieldValue.serverTimestamp(),
+      reviewedAt: FieldValue.serverTimestamp(),
       ...(reason !== null ? { rejectionReason: reason } : {}),
       ...(fields ?? {}),
       ...(staleExtraction ? { extractionStatus: 'failed' } : {}),
@@ -889,7 +891,7 @@ async function decide(
     // It says nothing about `ocrVerso`/`ocrRecto`, which are kept on purpose
     // and die with the account.
     const dropDeadField = {
-      extractionDiagnostic: admin.firestore.FieldValue.delete(),
+      extractionDiagnostic: FieldValue.delete(),
     };
 
     if (fields) {

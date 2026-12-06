@@ -248,7 +248,7 @@ describe('submitIdentityVerification: idempotence and state guards', () => {
     await uploadBatch(OWNER, BATCH);
 
     await expect(submit({ batchId: BATCH }, { uid: OWNER })).rejects.toThrow(
-      /failed-precondition|deja verifiee/i
+      /failed-precondition|déjà vérifiée/i
     );
   });
 

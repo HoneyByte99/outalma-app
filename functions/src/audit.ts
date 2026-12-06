@@ -13,6 +13,8 @@
 // path behind it. Log an opaque marker and keep the text on its own document.
 
 import * as admin from 'firebase-admin';
+// The namespace forms are undefined in the Functions emulator runtime.
+import { FieldValue } from 'firebase-admin/firestore';
 
 const db = () => admin.firestore();
 
@@ -31,7 +33,7 @@ export function adminLogPayload(data: AdminLogEntry): Record<string, unknown> {
     targetType: data.targetType,
     targetId: data.targetId,
     notes: data.notes ?? null,
-    timestamp: admin.firestore.FieldValue.serverTimestamp(),
+    timestamp: FieldValue.serverTimestamp(),
   };
 }
 

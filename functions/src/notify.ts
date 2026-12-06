@@ -12,6 +12,8 @@
 // not exist". auth_phone.ts already does it this way for the same reason.
 
 import * as admin from 'firebase-admin';
+// The namespace forms are undefined in the Functions emulator runtime.
+import { FieldValue } from 'firebase-admin/firestore';
 import * as logger from 'firebase-functions/logger';
 
 const db = () => admin.firestore();
@@ -100,7 +102,7 @@ export async function sendPushToUsers(
           const cur = await tx.get(ref);
           if (cur.data()?.pushToken === token) {
             tx.update(ref, {
-              pushToken: admin.firestore.FieldValue.delete(),
+              pushToken: FieldValue.delete(),
             });
           }
         });
@@ -162,7 +164,7 @@ export async function createNotification(
       senderId: data.senderId ?? null,
       senderName: data.senderName ?? null,
       read: false,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
     });
 }
 

@@ -19,6 +19,8 @@
 
 import { createHmac } from 'crypto';
 import * as admin from 'firebase-admin';
+// The namespace forms are undefined in the Functions emulator runtime.
+import { FieldValue } from 'firebase-admin/firestore';
 
 export const OTP_STATES = 'otp_request_states';
 export const OTP_COUNTERS = 'otp_global_counters';
@@ -530,7 +532,7 @@ export async function consumeOtpQuota(
       description:
         `OTP daily volume crossed the alert threshold (${decision.globalAfter} of ${limits.stopAt} before refusal) on ${day}.`,
       status: 'open',
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
       resolvedAt: null,
       resolvedBy: null,
     });

@@ -1,4 +1,6 @@
 import * as admin from 'firebase-admin';
+// The namespace forms are undefined in the Functions emulator runtime.
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { createHash } from 'crypto';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { onDocumentCreated, onDocumentDeleted, onDocumentUpdated } from 'firebase-functions/v2/firestore';
@@ -60,7 +62,7 @@ async function getGeoForIp(ip: string): Promise<GeoData> {
 
   if (cached.exists) {
     const data = cached.data()!;
-    const cachedAt = data.cachedAt as admin.firestore.Timestamp;
+    const cachedAt = data.cachedAt as Timestamp;
     const ageMs = Date.now() - cachedAt.toMillis();
     if (ageMs < IP_GEO_CACHE_TTL_DAYS * 24 * 60 * 60 * 1000) {
       return {
@@ -97,7 +99,7 @@ async function getGeoForIp(ip: string): Promise<GeoData> {
         };
         await cacheRef.set({
           ...result,
-          cachedAt: admin.firestore.FieldValue.serverTimestamp(),
+          cachedAt: FieldValue.serverTimestamp(),
         });
         return result;
       }
@@ -237,7 +239,7 @@ export const createBooking = onCall(async (request) => {
     }
   }
   const scheduledAtRaw = request.data?.scheduledAt ?? null;
-  let scheduledAt: admin.firestore.Timestamp | null = null;
+  let scheduledAt: Timestamp | null = null;
   if (scheduledAtRaw) {
     const parsed = new Date(scheduledAtRaw);
     if (isNaN(parsed.getTime())) {
@@ -246,7 +248,7 @@ export const createBooking = onCall(async (request) => {
     if (parsed.getTime() < Date.now()) {
       throw new HttpsError('invalid-argument', 'scheduledAt must be in the future.');
     }
-    scheduledAt = admin.firestore.Timestamp.fromDate(parsed);
+    scheduledAt = Timestamp.fromDate(parsed);
   }
 
   const bookingRef = db.collection('bookings').doc();
@@ -346,7 +348,7 @@ export const createBooking = onCall(async (request) => {
       const conflict = existing.docs.some((d) => {
         const b = d.data() as {
           status?: string;
-          scheduledAt?: admin.firestore.Timestamp | null;
+          scheduledAt?: Timestamp | null;
         };
         if (!b.scheduledAt) return false;
         if (
@@ -378,7 +380,7 @@ export const createBooking = onCall(async (request) => {
       ...(audioMessageUrl ? { audioMessageUrl } : {}),
       reminded24h: false,
       reminded1h: false,
-      createdAt: admin.firestore.FieldValue.serverTimestamp()
+      createdAt: FieldValue.serverTimestamp()
     });
   });
 
@@ -431,7 +433,7 @@ export const acceptBooking = onCall(async (request) => {
         participantIds: [booking.customerId, booking.providerId],
         customerId: booking.customerId,
         providerId: booking.providerId,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
         lastMessageAt: null
       },
       { merge: true }
@@ -439,7 +441,7 @@ export const acceptBooking = onCall(async (request) => {
 
     tx.update(bookingRef, {
       status: 'accepted' as BookingStatus,
-      acceptedAt: admin.firestore.FieldValue.serverTimestamp(),
+      acceptedAt: FieldValue.serverTimestamp(),
       chatId
     });
 
@@ -484,7 +486,7 @@ export const rejectBooking = onCall(async (request) => {
     // IMPORTANT: do NOT create a chat on reject.
     tx.update(bookingRef, {
       status: 'rejected' as BookingStatus,
-      rejectedAt: admin.firestore.FieldValue.serverTimestamp()
+      rejectedAt: FieldValue.serverTimestamp()
     });
 
     return { bookingId };
@@ -520,7 +522,7 @@ export const onMessageCreate = onDocumentCreated(
 
     // Update lastMessageAt on the chat document
     await db.collection('chats').doc(chatId).update({
-      lastMessageAt: admin.firestore.FieldValue.serverTimestamp(),
+      lastMessageAt: FieldValue.serverTimestamp(),
     });
 
     // Notify all participants except the sender
@@ -794,7 +796,7 @@ export const cancelBooking = onCall(async (request) => {
 
     tx.update(bookingRef, {
       status: 'cancelled' as BookingStatus,
-      cancelledAt: admin.firestore.FieldValue.serverTimestamp(),
+      cancelledAt: FieldValue.serverTimestamp(),
       cancelledBy: uid,
       ...(reasonRaw ? { cancelReason: reasonRaw } : {}),
     });
@@ -839,7 +841,7 @@ export const markInProgress = onCall(async (request) => {
 
     tx.update(bookingRef, {
       status: 'in_progress' as BookingStatus,
-      startedAt: admin.firestore.FieldValue.serverTimestamp()
+      startedAt: FieldValue.serverTimestamp()
     });
 
     return { bookingId };
@@ -882,7 +884,7 @@ export const confirmDone = onCall(async (request) => {
 
     tx.update(bookingRef, {
       status: 'done' as BookingStatus,
-      doneAt: admin.firestore.FieldValue.serverTimestamp()
+      doneAt: FieldValue.serverTimestamp()
     });
 
     return { bookingId };
@@ -1194,7 +1196,7 @@ export const requestDataExport = onCall(async (request) => {
     userId: uid,
     email,
     status: 'pending',
-    requestedAt: admin.firestore.FieldValue.serverTimestamp(),
+    requestedAt: FieldValue.serverTimestamp(),
   });
 
   return { requestId: ref.id, status: 'pending' };
@@ -1223,7 +1225,7 @@ export const setAdminClaim = onCall(async (request) => {
     moderator: (current.moderator as boolean | undefined) ?? false,
     support: (current.support as boolean | undefined) ?? false,
     readonly: (current.readonly as boolean | undefined) ?? false,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   }, { merge: true });
 
   await writeAdminLog({
@@ -1258,8 +1260,8 @@ export const sendBookingReminders = onSchedule(
     // Find bookings with scheduledAt that are accepted or in_progress
     const snap = await db
       .collection('bookings')
-      .where('scheduledAt', '>=', admin.firestore.Timestamp.fromDate(now))
-      .where('scheduledAt', '<=', admin.firestore.Timestamp.fromDate(in24h30))
+      .where('scheduledAt', '>=', Timestamp.fromDate(now))
+      .where('scheduledAt', '<=', Timestamp.fromDate(in24h30))
       .get();
 
     let sent = 0;
@@ -1269,7 +1271,7 @@ export const sendBookingReminders = onSchedule(
       const status = data.status as BookingStatus;
       if (status !== 'accepted' && status !== 'in_progress') continue;
 
-      const scheduledAt = (data.scheduledAt as admin.firestore.Timestamp).toDate();
+      const scheduledAt = (data.scheduledAt as Timestamp).toDate();
       const diffMs = scheduledAt.getTime() - now.getTime();
       const diffHours = diffMs / (1000 * 60 * 60);
 
@@ -1405,7 +1407,7 @@ const AUTO_CLOSE_AFTER_MS = 48 * 60 * 60 * 1000;
 export const autoCloseStaleBookings = onSchedule(
   { schedule: 'every 60 minutes', timeZone: 'Europe/Paris' },
   async () => {
-    const cutoff = admin.firestore.Timestamp.fromMillis(
+    const cutoff = Timestamp.fromMillis(
       Date.now() - AUTO_CLOSE_AFTER_MS
     );
 
@@ -1429,7 +1431,7 @@ export const autoCloseStaleBookings = onSchedule(
         if (!fresh.exists) return false;
         const b = fresh.data() as {
           status?: BookingStatus;
-          startedAt?: admin.firestore.Timestamp | null;
+          startedAt?: Timestamp | null;
         };
         if (b.status !== 'in_progress') return false;
         if (!b.startedAt || b.startedAt.toMillis() > cutoff.toMillis()) {
@@ -1437,7 +1439,7 @@ export const autoCloseStaleBookings = onSchedule(
         }
         tx.update(doc.ref, {
           status: 'done' as BookingStatus,
-          doneAt: admin.firestore.FieldValue.serverTimestamp(),
+          doneAt: FieldValue.serverTimestamp(),
           autoClosed: true,
           closedBy: 'system',
         });
@@ -1483,7 +1485,7 @@ export const setModeratorClaim = onCall(async (request) => {
     moderator: isModerator,
     support: (currentClaims.support as boolean | undefined) ?? false,
     readonly: (currentClaims.readonly as boolean | undefined) ?? false,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   }, { merge: true });
 
   await writeAdminLog({
@@ -1520,7 +1522,7 @@ export const setSupportClaim = onCall(async (request) => {
     moderator: (currentClaims.moderator as boolean | undefined) ?? false,
     support: isSupport,
     readonly: (currentClaims.readonly as boolean | undefined) ?? false,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   }, { merge: true });
 
   await writeAdminLog({
@@ -1557,7 +1559,7 @@ export const setReadonlyClaim = onCall(async (request) => {
     moderator: (currentClaims.moderator as boolean | undefined) ?? false,
     support: (currentClaims.support as boolean | undefined) ?? false,
     readonly: isReadonly,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   }, { merge: true });
 
   await writeAdminLog({
@@ -1606,7 +1608,7 @@ export const suspendProvider = onCall(async (request) => {
 
     tx.update(providerRef, {
       suspended: true,
-      suspendedAt: admin.firestore.FieldValue.serverTimestamp(),
+      suspendedAt: FieldValue.serverTimestamp(),
       suspendedReason: reason,
     });
     for (const snap of serviceSnaps) {
@@ -1665,8 +1667,8 @@ export const unsuspendProvider = onCall(async (request) => {
 
   await providerRef.update({
     suspended: false,
-    suspendedAt: admin.firestore.FieldValue.delete(),
-    suspendedReason: admin.firestore.FieldValue.delete(),
+    suspendedAt: FieldValue.delete(),
+    suspendedReason: FieldValue.delete(),
   });
 
   await writeAdminLog({
@@ -1728,9 +1730,9 @@ export const deleteMessage = onCall(async (request) => {
 
   await messageRef.update({
     deleted: true,
-    text: admin.firestore.FieldValue.delete(),
-    mediaUrl: admin.firestore.FieldValue.delete(),
-    deletedAt: admin.firestore.FieldValue.serverTimestamp(),
+    text: FieldValue.delete(),
+    mediaUrl: FieldValue.delete(),
+    deletedAt: FieldValue.serverTimestamp(),
     deletedBy: callerUid,
   });
 
@@ -1841,7 +1843,7 @@ export const logSession = onCall(async (request) => {
         longitude,
         description: `Login attempt from blocked IP ${ip}`,
         status: 'open',
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
         resolvedAt: null,
         resolvedBy: null,
       });
@@ -1867,7 +1869,7 @@ export const logSession = onCall(async (request) => {
     deviceModel,
     appVersion,
     sessionId,
-    loggedAt: admin.firestore.FieldValue.serverTimestamp(),
+    loggedAt: FieldValue.serverTimestamp(),
   };
 
   const batch = db.batch();
@@ -1876,7 +1878,7 @@ export const logSession = onCall(async (request) => {
     sessionRef,
     {
       uid,
-      lastSeenAt: admin.firestore.FieldValue.serverTimestamp(),
+      lastSeenAt: FieldValue.serverTimestamp(),
       lastIp: ip,
       lastCountry: country,
       lastCountryCode: countryCode,
@@ -1927,7 +1929,7 @@ export const submitServiceForReview = onCall(async (request) => {
   await db.collection('moderation_queue').add({
     serviceId,
     providerId: uid,
-    submittedAt: admin.firestore.FieldValue.serverTimestamp(),
+    submittedAt: FieldValue.serverTimestamp(),
     status: 'pending',
     reviewedBy: null,
     reviewedAt: null,
@@ -1959,7 +1961,7 @@ export const approveService = onCall(async (request) => {
   batch.update(queueRef, {
     status: 'approved',
     reviewedBy: callerUid,
-    reviewedAt: admin.firestore.FieldValue.serverTimestamp(),
+    reviewedAt: FieldValue.serverTimestamp(),
   });
   batch.update(db.collection('services').doc(item.serviceId), {
     published: true,
@@ -2058,7 +2060,7 @@ export const rejectService = onCall(async (request) => {
   batch.update(queueRef, {
     status: 'rejected',
     reviewedBy: callerUid,
-    reviewedAt: admin.firestore.FieldValue.serverTimestamp(),
+    reviewedAt: FieldValue.serverTimestamp(),
     rejectionReason: reason,
   });
   batch.update(db.collection('services').doc(item.serviceId), {
@@ -2117,7 +2119,7 @@ export const banUser = onCall(async (request) => {
     type: 'banned',
     reason,
     bannedBy: callerUid,
-    bannedAt: admin.firestore.FieldValue.serverTimestamp(),
+    bannedAt: FieldValue.serverTimestamp(),
     expiresAt: null,
     liftedAt: null,
     liftedBy: null,
@@ -2146,7 +2148,7 @@ export const unbanUser = onCall(async (request) => {
   await admin.auth().updateUser(targetUid, { disabled: false });
 
   await db.collection('user_bans').doc(targetUid).update({
-    liftedAt: admin.firestore.FieldValue.serverTimestamp(),
+    liftedAt: FieldValue.serverTimestamp(),
     liftedBy: callerUid,
   });
 
@@ -2179,7 +2181,7 @@ export const shadowBanUser = onCall(async (request) => {
     type: 'shadow_banned',
     reason,
     bannedBy: callerUid,
-    bannedAt: admin.firestore.FieldValue.serverTimestamp(),
+    bannedAt: FieldValue.serverTimestamp(),
     expiresAt: null,
     liftedAt: null,
     liftedBy: null,
@@ -2207,7 +2209,7 @@ export const suspendUser = onCall(async (request) => {
   const reason = requireString(request.data?.reason, 'reason');
   const expiresAtRaw = request.data?.expiresAt;
 
-  let expiresAt: admin.firestore.Timestamp | null = null;
+  let expiresAt: Timestamp | null = null;
   if (expiresAtRaw) {
     const parsed = new Date(expiresAtRaw);
     if (isNaN(parsed.getTime())) {
@@ -2216,7 +2218,7 @@ export const suspendUser = onCall(async (request) => {
     if (parsed.getTime() < Date.now()) {
       throw new HttpsError('invalid-argument', 'expiresAt must be in the future.');
     }
-    expiresAt = admin.firestore.Timestamp.fromDate(parsed);
+    expiresAt = Timestamp.fromDate(parsed);
   }
 
   await db.collection('user_bans').doc(targetUid).set({
@@ -2224,7 +2226,7 @@ export const suspendUser = onCall(async (request) => {
     type: 'suspended',
     reason,
     bannedBy: callerUid,
-    bannedAt: admin.firestore.FieldValue.serverTimestamp(),
+    bannedAt: FieldValue.serverTimestamp(),
     expiresAt,
     liftedAt: null,
     liftedBy: null,
@@ -2386,7 +2388,7 @@ export const resolveReport = onCall(async (request) => {
 
   await reportRef.update({
     status: action,
-    resolvedAt: admin.firestore.FieldValue.serverTimestamp(),
+    resolvedAt: FieldValue.serverTimestamp(),
     resolvedBy: callerUid,
     resolutionNotes: notes,
   });
@@ -2458,7 +2460,7 @@ async function detectAnomalies(
       lastEvent.latitude as number,
       lastEvent.longitude as number
     );
-    const lastTime = (lastEvent.loggedAt as admin.firestore.Timestamp).toDate();
+    const lastTime = (lastEvent.loggedAt as Timestamp).toDate();
     const timeDiffHours = (Date.now() - lastTime.getTime()) / (1000 * 60 * 60);
     // Max plausible speed: ~900 km/h (commercial flight)
     if (timeDiffHours > 0 && distKm / timeDiffHours > 900) {
@@ -2498,7 +2500,7 @@ async function detectAnomalies(
       longitude: currentEvent.longitude,
       description: alert.description,
       status: 'open',
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
       resolvedAt: null,
       resolvedBy: null,
     });
@@ -2550,7 +2552,7 @@ export const resolveSecurityAlert = onCall(async (request) => {
 
   await alertRef.update({
     status: 'resolved',
-    resolvedAt: admin.firestore.FieldValue.serverTimestamp(),
+    resolvedAt: FieldValue.serverTimestamp(),
     resolvedBy: callerUid,
     resolutionNotes: notes,
   });
@@ -2593,7 +2595,7 @@ export const addToIpBlocklist = onCall(async (request) => {
     reason,
     active: true,
     addedBy: callerUid,
-    addedAt: admin.firestore.FieldValue.serverTimestamp(),
+    addedAt: FieldValue.serverTimestamp(),
     removedAt: null,
     removedBy: null,
   });
@@ -2624,7 +2626,7 @@ export const removeFromIpBlocklist = onCall(async (request) => {
 
   await entryRef.update({
     active: false,
-    removedAt: admin.firestore.FieldValue.serverTimestamp(),
+    removedAt: FieldValue.serverTimestamp(),
     removedBy: callerUid,
   });
 
@@ -2649,7 +2651,7 @@ export const purgeExpiredSessionData = onSchedule(
   async () => {
     const retentionDays = 90;
     const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000);
-    const cutoffTs = admin.firestore.Timestamp.fromDate(cutoff);
+    const cutoffTs = Timestamp.fromDate(cutoff);
 
     const expiredSnap = await db
       .collectionGroup('events')
@@ -2757,7 +2759,7 @@ export const purgeIpGeoCache = onSchedule(
   async () => {
     const maxAgeDays = 30;
     const cutoff = new Date(Date.now() - maxAgeDays * 24 * 60 * 60 * 1000);
-    const cutoffTs = admin.firestore.Timestamp.fromDate(cutoff);
+    const cutoffTs = Timestamp.fromDate(cutoff);
 
     const oldEntries = await db
       .collection('ip_geo_cache')
@@ -2799,17 +2801,17 @@ const STATS_REF = db.collection('platform_stats').doc('global');
 async function incrementStatIdempotent(
   eventId: string,
   eventType: string,
-  statsUpdate: Record<string, admin.firestore.FieldValue>,
+  statsUpdate: Record<string, FieldValue>,
 ): Promise<void> {
   const dedupRef = db.doc(`processed_events/${eventId}`);
   await db.runTransaction(async (tx) => {
     const dedup = await tx.get(dedupRef);
     if (dedup.exists) return; // already processed : Firebase retry guard
     tx.set(dedupRef, {
-      processedAt: admin.firestore.FieldValue.serverTimestamp(),
+      processedAt: FieldValue.serverTimestamp(),
       type: eventType,
     });
-    tx.set(STATS_REF, { ...statsUpdate, updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+    tx.set(STATS_REF, { ...statsUpdate, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
   });
 }
 
@@ -2840,7 +2842,7 @@ async function decrementStatIdempotent(
     const current = ((await tx.get(STATS_REF)).data() ?? {}) as Record<string, unknown>;
 
     const update: Record<string, unknown> = {
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     };
     for (const [field, amount] of Object.entries(fields)) {
       const value = typeof current[field] === 'number' ? (current[field] as number) : 0;
@@ -2848,7 +2850,7 @@ async function decrementStatIdempotent(
     }
 
     tx.set(dedupRef, {
-      processedAt: admin.firestore.FieldValue.serverTimestamp(),
+      processedAt: FieldValue.serverTimestamp(),
       type: eventType,
     });
     tx.set(STATS_REF, update, { merge: true });
@@ -2891,7 +2893,7 @@ async function deleteNotificationsReferencing(
 
 export const onUserCreated = onDocumentCreated('users/{userId}', async (event) => {
   await incrementStatIdempotent(event.id, 'user_created', {
-    totalUsers: admin.firestore.FieldValue.increment(1),
+    totalUsers: FieldValue.increment(1),
   });
 });
 
@@ -2918,7 +2920,7 @@ export const onUserDocDeleted = onDocumentDeleted('users/{userId}', async (event
 
 export const onProviderCreated = onDocumentCreated('providers/{providerId}', async (event) => {
   await incrementStatIdempotent(event.id, 'provider_created', {
-    totalProviders: admin.firestore.FieldValue.increment(1),
+    totalProviders: FieldValue.increment(1),
   });
 });
 
@@ -2928,7 +2930,7 @@ export const onProviderDeleted = onDocumentDeleted('providers/{providerId}', asy
 
 export const onServiceCreated = onDocumentCreated('services/{serviceId}', async (event) => {
   await incrementStatIdempotent(event.id, 'service_created', {
-    totalServices: admin.firestore.FieldValue.increment(1),
+    totalServices: FieldValue.increment(1),
   });
 
   // Ensure a providers/{providerId} document exists so the public provider
@@ -2946,7 +2948,7 @@ export const onServiceCreated = onDocumentCreated('services/{serviceId}', async 
           uid: providerId,
           active: true,
           suspended: false,
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          createdAt: FieldValue.serverTimestamp(),
         },
         { merge: true },
       );
@@ -2973,7 +2975,7 @@ export const onServiceDeleted = onDocumentDeleted('services/{serviceId}', async 
 
 export const onBookingCreated = onDocumentCreated('bookings/{bookingId}', async (event) => {
   await incrementStatIdempotent(event.id, 'booking_created', {
-    totalBookings: admin.firestore.FieldValue.increment(1),
+    totalBookings: FieldValue.increment(1),
   });
 
   // Notify the provider that a new request just arrived. This is the single
@@ -3099,7 +3101,7 @@ export const onBookingUpdatedStats = onDocumentUpdated('bookings/{bookingId}', a
 
   if (after.status === 'done' && before.status !== 'done') {
     await incrementStatIdempotent(event.id, 'booking_done', {
-      totalBookingsDone: admin.firestore.FieldValue.increment(1),
+      totalBookingsDone: FieldValue.increment(1),
     });
     return;
   }
@@ -3152,8 +3154,8 @@ export const onChatDeleted = onDocumentDeleted('chats/{chatId}', async (event) =
 
 export const onReportCreatedStats = onDocumentCreated('reports/{reportId}', async (event) => {
   await incrementStatIdempotent(event.id, 'report_created', {
-    totalReports: admin.firestore.FieldValue.increment(1),
-    totalReportsPending: admin.firestore.FieldValue.increment(1),
+    totalReports: FieldValue.increment(1),
+    totalReportsPending: FieldValue.increment(1),
   });
 });
 
@@ -3173,7 +3175,7 @@ export const onReportUpdatedStats = onDocumentUpdated('reports/{reportId}', asyn
   // Reopening a closed report puts it back in the pending queue.
   if (before.status !== 'open' && after.status === 'open') {
     await incrementStatIdempotent(event.id, 'report_reopened', {
-      totalReportsPending: admin.firestore.FieldValue.increment(1),
+      totalReportsPending: FieldValue.increment(1),
     });
   }
 });
@@ -3233,7 +3235,7 @@ export const onReportCreated = onDocumentCreated(
       targetType: 'report',
       targetId: reportId,
       notes: `Notified ${uids.length} staff members`,
-      timestamp: admin.firestore.FieldValue.serverTimestamp(),
+      timestamp: FieldValue.serverTimestamp(),
     });
 
     logger.info('Report notification sent', { reportId, staffCount: uids.length });
@@ -3248,28 +3250,28 @@ const ANALYTICS_STATS_REF = db.collection('stats').doc('global');
 
 export const onPostCreated = onDocumentCreated('posts/{postId}', async () => {
   await ANALYTICS_STATS_REF.set(
-    { postsCount: admin.firestore.FieldValue.increment(1), updatedAt: admin.firestore.FieldValue.serverTimestamp() },
+    { postsCount: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() },
     { merge: true },
   );
 });
 
 export const onPostDeleted = onDocumentDeleted('posts/{postId}', async () => {
   await ANALYTICS_STATS_REF.set(
-    { postsCount: admin.firestore.FieldValue.increment(-1), updatedAt: admin.firestore.FieldValue.serverTimestamp() },
+    { postsCount: FieldValue.increment(-1), updatedAt: FieldValue.serverTimestamp() },
     { merge: true },
   );
 });
 
 export const onEventCreated = onDocumentCreated('events/{eventId}', async () => {
   await ANALYTICS_STATS_REF.set(
-    { eventsCount: admin.firestore.FieldValue.increment(1), updatedAt: admin.firestore.FieldValue.serverTimestamp() },
+    { eventsCount: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() },
     { merge: true },
   );
 });
 
 export const onEventDeleted = onDocumentDeleted('events/{eventId}', async () => {
   await ANALYTICS_STATS_REF.set(
-    { eventsCount: admin.firestore.FieldValue.increment(-1), updatedAt: admin.firestore.FieldValue.serverTimestamp() },
+    { eventsCount: FieldValue.increment(-1), updatedAt: FieldValue.serverTimestamp() },
     { merge: true },
   );
 });
@@ -3287,7 +3289,7 @@ export const initializeStats = onCall(async (request) => {
   await ANALYTICS_STATS_REF.set({
     postsCount: 0,
     eventsCount: 0,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   });
 
   return { initialized: true };
