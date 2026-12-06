@@ -65,6 +65,14 @@ live.
 - **Admin export fulfilment (P2).** `requestDataExport` files the request;
   compiling + emailing the export from the admin dashboard (and the email provider
   wiring) is still to be built on the admin side.
+- **material_ui migration (P2).** Flutter 3.47 deprecated
+  `package:flutter/material.dart` in favour of the `material_ui` package. Since
+  the move to Flutter 3.50.1 (2026-12-06) `analysis_options.yaml` silences
+  `deprecated_member_use`, which also hides every other deprecation. Migrate
+  with `dart fix --apply --code=migrate_design_widgets`, switch localizations to
+  the `material_ui` delegates, and wrap legacy packages (table_calendar and
+  others still on the old import) in `MaterialUiCompatibilityBridge`; then
+  remove the ignore and check every screen for theme regressions.
 
 ## Verified healthy (no need to re-audit)
 

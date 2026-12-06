@@ -25,12 +25,21 @@ analyzer:
     # `pub get` in the package, and failed only in CI, which checks out fresh
     # and analyses the whole tree. Nothing under tool/ ships in the app.
     - "tool/**"
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
 
   errors:
     # Treat these as hard errors, they represent definite bugs.
     missing_required_param: error
     missing_return: error
     dead_code: warning
+    # Flutter 3.47 deprecated package:flutter/material.dart; migration to material_ui tracked in docs/known-gaps.md.
+    deprecated_member_use: ignore
 
 linter:
   rules:

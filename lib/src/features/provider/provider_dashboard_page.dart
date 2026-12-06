@@ -576,135 +576,142 @@ class _ServiceTileState extends ConsumerState<_ServiceTile> {
         service.status == 'rejected' || service.status == 'pending_review';
     final published = _pending ?? service.published;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
+    // A Material, not a coloured DecoratedBox, so the ListTile ripple shows.
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
         color: oc.cardSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: oc.border),
-      ),
-      child: Column(
-        children: [
-          ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 8,
-            ),
-            leading: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox(
-                width: 52,
-                height: 52,
-                child: service.photos.isNotEmpty
-                    ? AppNetworkImage(
-                        url: service.photos.first,
-                        fit: BoxFit.cover,
-                        errorWidget: _iconFallback(oc),
-                      )
-                    : _iconFallback(oc),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: oc.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 8,
               ),
-            ),
-            title: Text(
-              service.title,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    priceLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: oc.primary,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Flexible(child: _CategoryChip(categoryId: service.categoryId)),
-              ],
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Only moderation states (pending/rejected) - the active/
-                // inactive state is the toggle below.
-                _ServiceStatusBadge(service: service),
-                Icon(Icons.chevron_right_rounded, color: oc.icons, size: 20),
-              ],
-            ),
-            onTap: () => context.push(AppRoutes.serviceEdit(service.id)),
-          ),
-          // On/off footer - status (dot + label) on the left, control on the
-          // right. Hidden entirely under moderation: the trailing badge already
-          // explains why, and a disabled switch reads as "broken". No divider -
-          // this is a light footer of the same card, not a separate section.
-          if (!moderationLocked)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 12, 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Paused → a pause icon (not a colour-only dot) so the
-                      // state reads without relying on colour alone.
-                      if (widget.providerPaused)
-                        Icon(
-                          Icons.pause_circle_outline,
-                          size: 14,
-                          color: oc.warning,
+              leading: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  width: 52,
+                  height: 52,
+                  child: service.photos.isNotEmpty
+                      ? AppNetworkImage(
+                          url: service.photos.first,
+                          fit: BoxFit.cover,
+                          errorWidget: _iconFallback(oc),
                         )
-                      else
-                        Container(
-                          width: 12,
-                          height: 12,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: published ? oc.success : oc.border,
-                          ),
-                        ),
-                      const SizedBox(width: 6),
-                      Text(
-                        widget.providerPaused
-                            ? l10n.serviceMaskedPaused
-                            : published
-                            ? l10n.serviceActive
-                            : l10n.serviceInactive,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: widget.providerPaused
-                              ? oc.warning
-                              : published
-                              ? oc.success
-                              : oc.secondaryText,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      : _iconFallback(oc),
+                ),
+              ),
+              title: Text(
+                service.title,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      priceLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: oc.primary,
+                        fontWeight: FontWeight.w500,
                       ),
-                    ],
-                  ),
-                  Semantics(
-                    label: published
-                        ? l10n.serviceToggleDeactivate(service.title)
-                        : l10n.serviceToggleActivate(service.title),
-                    // Disabled while the whole profile is paused - a live-looking
-                    // switch that does nothing visible to clients would confuse.
-                    child: Switch(
-                      value: published,
-                      onChanged: widget.providerPaused
-                          ? null
-                          : (v) => _setPublished(v),
                     ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: _CategoryChip(categoryId: service.categoryId),
                   ),
                 ],
               ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Only moderation states (pending/rejected) - the active/
+                  // inactive state is the toggle below.
+                  _ServiceStatusBadge(service: service),
+                  Icon(Icons.chevron_right_rounded, color: oc.icons, size: 20),
+                ],
+              ),
+              onTap: () => context.push(AppRoutes.serviceEdit(service.id)),
             ),
-        ],
+            // On/off footer - status (dot + label) on the left, control on the
+            // right. Hidden entirely under moderation: the trailing badge already
+            // explains why, and a disabled switch reads as "broken". No divider -
+            // this is a light footer of the same card, not a separate section.
+            if (!moderationLocked)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 12, 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Paused → a pause icon (not a colour-only dot) so the
+                        // state reads without relying on colour alone.
+                        if (widget.providerPaused)
+                          Icon(
+                            Icons.pause_circle_outline,
+                            size: 14,
+                            color: oc.warning,
+                          )
+                        else
+                          Container(
+                            width: 12,
+                            height: 12,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: published ? oc.success : oc.border,
+                            ),
+                          ),
+                        const SizedBox(width: 6),
+                        Text(
+                          widget.providerPaused
+                              ? l10n.serviceMaskedPaused
+                              : published
+                              ? l10n.serviceActive
+                              : l10n.serviceInactive,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: widget.providerPaused
+                                    ? oc.warning
+                                    : published
+                                    ? oc.success
+                                    : oc.secondaryText,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
+                      ],
+                    ),
+                    Semantics(
+                      label: published
+                          ? l10n.serviceToggleDeactivate(service.title)
+                          : l10n.serviceToggleActivate(service.title),
+                      // Disabled while the whole profile is paused - a live-looking
+                      // switch that does nothing visible to clients would confuse.
+                      child: Switch(
+                        value: published,
+                        onChanged: widget.providerPaused
+                            ? null
+                            : (v) => _setPublished(v),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
