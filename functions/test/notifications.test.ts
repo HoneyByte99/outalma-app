@@ -435,6 +435,42 @@ describe('onBookingStatusChange → recipient selection', () => {
     expect(provDone?.senderName).toBe('Astou');
   });
 
+  it('on an auto-close, tells both sides nobody confirmed', async () => {
+    await seedUser(customer, { pushToken: 'tok-cust' });
+    await seedUser(provider, { pushToken: 'tok-prov' });
+    await runChange(
+      { status: 'in_progress', customerId: customer, providerId: provider },
+      { status: 'done', customerId: customer, providerId: provider, autoClosed: true }
+    );
+    const prov = (await getNotifications(provider))[0];
+    const cust = (await getNotifications(customer))[0];
+    expect(prov?.body).toContain('automatiquement');
+    expect(prov?.body).not.toContain('Le client a confirmé');
+    expect(cust?.body).toContain('automatiquement');
+  });
+
+  it('on an expired request, tells both sides it expired', async () => {
+    await seedUser(customer, { pushToken: 'tok-cust' });
+    await seedUser(provider, { pushToken: 'tok-prov' });
+    await runChange(
+      { status: 'requested', customerId: customer, providerId: provider },
+      {
+        status: 'cancelled',
+        customerId: customer,
+        providerId: provider,
+        cancelledBy: 'system',
+        cancelReason: 'expired',
+      }
+    );
+    const cust = await getNotifications(customer);
+    const prov = await getNotifications(provider);
+    expect(cust).toHaveLength(1);
+    expect(prov).toHaveLength(1);
+    expect(cust[0]?.title).toContain('Demande expirée');
+    expect(cust[0]?.audience).toBe('client');
+    expect(prov[0]?.audience).toBe('provider');
+  });
+
   it('on cancel, notifies the party who did NOT cancel', async () => {
     await seedUser(customer, { pushToken: 'tok-cust' });
     await seedUser(provider, { pushToken: 'tok-prov' });
@@ -502,8 +538,8 @@ describe('sendPushToUsers → dead-token purge', () => {
   });
 });
 
-describe('sendBookingReminders → timezone-correct 24h reminder', () => {
-  it('formats the time in the customer country timezone (FR=Europe/Paris)', async () => {
+describe('sendBookingReminders → 24h reminder in service time', () => {
+  it('gives the time at the service location (Dakar), even to a French account', async () => {
     await seedUser(customer, { pushToken: 'tok-cust', country: 'FR' });
     await seedUser(provider, { pushToken: 'tok-prov', country: 'FR' });
 
@@ -524,7 +560,12 @@ describe('sendBookingReminders → timezone-correct 24h reminder', () => {
     // overload, but it runs fine. The scheduled wrapper takes no event arg.
     await (tf.wrap(fns.sendBookingReminders as never) as () => Promise<void>)();
 
-    const expectedParis = scheduled.toLocaleTimeString('fr-FR', {
+    const expectedDakar = scheduled.toLocaleTimeString('fr-FR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Africa/Dakar',
+    });
+    const paris = scheduled.toLocaleTimeString('fr-FR', {
       hour: '2-digit',
       minute: '2-digit',
       timeZone: 'Europe/Paris',
@@ -532,16 +573,9 @@ describe('sendBookingReminders → timezone-correct 24h reminder', () => {
     const custNotifs = await getNotifications(customer);
     const reminder = custNotifs.find((n) => n?.type === 'booking_reminder');
     expect(reminder).toBeDefined();
-    expect(reminder?.body).toContain(expectedParis);
-    // And it must NOT be the (wrong) UTC time when they differ.
-    const utc = scheduled.toLocaleTimeString('fr-FR', {
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'UTC',
-    });
-    if (utc !== expectedParis) {
-      expect(reminder?.body).not.toContain(utc);
-    }
+    expect(reminder?.body).toContain(expectedDakar);
+    // Not the client's Paris clock: the app shows Dakar time too.
+    expect(reminder?.body).not.toContain(paris);
   });
 
   it('denormalizes the OTHER party name into each side of a 24h reminder', async () => {

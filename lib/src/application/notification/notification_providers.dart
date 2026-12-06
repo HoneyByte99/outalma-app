@@ -93,3 +93,9 @@ Future<bool> notificationTargetExists({
     return false;
   }
 }
+
+/// Reads the permission without prompting; a seam for widget tests.
+final notificationStatusReaderProvider =
+    Provider<Future<AuthorizationStatus> Function()>(
+      (_) => NotificationService.currentStatus,
+    );

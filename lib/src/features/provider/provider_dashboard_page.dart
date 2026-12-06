@@ -1,5 +1,5 @@
 import '../shared/network_image.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -23,6 +23,8 @@ import '../shared/category_icon.dart';
 import '../shared/user_avatar.dart';
 import '../../domain/models/service.dart';
 import '../shared/app_sheet.dart';
+import '../shared/soft_top_edge.dart';
+import '../shared/large_title_app_bar.dart';
 
 class ProviderDashboardPage extends ConsumerWidget {
   const ProviderDashboardPage({super.key});
@@ -50,97 +52,99 @@ class ProviderDashboardPage extends ConsumerWidget {
         .where((s) => s.categoryId.visibleInClientFilter)
         .toList();
     final servicesCount = visibleServices.length;
-    final showFab = servicesCount > 0;
 
     return Scaffold(
       backgroundColor: oc.background,
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            floating: true,
-            backgroundColor: oc.background,
-            surfaceTintColor: Colors.transparent,
-            title: Text(
-              l10n.dashboardTitle,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
+      body: NestedScrollView(
+        headerSliverBuilder: (context, _) => [
+          LargeTitleSliverAppBar(
+            title: l10n.dashboardTitle,
             actions: const [ModeBadge(), BellIconButton(), SizedBox(width: 4)],
           ),
-
-          // Operational dashboard. No service yet : profile card +
-          // create-first-service CTA.
-          if (servicesCount == 0)
-            SliverToBoxAdapter(
-              child: Column(
-                children: [
-                  if (profile != null) _ProviderHubCard(profile: profile),
-                  servicesAsync.when(
-                    loading: () => const Padding(
-                      padding: EdgeInsets.all(32),
-                      child: CircularProgressIndicator(),
-                    ),
-                    error: (_, __) =>
-                        _ErrorState(message: l10n.dashboardServicesError),
-                    data: (_) => const _EmptyServices(),
-                  ),
-                ],
-              ),
-            )
-          // Has services : profile card + stats + services list.
-          else ...[
-            if (profile != null)
-              SliverToBoxAdapter(child: _ProviderHubCard(profile: profile)),
-            const SliverToBoxAdapter(child: _ProviderStatsRow()),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xl,
-                AppSpacing.xl,
-                AppSpacing.xl,
-                AppSpacing.s,
-              ),
-              sliver: SliverToBoxAdapter(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      l10n.dashboardMyServices,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xl,
-                0,
-                AppSpacing.xl,
-                AppSpacing.xxxl,
-              ),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, i) => _ServiceTile(
-                    service: visibleServices[i],
-                    // When the provider is paused, every listing is hidden from
-                    // clients regardless of its own published flag - reflect
-                    // that on the tile so the hub/listing hierarchy is clear.
-                    providerPaused: profile != null && !profile.active,
-                  ),
-                  childCount: servicesCount,
-                ),
-              ),
-            ),
-          ],
         ],
+        body: SoftTopEdge(
+          overlap: LargeTitleSliverAppBar.foldedHeight(context),
+          child: CustomScrollView(
+            slivers: [
+              // Operational dashboard. No service yet : profile card +
+              // create-first-service CTA.
+              if (servicesCount == 0)
+                SliverToBoxAdapter(
+                  child: Column(
+                    children: [
+                      if (profile != null) _ProviderHubCard(profile: profile),
+                      servicesAsync.when(
+                        loading: () => const Padding(
+                          padding: EdgeInsets.all(32),
+                          child: CircularProgressIndicator(),
+                        ),
+                        error: (_, __) =>
+                            _ErrorState(message: l10n.dashboardServicesError),
+                        data: (_) => const _EmptyServices(),
+                      ),
+                    ],
+                  ),
+                )
+              // Has services : profile card + stats + services list.
+              else ...[
+                if (profile != null)
+                  SliverToBoxAdapter(child: _ProviderHubCard(profile: profile)),
+                const SliverToBoxAdapter(child: _ProviderStatsRow()),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.xl,
+                    AppSpacing.xl,
+                    AppSpacing.xl,
+                    AppSpacing.s,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          l10n.dashboardMyServices,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        // In the header rather than a floating button, which
+                        // covered the switch of a service tile.
+                        TextButton.icon(
+                          key: const Key('dashboard-add-service'),
+                          onPressed: () => context.push(AppRoutes.serviceNew),
+                          icon: const Icon(Icons.add_rounded, size: 20),
+                          label: Text(l10n.dashboardAdd),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.xl,
+                    0,
+                    AppSpacing.xl,
+                    AppSpacing.xxxl,
+                  ),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, i) => _ServiceTile(
+                        service: visibleServices[i],
+                        // When the provider is paused, every listing is hidden from
+                        // clients regardless of its own published flag - reflect
+                        // that on the tile so the hub/listing hierarchy is clear.
+                        providerPaused: profile != null && !profile.active,
+                      ),
+                      childCount: servicesCount,
+                    ),
+                  ),
+                ),
+              ],
+              SliverToBoxAdapter(
+                child: SizedBox(height: MediaQuery.paddingOf(context).bottom),
+              ),
+            ],
+          ),
+        ),
       ),
-      floatingActionButton: showFab
-          ? FloatingActionButton(
-              onPressed: () => context.push(AppRoutes.serviceNew),
-              backgroundColor: oc.primary,
-              tooltip: l10n.dashboardAdd,
-              child: const Icon(Icons.add_rounded, color: Colors.white),
-            )
-          : null,
     );
   }
 }
@@ -460,7 +464,7 @@ class _ProviderHubCardState extends ConsumerState<_ProviderHubCard> {
                     onPressed: () => Navigator.of(ctx).pop(true),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: oc.warning,
-                      foregroundColor: Colors.white,
+                      foregroundColor: context.oc.onFill,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                     child: Text(l10n.hubPauseCta),
@@ -576,135 +580,142 @@ class _ServiceTileState extends ConsumerState<_ServiceTile> {
         service.status == 'rejected' || service.status == 'pending_review';
     final published = _pending ?? service.published;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
+    // A Material, not a coloured DecoratedBox, so the ListTile ripple shows.
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
         color: oc.cardSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: oc.border),
-      ),
-      child: Column(
-        children: [
-          ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 8,
-            ),
-            leading: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox(
-                width: 52,
-                height: 52,
-                child: service.photos.isNotEmpty
-                    ? AppNetworkImage(
-                        url: service.photos.first,
-                        fit: BoxFit.cover,
-                        errorWidget: _iconFallback(oc),
-                      )
-                    : _iconFallback(oc),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: oc.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 8,
               ),
-            ),
-            title: Text(
-              service.title,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    priceLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: oc.primary,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Flexible(child: _CategoryChip(categoryId: service.categoryId)),
-              ],
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Only moderation states (pending/rejected) - the active/
-                // inactive state is the toggle below.
-                _ServiceStatusBadge(service: service),
-                Icon(Icons.chevron_right_rounded, color: oc.icons, size: 20),
-              ],
-            ),
-            onTap: () => context.push(AppRoutes.serviceEdit(service.id)),
-          ),
-          // On/off footer - status (dot + label) on the left, control on the
-          // right. Hidden entirely under moderation: the trailing badge already
-          // explains why, and a disabled switch reads as "broken". No divider -
-          // this is a light footer of the same card, not a separate section.
-          if (!moderationLocked)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 12, 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Paused → a pause icon (not a colour-only dot) so the
-                      // state reads without relying on colour alone.
-                      if (widget.providerPaused)
-                        Icon(
-                          Icons.pause_circle_outline,
-                          size: 14,
-                          color: oc.warning,
+              leading: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  width: 52,
+                  height: 52,
+                  child: service.photos.isNotEmpty
+                      ? AppNetworkImage(
+                          url: service.photos.first,
+                          fit: BoxFit.cover,
+                          errorWidget: _iconFallback(oc),
                         )
-                      else
-                        Container(
-                          width: 12,
-                          height: 12,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: published ? oc.success : oc.border,
-                          ),
-                        ),
-                      const SizedBox(width: 6),
-                      Text(
-                        widget.providerPaused
-                            ? l10n.serviceMaskedPaused
-                            : published
-                            ? l10n.serviceActive
-                            : l10n.serviceInactive,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: widget.providerPaused
-                              ? oc.warning
-                              : published
-                              ? oc.success
-                              : oc.secondaryText,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      : _iconFallback(oc),
+                ),
+              ),
+              title: Text(
+                service.title,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      priceLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: oc.primary,
+                        fontWeight: FontWeight.w500,
                       ),
-                    ],
-                  ),
-                  Semantics(
-                    label: published
-                        ? l10n.serviceToggleDeactivate(service.title)
-                        : l10n.serviceToggleActivate(service.title),
-                    // Disabled while the whole profile is paused - a live-looking
-                    // switch that does nothing visible to clients would confuse.
-                    child: Switch(
-                      value: published,
-                      onChanged: widget.providerPaused
-                          ? null
-                          : (v) => _setPublished(v),
                     ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: _CategoryChip(categoryId: service.categoryId),
                   ),
                 ],
               ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Only moderation states (pending/rejected) - the active/
+                  // inactive state is the toggle below.
+                  _ServiceStatusBadge(service: service),
+                  Icon(Icons.chevron_right_rounded, color: oc.icons, size: 20),
+                ],
+              ),
+              onTap: () => context.push(AppRoutes.serviceEdit(service.id)),
             ),
-        ],
+            // On/off footer - status (dot + label) on the left, control on the
+            // right. Hidden entirely under moderation: the trailing badge already
+            // explains why, and a disabled switch reads as "broken". No divider -
+            // this is a light footer of the same card, not a separate section.
+            if (!moderationLocked)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 12, 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Paused → a pause icon (not a colour-only dot) so the
+                        // state reads without relying on colour alone.
+                        if (widget.providerPaused)
+                          Icon(
+                            Icons.pause_circle_outline,
+                            size: 14,
+                            color: oc.warning,
+                          )
+                        else
+                          Container(
+                            width: 12,
+                            height: 12,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: published ? oc.success : oc.border,
+                            ),
+                          ),
+                        const SizedBox(width: 6),
+                        Text(
+                          widget.providerPaused
+                              ? l10n.serviceMaskedPaused
+                              : published
+                              ? l10n.serviceActive
+                              : l10n.serviceInactive,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: widget.providerPaused
+                                    ? oc.warning
+                                    : published
+                                    ? oc.success
+                                    : oc.secondaryText,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
+                      ],
+                    ),
+                    Semantics(
+                      label: published
+                          ? l10n.serviceToggleDeactivate(service.title)
+                          : l10n.serviceToggleActivate(service.title),
+                      // Disabled while the whole profile is paused - a live-looking
+                      // switch that does nothing visible to clients would confuse.
+                      child: Switch(
+                        value: published,
+                        onChanged: widget.providerPaused
+                            ? null
+                            : (v) => _setPublished(v),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

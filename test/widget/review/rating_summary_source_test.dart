@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/l10n/app_localizations.dart';
+import 'package:outalma_app/src/app/app_localizations_delegates.dart';
 import 'package:outalma_app/src/app/app_theme.dart';
 import 'package:outalma_app/src/application/review/review_providers.dart';
 import 'package:outalma_app/src/domain/review/rating_display.dart';
@@ -23,7 +24,7 @@ Widget _wrap({required RatingSource source, required String uid}) {
     child: MaterialApp(
       theme: AppTheme.light(),
       locale: const Locale('fr'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: Builder(
@@ -79,7 +80,7 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.light(),
           locale: const Locale('fr'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const Scaffold(
             body: RatingSummary(
@@ -109,7 +110,7 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.light(),
           locale: const Locale('fr'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const Scaffold(
             body: RatingSummary(
@@ -150,7 +151,7 @@ Widget _wrapBasis({
     child: MaterialApp(
       theme: AppTheme.light(),
       locale: const Locale('fr'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       // The scale is applied through builder, not by wrapping MaterialApp: a
       // MediaQuery above it overrides the surface size to zero, RenderFlex

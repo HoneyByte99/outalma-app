@@ -42,6 +42,22 @@ class InvalidOtpException implements Exception {
   String toString() => 'InvalidOtpException: invalid or expired code';
 }
 
+/// Thrown when a sensitive change needs the account proved again first.
+class RecentLoginRequiredException implements Exception {
+  @override
+  String toString() => 'RecentLoginRequiredException';
+}
+
+/// Thrown when the new phone number is the one already on the account.
+class SamePhoneException implements Exception {
+  @override
+  String toString() => 'SamePhoneException';
+}
+
+/// How recent a sign-in must be for a sensitive change. One minute under the
+/// server's ten, so a check that passes here still passes there.
+const recentLoginWindow = Duration(minutes: 9);
+
 /// Result of [AuthNotifier.phoneSignInWithOtp].
 class PhoneSignInResult {
   const PhoneSignInResult({required this.signedIn});
@@ -319,6 +335,70 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       await ref.read(userRepositoryProvider).upsert(updated);
     } catch (_) {
       state = AsyncData(current);
+      rethrow;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Phone change and re-authentication
+  // ---------------------------------------------------------------------------
+
+  /// Whether the session is too old for a sensitive change.
+  Future<bool> needsRecentLogin() async {
+    final user = ref.read(firebaseAuthProvider).currentUser;
+    if (user == null) return true;
+    final authTime = (await user.getIdTokenResult()).authTime;
+    return authTime == null ||
+        DateTime.now().difference(authTime) > recentLoginWindow;
+  }
+
+  /// Whether the account can prove itself with a password.
+  bool get hasPasswordSignIn =>
+      ref
+          .read(firebaseAuthProvider)
+          .currentUser
+          ?.providerData
+          .any((p) => p.providerId == 'password') ??
+      false;
+
+  /// Proves the account again with its password.
+  Future<void> reauthenticateWithPassword(String password) async {
+    final user = ref.read(firebaseAuthProvider).currentUser;
+    final email = user?.email;
+    if (user == null || email == null) throw StateError('No email account');
+    await user.reauthenticateWithCredential(
+      EmailAuthProvider.credential(email: email, password: password),
+    );
+    // A fresh ID token carries the new auth_time to the server.
+    await user.getIdToken(true);
+  }
+
+  /// Adds or replaces the account's phone number, after a code sent to it.
+  ///
+  /// Throws [RecentLoginRequiredException], [InvalidOtpException],
+  /// [PhoneTakenException] or [SamePhoneException].
+  Future<void> changeMyPhone(String phoneE164, String code) async {
+    final current = state.valueOrNull;
+    try {
+      final result = await ref
+          .read(callableClientProvider)
+          .call('changeMyPhone', data: {'phone': phoneE164, 'code': code});
+      final saved = result['phoneE164'] as String? ?? phoneE164;
+      if (current is AuthAuthenticated) {
+        state = AsyncData(
+          AuthAuthenticated(current.user.copyWith(phoneE164: saved)),
+        );
+      }
+    } on FirebaseFunctionsException catch (e) {
+      final reason = (e.details is Map) ? (e.details as Map)['code'] : null;
+      if (reason == 'requires-recent-login') {
+        throw RecentLoginRequiredException();
+      }
+      if (reason == 'phone-taken' || e.code == 'already-exists') {
+        throw PhoneTakenException();
+      }
+      if (reason == 'same-phone') throw SamePhoneException();
+      if (e.code == 'permission-denied') throw InvalidOtpException();
       rethrow;
     }
   }

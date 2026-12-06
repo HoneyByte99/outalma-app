@@ -10,7 +10,7 @@
 //   - Toggle dark → light persists correctly
 //   - Unknown persisted string falls back to ThemeMode.system
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/src/application/theme/theme_provider.dart';

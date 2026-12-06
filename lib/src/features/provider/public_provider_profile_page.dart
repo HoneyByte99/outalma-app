@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -29,7 +29,10 @@ class PublicProviderProfilePage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
     final userAsync = ref.watch(publicProfileByIdProvider(providerId));
-    final reviewsAsync = ref.watch(reviewsForUserProvider(providerId));
+    // Reviews from clients only, the ones the provider rating counts.
+    final reviewsAsync = ref.watch(
+      reviewsReceivedAsProvider((uid: providerId, asProvider: true)),
+    );
     final servicesAsync = ref.watch(publicProviderServicesProvider(providerId));
 
     // The page hinges on the PUBLIC PROJECTION, not on users/{uid}: it is
@@ -41,14 +44,14 @@ class PublicProviderProfilePage extends ConsumerWidget {
     if (userAsync.isLoading && !userAsync.hasValue) {
       return Scaffold(
         backgroundColor: oc.background,
-        appBar: AppBar(backgroundColor: oc.cardSurface),
+        appBar: AppBar(),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (userAsync.valueOrNull == null) {
       return Scaffold(
         backgroundColor: oc.background,
-        appBar: AppBar(backgroundColor: oc.cardSurface),
+        appBar: AppBar(),
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -128,8 +131,12 @@ class PublicProviderProfilePage extends ConsumerWidget {
               child: _ErrorSection(
                 label: l10n.errorGeneral,
                 retryLabel: l10n.retry,
-                onRetry: () =>
-                    ref.invalidate(reviewsForUserProvider(providerId)),
+                onRetry: () => ref.invalidate(
+                  reviewsReceivedAsProvider((
+                    uid: providerId,
+                    asProvider: true,
+                  )),
+                ),
               ),
             ),
             data: (reviews) => reviews.isEmpty

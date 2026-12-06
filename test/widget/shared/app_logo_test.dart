@@ -6,7 +6,7 @@
 // a dark background, so AppLogo must swap to the recoloured light-ink asset
 // when the ambient theme is dark, and keep the original asset in light mode.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/src/app/app_theme.dart';
 import 'package:outalma_app/src/features/shared/app_logo.dart';

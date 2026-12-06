@@ -9,6 +9,7 @@ import 'package:outalma_app/src/application/chat/chat_providers.dart';
 import 'package:outalma_app/src/data/firestore/firestore_collections.dart';
 import 'package:outalma_app/src/domain/enums/active_mode.dart';
 import 'package:outalma_app/src/domain/models/app_user.dart';
+import 'package:outalma_app/src/domain/models/public_profile.dart';
 import 'package:outalma_app/src/domain/models/chat.dart';
 
 class _AuthedNotifier extends AuthNotifier {
@@ -164,19 +165,11 @@ void main() {
   });
 
   test('blockedUsersProvider sorts resolved profiles by name', () async {
-    Future<void> seedUser(String id, String name) =>
-        FirestoreCollections.users(db)
-            .doc(id)
-            .set(
-              AppUser(
-                id: id,
-                displayName: name,
-                email: '$id@test.dev',
-                country: 'FR',
-                activeMode: ActiveMode.client,
-                createdAt: DateTime(2024, 1, 1).toUtc(),
-              ),
-            );
+    // Read from public_profiles: users/{uid} is private to its owner.
+    Future<void> seedUser(String id, String name) => db
+        .collection('public_profiles')
+        .doc(id)
+        .set({'displayName': name, 'country': 'FR'});
     await seedUser('zoe', 'Zoe');
     await seedUser('amy', 'Amy');
     for (final id in ['zoe', 'amy']) {
@@ -193,7 +186,7 @@ void main() {
     await container.read(authNotifierProvider.future);
     container.listen(blockedUsersProvider, (_, __) {});
 
-    List<AppUser> users = const [];
+    List<PublicProfile> users = const [];
     for (var i = 0; i < 25; i++) {
       users = await container.read(blockedUsersProvider.future);
       if (users.length == 2) break;

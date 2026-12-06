@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_theme.dart';
@@ -7,18 +7,50 @@ import '../../application/auth/auth_state.dart';
 import '../../application/booking/booking_providers.dart';
 import '../../application/review/review_providers.dart';
 import '../../application/service/service_providers.dart';
+import '../../application/user/public_profile_providers.dart';
 import '../../domain/enums/booking_status.dart';
 import '../../domain/enums/category_id.dart';
 import '../../domain/enums/reviewer_role.dart';
+import '../../domain/review/review_window.dart';
+import '../shared/app_sheet.dart';
 import '../../../l10n/app_localizations.dart';
 
-/// Full-screen form to leave a bilateral review after a booking is done.
+/// Opens the review form as a sheet over the booking; true once sent.
+Future<bool> showReviewSheet(BuildContext context, String bookingId) async {
+  final sent = await showAppSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => ReviewFormPage(bookingId: bookingId, asSheet: true),
+  );
+  return sent == true;
+}
+
+/// The form to leave a bilateral review after a booking is done: a sheet
+/// from the booking, a page from a notification link.
 ///
 /// The page resolves the booking to determine reviewer/reviewee ids and role.
 class ReviewFormPage extends ConsumerWidget {
-  const ReviewFormPage({super.key, required this.bookingId});
+  const ReviewFormPage({
+    super.key,
+    required this.bookingId,
+    this.asSheet = false,
+  });
 
   final String bookingId;
+  final bool asSheet;
+
+  Widget _state(BuildContext context, Widget body) {
+    if (asSheet) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
+        child: Center(heightFactor: 1, child: body),
+      );
+    }
+    return Scaffold(
+      appBar: AppBar(title: Text(AppLocalizations.of(context)!.reviewTitle)),
+      body: Center(child: body),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -26,25 +58,22 @@ class ReviewFormPage extends ConsumerWidget {
     final bookingAsync = ref.watch(bookingDetailProvider(bookingId));
 
     return bookingAsync.when(
-      loading: () => Scaffold(
-        appBar: AppBar(title: Text(l10n.reviewTitle)),
-        body: const Center(child: CircularProgressIndicator()),
-      ),
-      error: (_, __) => Scaffold(
-        appBar: AppBar(title: Text(l10n.reviewTitle)),
-        body: Center(child: Text(l10n.reviewBookingNotFound)),
-      ),
+      loading: () => _state(context, const CircularProgressIndicator()),
+      error: (_, __) => _state(context, Text(l10n.reviewBookingNotFound)),
       data: (booking) {
         if (booking == null || booking.status != BookingStatus.done) {
-          return Scaffold(
-            appBar: AppBar(title: Text(l10n.reviewTitle)),
-            body: Center(child: Text(l10n.reviewOnlyAfterDone)),
+          return _state(context, Text(l10n.reviewOnlyAfterDone));
+        }
+        if (!canReviewBooking(booking, DateTime.now())) {
+          return _state(
+            context,
+            Text(l10n.reviewClosed, textAlign: TextAlign.center),
           );
         }
 
         final authState = ref.read(authNotifierProvider).valueOrNull;
         if (authState is! AuthAuthenticated) {
-          return const Scaffold(body: SizedBox.shrink());
+          return _state(context, const SizedBox.shrink());
         }
 
         final uid = authState.user.id;
@@ -53,17 +82,24 @@ class ReviewFormPage extends ConsumerWidget {
         final revieweeId = isClient ? booking.providerId : booking.customerId;
         final role = isClient ? ReviewerRole.client : ReviewerRole.provider;
         // Capture the service category so the review can be read in context.
-        final category = ref
+        final service = ref
             .watch(serviceDetailProvider(booking.serviceId))
+            .valueOrNull;
+        final revieweeName = ref
+            .watch(publicProfileByIdProvider(revieweeId))
             .valueOrNull
-            ?.categoryId;
+            ?.displayName
+            .trim();
 
         return _ReviewForm(
           bookingId: bookingId,
           reviewerId: reviewerId,
           revieweeId: revieweeId,
           reviewerRole: role,
-          categoryId: category,
+          categoryId: service?.categoryId,
+          revieweeName: revieweeName,
+          serviceTitle: service?.title,
+          asSheet: asSheet,
         );
       },
     );
@@ -81,6 +117,9 @@ class _ReviewForm extends ConsumerStatefulWidget {
     required this.revieweeId,
     required this.reviewerRole,
     required this.categoryId,
+    required this.revieweeName,
+    required this.serviceTitle,
+    required this.asSheet,
   });
 
   final String bookingId;
@@ -88,13 +127,17 @@ class _ReviewForm extends ConsumerStatefulWidget {
   final String revieweeId;
   final ReviewerRole reviewerRole;
   final CategoryId? categoryId;
+  final String? revieweeName;
+  final String? serviceTitle;
+  final bool asSheet;
 
   @override
   ConsumerState<_ReviewForm> createState() => _ReviewFormState();
 }
 
 class _ReviewFormState extends ConsumerState<_ReviewForm> {
-  int _rating = 5;
+  // No preset: a default score would bias every review upwards.
+  int? _rating;
   final _commentController = TextEditingController();
   bool _submitting = false;
 
@@ -105,7 +148,8 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
   }
 
   Future<void> _submit() async {
-    if (_submitting) return;
+    final rating = _rating;
+    if (_submitting || rating == null) return;
     setState(() => _submitting = true);
     try {
       await ref
@@ -115,11 +159,11 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
             reviewerId: widget.reviewerId,
             revieweeId: widget.revieweeId,
             reviewerRole: widget.reviewerRole,
-            rating: _rating,
+            rating: rating,
             comment: _commentController.text,
             categoryId: widget.categoryId,
           );
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) Navigator.of(context).pop(true);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -138,15 +182,108 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
-    final headingLabel = widget.reviewerRole == ReviewerRole.client
+    final text = Theme.of(context).textTheme;
+    final name = widget.revieweeName;
+    // Says who is reviewed and for which service, so nobody rates blind.
+    final headingLabel = (name != null && name.isNotEmpty)
+        ? l10n.reviewAbout(name)
+        : widget.reviewerRole == ReviewerRole.client
         ? l10n.reviewEvaluateProvider
         : l10n.reviewEvaluateClient;
+    final label = text.labelMedium?.copyWith(
+      color: oc.secondaryText,
+      fontWeight: FontWeight.w600,
+    );
+
+    final heading = [
+      Text(headingLabel, style: text.headlineSmall),
+      if (widget.serviceTitle != null) ...[
+        const SizedBox(height: 4),
+        Text(
+          widget.serviceTitle!,
+          style: text.bodyMedium?.copyWith(color: oc.primaryText),
+        ),
+      ],
+      const SizedBox(height: 8),
+      Text(
+        l10n.reviewHelp,
+        style: text.bodySmall?.copyWith(color: oc.secondaryText),
+      ),
+    ];
+
+    final fields = [
+      Text(l10n.reviewRating, style: label),
+      const SizedBox(height: 12),
+      _StarRating(
+        value: _rating ?? 0,
+        onChanged: (v) => setState(() => _rating = v),
+      ),
+      if (_rating == null) ...[
+        const SizedBox(height: 8),
+        Text(
+          l10n.reviewRatingHint,
+          style: text.bodySmall?.copyWith(color: oc.secondaryText),
+        ),
+      ],
+      const SizedBox(height: 28),
+      Text(l10n.reviewComment, style: label),
+      const SizedBox(height: 8),
+      TextField(
+        key: const Key('review-comment'),
+        controller: _commentController,
+        minLines: 3,
+        maxLines: 6,
+        // The rules refuse a longer comment.
+        maxLength: 1000,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(hintText: l10n.reviewCommentHint),
+      ),
+    ];
+
+    final submit = ElevatedButton(
+      onPressed: _submitting || _rating == null ? null : _submit,
+      child: _submitting
+          ? SizedBox(
+              height: 22,
+              width: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: oc.cardSurface,
+              ),
+            )
+          : Text(l10n.reviewSubmit),
+    );
+
+    if (widget.asSheet) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ...heading,
+            Flexible(
+              child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.only(top: 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: fields,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            submit,
+          ],
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: oc.background,
       appBar: AppBar(
         title: Text(l10n.reviewTitle),
-        backgroundColor: oc.surface,
         surfaceTintColor: Colors.transparent,
       ),
       body: SingleChildScrollView(
@@ -155,66 +292,11 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Heading
-            Text(
-              headingLabel,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l10n.reviewHelp,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
-            ),
+            ...heading,
             const SizedBox(height: 32),
-
-            // Star rating
-            Text(
-              l10n.reviewRating,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: oc.secondaryText,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 12),
-            _StarRating(
-              value: _rating,
-              onChanged: (v) => setState(() => _rating = v),
-            ),
-            const SizedBox(height: 28),
-
-            // Comment
-            Text(
-              l10n.reviewComment,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: oc.secondaryText,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _commentController,
-              minLines: 3,
-              maxLines: 6,
-              decoration: InputDecoration(hintText: l10n.reviewCommentHint),
-            ),
+            ...fields,
             const SizedBox(height: 32),
-
-            // Submit
-            ElevatedButton(
-              onPressed: _submitting ? null : _submit,
-              child: _submitting
-                  ? SizedBox(
-                      height: 22,
-                      width: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: oc.cardSurface,
-                      ),
-                    )
-                  : Text(l10n.reviewSubmit),
-            ),
+            SizedBox(width: double.infinity, child: submit),
           ],
         ),
       ),

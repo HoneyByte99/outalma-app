@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_theme.dart';
@@ -36,7 +36,9 @@ class UserReviewsPage extends ConsumerWidget {
     // opens from a public provider profile), and users/{uid} is gated on
     // signedIn().
     final user = ref.watch(publicProfileByIdProvider(userId)).valueOrNull;
-    final reviewsAsync = ref.watch(reviewsForUserProvider(userId));
+    // The list matches the number above it: one role's reviews only.
+    final key = (uid: userId, asProvider: source == RatingSource.provider);
+    final reviewsAsync = ref.watch(reviewsReceivedAsProvider(key));
 
     return Scaffold(
       backgroundColor: oc.background,
@@ -54,7 +56,7 @@ class UserReviewsPage extends ConsumerWidget {
                 ).textTheme.bodyMedium?.copyWith(color: oc.secondaryText),
               ),
               TextButton(
-                onPressed: () => ref.invalidate(reviewsForUserProvider(userId)),
+                onPressed: () => ref.invalidate(reviewsReceivedAsProvider(key)),
                 child: Text(l10n.retry),
               ),
             ],

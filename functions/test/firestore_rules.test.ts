@@ -256,12 +256,22 @@ describe('message create gating', () => {
     );
   });
 
-  function newMessage(db: Firestore, id: string) {
-    return setDoc(doc(db, `chats/c1/messages/${id}`), {
-      senderId: 'alice',
-      text: 'hi',
-      createdAt: serverTimestamp(),
-    });
+  // The exact shape the app writes (FirestoreCollections.newMessageData).
+  const appMessage = (extra: Record<string, unknown> = {}) => ({
+    chatId: 'c1',
+    senderId: 'alice',
+    type: 'text',
+    createdAt: serverTimestamp(),
+    text: 'hi',
+    mediaUrl: null,
+    readBy: [],
+    deleted: false,
+    edited: false,
+    ...extra,
+  });
+
+  function newMessage(db: Firestore, id: string, extra: Record<string, unknown> = {}) {
+    return setDoc(doc(db, `chats/c1/messages/${id}`), appMessage(extra));
   }
 
   test('participant CAN send when not blocked', async () => {
@@ -270,12 +280,55 @@ describe('message create gating', () => {
 
   test('sender CANNOT spoof another senderId', async () => {
     await assertFails(
-      setDoc(doc(asUser('alice'), 'chats/c1/messages/spoof'), {
-        senderId: 'bob',
-        text: 'hi',
-        createdAt: serverTimestamp(),
-      })
+      setDoc(doc(asUser('alice'), 'chats/c1/messages/spoof'), appMessage({ senderId: 'bob' }))
     );
+  });
+
+  // Regression 2026-12-06 (audit E2-03): a modified client could forge an
+  // official-looking system message, a read receipt or a date.
+  test('a participant CANNOT write a system message', async () => {
+    await assertFails(newMessage(asUser('alice'), 'sys', { type: 'system', text: 'Outalma : payez un acompte' }));
+  });
+
+  test('a participant CANNOT pick the message time', async () => {
+    await assertFails(newMessage(asUser('alice'), 'past', { createdAt: Timestamp.fromDate(new Date('2020-01-01')) }));
+    await assertFails(newMessage(asUser('alice'), 'future', { createdAt: Timestamp.fromDate(new Date('2099-01-01')) }));
+  });
+
+  test('a new message CANNOT arrive already read, edited or deleted', async () => {
+    await assertFails(newMessage(asUser('alice'), 'read', { readBy: ['bob'] }));
+    await assertFails(newMessage(asUser('alice'), 'edited', { edited: true }));
+    await assertFails(newMessage(asUser('alice'), 'deleted', { deleted: true }));
+  });
+
+  test('a new message CANNOT carry fields outside the schema', async () => {
+    await assertFails(newMessage(asUser('alice'), 'extra', { official: true }));
+    await assertFails(newMessage(asUser('alice'), 'other-chat', { chatId: 'c2' }));
+  });
+
+  test('a reply keeps its quote fields', async () => {
+    await assertSucceeds(
+      newMessage(asUser('alice'), 'reply', { replyToId: 'm0', replyToText: 'ok', replyToSenderId: 'bob' })
+    );
+  });
+
+  test('a cancelled booking keeps its chat readable but closed to new messages', async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'bookings/b9'), { customerId: 'alice', providerId: 'bob', status: 'cancelled' });
+      await setDoc(doc(db, 'chats/c1'), { participantIds: ['alice', 'bob'], bookingId: 'b9' });
+      await setDoc(doc(db, 'chats/c1/messages/old'), { senderId: 'bob', text: 'avant', createdAt: Timestamp.now() });
+    });
+    await assertFails(newMessage(asUser('alice'), 'after-cancel'));
+    await assertSucceeds(getDoc(doc(asUser('alice'), 'chats/c1/messages/old')));
+  });
+
+  test('a read receipt only adds the reader', async () => {
+    await seed((db) =>
+      setDoc(doc(db, 'chats/c1/messages/m5'), { senderId: 'bob', text: 'yo', readBy: [], createdAt: Timestamp.now() })
+    );
+    await assertFails(updateDoc(doc(asUser('bob'), 'chats/c1/messages/m5'), { readBy: ['alice'] }));
+    await assertFails(updateDoc(doc(asUser('alice'), 'chats/c1/messages/m5'), { readBy: ['alice', 'bob'] }));
+    await assertSucceeds(updateDoc(doc(asUser('alice'), 'chats/c1/messages/m5'), { readBy: ['alice'] }));
   });
 
   test('blocked pair CANNOT message', async () => {
@@ -306,7 +359,9 @@ describe('reviews block gating', () => {
       bookingId: 'b1',
       reviewerId: 'alice',
       revieweeId: 'bob',
+      reviewerRole: 'client',
       rating: 5,
+      createdAt: serverTimestamp(),
     });
   }
 
@@ -326,6 +381,90 @@ describe('reviews block gating', () => {
       setDoc(doc(db, 'users/bob/blockedUsers/alice'), { at: Timestamp.now() })
     );
     await assertFails(review(asUser('alice')));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Reviews create shape: app fields only, server time, a bounded comment, the
+// author's real side of the booking, and a 14-day window after the end.
+// ---------------------------------------------------------------------------
+describe('reviews create shape', () => {
+  const DAY = 24 * 3600 * 1000;
+  async function seedBooking(doneAgoDays: number | null) {
+    await seed((db) =>
+      setDoc(doc(db, 'bookings/b2'), {
+        customerId: 'alice',
+        providerId: 'bob',
+        status: 'done',
+        ...(doneAgoDays === null
+          ? {}
+          : { doneAt: Timestamp.fromMillis(Date.now() - doneAgoDays * DAY) }),
+      })
+    );
+  }
+
+  const byClient = (extra: Record<string, unknown> = {}) =>
+    setDoc(doc(asUser('alice'), 'reviews/b2_alice'), {
+      bookingId: 'b2',
+      reviewerId: 'alice',
+      revieweeId: 'bob',
+      reviewerRole: 'client',
+      rating: 4,
+      comment: 'Ponctuel et soigneux.',
+      categoryId: 'menage',
+      hidden: false,
+      createdAt: serverTimestamp(),
+      ...extra,
+    });
+
+  test('CAN create a well formed review within the window', async () => {
+    await seedBooking(2);
+    await assertSucceeds(byClient());
+  });
+
+  test('CAN create when the booking predates doneAt', async () => {
+    await seedBooking(null);
+    await assertSucceeds(byClient());
+  });
+
+  test('the provider CAN review the client with the provider role', async () => {
+    await seedBooking(1);
+    await assertSucceeds(
+      setDoc(doc(asUser('bob'), 'reviews/b2_bob'), {
+        bookingId: 'b2',
+        reviewerId: 'bob',
+        revieweeId: 'alice',
+        reviewerRole: 'provider',
+        rating: 5,
+        createdAt: serverTimestamp(),
+      })
+    );
+  });
+
+  test('CANNOT backdate createdAt', async () => {
+    await seedBooking(1);
+    await assertFails(byClient({ createdAt: Timestamp.fromMillis(Date.now() - 30 * DAY) }));
+  });
+
+  test('CANNOT add a field the app does not write', async () => {
+    await seedBooking(1);
+    await assertFails(byClient({ verified: true }));
+  });
+
+  test('CANNOT write a comment over 1000 characters', async () => {
+    await seedBooking(1);
+    await assertFails(byClient({ comment: 'a'.repeat(1001) }));
+    await assertSucceeds(byClient({ comment: 'a'.repeat(1000) }));
+  });
+
+  test('CANNOT claim the other side of the booking', async () => {
+    await seedBooking(1);
+    await assertFails(byClient({ reviewerRole: 'provider' }));
+  });
+
+  test('CANNOT review once the 14-day window has passed', async () => {
+    await seedBooking(15);
+    await assertFails(byClient());
   });
 });
 
@@ -635,7 +774,9 @@ describe('reviews public read', () => {
         bookingId: 'b9',
         reviewerId: 'alice',
         revieweeId: 'bob',
+        reviewerRole: 'client',
         rating: 5,
+        createdAt: serverTimestamp(),
         ...extra,
       });
 
@@ -1200,5 +1341,109 @@ describe('users avatarId is a catalogue token', () => {
         avatarId: 'animal_blob1',
       })
     );
+  });
+});
+
+// Regression 2026-12-06: any signed-in account could read anyone's users doc,
+// phone number and email included, and could share any number on a booking.
+describe('contact details stay private', () => {
+  beforeEach(async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'users/bob'), {
+        displayName: 'Bob',
+        email: 'bob@example.com',
+        phoneE164: '+221770000000',
+        country: 'SN',
+      });
+      await setDoc(doc(db, 'users/alice'), {
+        displayName: 'Alice',
+        email: 'alice@example.com',
+        phoneE164: '+33612345678',
+        country: 'FR',
+      });
+      await setDoc(doc(db, 'bookings/b1'), {
+        customerId: 'alice',
+        providerId: 'bob',
+        status: 'accepted',
+      });
+    });
+  });
+
+  test('another signed-in account CANNOT read a users doc', async () => {
+    await assertFails(getDoc(doc(asUser('mallory'), 'users/bob')));
+    await assertFails(getDoc(doc(asUser('alice'), 'users/bob')));
+  });
+
+  test('the owner and support staff can', async () => {
+    await assertSucceeds(getDoc(doc(asUser('bob'), 'users/bob')));
+    await assertSucceeds(getDoc(doc(asUser('agent', { support: true }), 'users/bob')));
+    await assertSucceeds(getDoc(doc(asAdmin(), 'users/bob')));
+  });
+
+  test('a participant shares the number on their account', async () => {
+    await assertSucceeds(
+      setDoc(doc(asUser('alice'), 'bookings/b1/phoneShares/alice'), {
+        phone: '+33612345678',
+        createdAt: Timestamp.now(),
+      })
+    );
+  });
+
+  test('a participant CANNOT share a number that is not theirs', async () => {
+    await assertFails(
+      setDoc(doc(asUser('alice'), 'bookings/b1/phoneShares/alice'), {
+        phone: '+33699999999',
+        createdAt: Timestamp.now(),
+      })
+    );
+    await seed((db) =>
+      setDoc(doc(db, 'bookings/b1/phoneShares/alice'), {
+        phone: '+33612345678',
+        createdAt: Timestamp.now(),
+      })
+    );
+    await assertFails(
+      setDoc(
+        doc(asUser('alice'), 'bookings/b1/phoneShares/alice'),
+        { phone: '+221770000000' },
+        { merge: true }
+      )
+    );
+  });
+
+  test('a participant CANNOT share once the booking is done', async () => {
+    await seed((db) => setDoc(doc(db, 'bookings/b1'), { customerId: 'alice', providerId: 'bob', status: 'done' }));
+    await assertFails(
+      setDoc(doc(asUser('alice'), 'bookings/b1/phoneShares/alice'), {
+        phone: '+33612345678',
+        createdAt: Timestamp.now(),
+      })
+    );
+  });
+
+  test('a blocked pair no longer reads each other number, but each reads its own', async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'bookings/b1/phoneShares/alice'), { phone: '+33612345678', createdAt: Timestamp.now() });
+      await setDoc(doc(db, 'bookings/b1/phoneShares/bob'), { phone: '+221770000000', createdAt: Timestamp.now() });
+    });
+    await assertSucceeds(getDoc(doc(asUser('alice'), 'bookings/b1/phoneShares/bob')));
+    // The app reads each share by id: listing would bypass the block check.
+    await assertFails(getDocs(collection(asUser('alice'), 'bookings/b1/phoneShares')));
+    await seed((db) => setDoc(doc(db, 'users/bob/blockedUsers/alice'), { at: Timestamp.now() }));
+    await assertFails(getDoc(doc(asUser('alice'), 'bookings/b1/phoneShares/bob')));
+    await assertFails(getDoc(doc(asUser('bob'), 'bookings/b1/phoneShares/alice')));
+    await assertSucceeds(getDoc(doc(asUser('alice'), 'bookings/b1/phoneShares/alice')));
+  });
+
+  test('the sharer can withdraw their number, after the end too', async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'bookings/b1'), { customerId: 'alice', providerId: 'bob', status: 'done' });
+      await setDoc(doc(db, 'bookings/b1/phoneShares/alice'), { phone: '+33612345678', createdAt: Timestamp.now() });
+      await setDoc(doc(db, 'bookings/b1/phoneShares/bob'), { phone: '+221770000000', createdAt: Timestamp.now() });
+    });
+    await assertSucceeds(deleteDoc(doc(asUser('alice'), 'bookings/b1/phoneShares/alice')));
+    // Nobody withdraws the other party's number.
+    await assertFails(deleteDoc(doc(asUser('alice'), 'bookings/b1/phoneShares/bob')));
+    await assertFails(deleteDoc(doc(asUser('mallory'), 'bookings/b1/phoneShares/bob')));
   });
 });

@@ -49,11 +49,16 @@ final authNotifierProvider = AsyncNotifierProvider<AuthNotifier, AuthState>(
   AuthNotifier.new,
 );
 
+/// Set once the user agreed, in the app, to be asked for notifications: only
+/// then may the system prompt show.
+final notificationPromptAllowedProvider = StateProvider<bool>((_) => false);
+
 /// Side-effect provider: registers FCM token when user is authenticated.
 /// Watch this from AppShell so it runs while the user is logged in.
 final notificationInitProvider = FutureProvider<void>((ref) async {
   final authState = ref.watch(authNotifierProvider).valueOrNull;
   if (authState is! AuthAuthenticated) return;
+  final prompt = ref.watch(notificationPromptAllowedProvider);
 
   final service = NotificationService(
     messaging: FirebaseMessaging.instance,
@@ -61,5 +66,5 @@ final notificationInitProvider = FutureProvider<void>((ref) async {
     uid: authState.user.id,
   );
   ref.onDispose(service.dispose);
-  await service.initialize();
+  await service.initialize(prompt: prompt);
 });

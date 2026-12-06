@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -93,7 +93,7 @@ class _ServiceDetailContent extends ConsumerWidget {
           SliverAppBar(
             expandedHeight: 240,
             pinned: true,
-            backgroundColor: oc.surface,
+            backgroundColor: oc.background,
             leading: Padding(
               padding: const EdgeInsets.all(AppSpacing.s),
               child: CircleAvatar(
@@ -685,6 +685,7 @@ class _BookingBottomBarState extends ConsumerState<_BookingBottomBar> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       maxHeightFraction: sheetFractionTall,
+      enableDrag: false,
       builder: (_) => BookingRequestSheet(
         serviceId: service.id,
         providerId: service.providerId,

@@ -354,7 +354,7 @@
       }
     }
   },
-  "serviceZoneDistancePart": "\u00b7 {km} km",
+  "serviceZoneDistancePart": "· {km} km",
   "@serviceZoneDistancePart": {
     "description": "Service card: the distance part of the location line ALONE, rendered in its own box beside the zone name so the ellipsis can never eat it. Keep it identical to the tail of serviceZoneWithDistance, which is the same line assembled for screen readers.",
     "placeholders": {
@@ -373,22 +373,61 @@
     }
   },
   "bookingOpenDirections": "Itinéraire",
-  "bookingContact": "Contact",
-  "bookingPhoneNotShared": "Numéro non encore partagé",
+  "bookingContact": "Coordonnées",
   "bookingCallAction": "Appeler",
   "bookingWhatsappAction": "WhatsApp",
   "bookingPhoneCopied": "Numéro copié",
-  "bookingAddPhoneInProfile": "Ajoutez votre numéro dans votre profil pour le partager.",
-  "bookingPhoneShared": "Votre numéro est partagé",
-  "bookingSharePhone": "Partager mon numéro ({phone})",
-  "@bookingSharePhone": {
+  "bookingAddPhoneInProfile": "Ajoutez votre numéro pour pouvoir le partager.",
+  "bookingSharePhoneError": "Impossible de partager le numéro.",
+  "bookingOtherPhoneLabel": "Numéro de {name}",
+  "@bookingOtherPhoneLabel": {
     "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingOtherPhoneNotShared": "Numéro de {name} : pas encore partagé",
+  "@bookingOtherPhoneNotShared": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingSharePhoneWith": "Partager mon numéro avec {name}",
+  "@bookingSharePhoneWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingSharePhoneTitle": "Partager votre numéro ?",
+  "bookingSharePhoneBody": "{name} verra votre numéro, {phone}, sur cette réservation et pourra vous appeler ou vous écrire sur WhatsApp. Vous pourrez arrêter le partage à tout moment.",
+  "@bookingSharePhoneBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
       "phone": {
         "type": "String"
       }
     }
   },
-  "bookingSharePhoneError": "Impossible de partager le numéro.",
+  "bookingSharePhoneConfirm": "Partager",
+  "bookingPhoneSharedWith": "Votre numéro est partagé avec {name}",
+  "@bookingPhoneSharedWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingStopSharingPhone": "Ne plus partager",
+  "bookingPhoneUnshared": "Votre numéro n'est plus partagé.",
+  "bookingUnsharePhoneError": "Impossible d'arrêter le partage.",
+  "bookingOtherPartyFallback": "votre interlocuteur",
   "bookingOpenChat": "Accéder au chat",
   "bookingReviewSent": "Avis envoyé, merci !",
   "bookingLeaveReview": "Laisser un avis",
@@ -414,10 +453,17 @@
   "bookingAcceptError": "Erreur lors de l'acceptation.",
   "bookingRejectError": "Erreur lors du refus.",
   "bookingStartService": "Démarrer le service",
+  "bookingStartOpensAt": "Vous pourrez démarrer une heure avant le rendez-vous : {datetime} ({zone}).",
+  "bookingStartTooEarly": "Trop tôt pour démarrer : c'est possible une heure avant le rendez-vous.",
+  "bookingStartConfirmTitle": "Démarrer le service ?",
+  "bookingStartConfirmContent": "Le client sera prévenu que la prestation a commencé. Ce changement est définitif.",
+  "bookingStartConfirmButton": "Démarrer",
   "bookingServiceStarted": "Service démarré",
   "bookingStartError": "Erreur lors du démarrage.",
   "bookingCancelTitle": "Annuler la demande ?",
   "bookingCancelContent": "Cette action est irréversible.",
+  "bookingCancelAcceptedTitle": "Annuler la réservation ?",
+  "bookingCancelAcceptedContent": "L'autre partie sera prévenue. Cette action est irréversible.",
   "bookingCancelYes": "Oui, annuler",
   "bookingCancelNo": "Non",
   "bookingCancelButton": "Annuler la demande",
@@ -442,11 +488,19 @@
     }
   },
   "bookingStep2Title": "Date et heure souhaitées",
-  "bookingStep2Subtitle": "Sélectionnez un créneau (optionnel).",
+  "bookingStep2Subtitle": "Choisissez un jour, puis un créneau libre.",
   "bookingStep2PickDate": "Choisir une date",
   "bookingStep2PickTime": "Choisir une heure",
   "bookingPickSlot": "Choisir un créneau disponible",
+  "serviceTimeZoneHint": "heure de Dakar",
   "bookingNoSlots": "Aucun créneau libre ce jour-là. Essayez une autre date.",
+  "bookingSlotTaken": "Ce créneau vient d'être réservé. Choisissez une autre heure.",
+  "bookingNoAvailability": "Ce prestataire n'a aucun créneau libre dans les 90 prochains jours.",
+  "bookingAvailabilityError": "Impossible de charger les disponibilités. Vérifiez votre connexion et réessayez.",
+  "bookingDiscardTitle": "Abandonner la demande ?",
+  "bookingDiscardContent": "Votre message, le créneau et l'adresse saisis seront perdus.",
+  "bookingDiscardKeep": "Continuer la demande",
+  "bookingDiscardConfirm": "Abandonner",
   "bookingProviderUnavailable": "Ce prestataire est indisponible pour le moment.",
   "bookingAddressNotInSenegal": "La prestation doit se situer au Sénégal. Choisissez une adresse au Sénégal.",
   "bookingAddressOutsideZones": "Ce prestataire n'intervient pas à cette adresse. Zones couvertes : {zones}.",
@@ -507,7 +561,7 @@
   "notificationsEmpty": "Aucune notification",
   "notificationsEmptySubtitle": "Vous serez notifié ici lorsque\nquelque chose se passe.",
   "notificationsError": "Impossible de charger les notifications.",
-  "notificationTimeNow": "A l'instant",
+  "notificationTimeNow": "À l'instant",
   "notificationTimeMinutes": "Il y a {count} min",
   "@notificationTimeMinutes": {
     "placeholders": {
@@ -536,6 +590,19 @@
   "inboxTitle": "Missions",
   "inboxCalendarTooltip": "Mon calendrier",
   "calendarFullDay": "Journée entière",
+  "calendarBlockAction": "Bloquer",
+  "calendarBlockTitle": "Bloquer un créneau",
+  "calendarBlockReason": "Motif (optionnel)",
+  "calendarBlockSaved": "Indisponibilité enregistrée",
+  "calendarBlockDuration": "Durée",
+  "calendarBlockDays": "{count, plural, =1{1 jour} other{{count} jours}}",
+  "@calendarBlockDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "calendarLegendBooking": "Rendez-vous",
   "calendarLegendBlocked": "Indisponibilité",
   "calendarServiceFallback": "Service",
@@ -559,6 +626,7 @@
   "reviewEvaluateClient": "Évaluez le client",
   "reviewHelp": "Votre avis aide la communauté à faire confiance.",
   "reviewRating": "Note",
+  "reviewRatingHint": "Touchez une étoile pour noter.",
   "reviewComment": "Commentaire (optionnel)",
   "reviewCommentHint": "Partagez votre expérience…",
   "reviewSubmit": "Envoyer l'avis",
@@ -761,6 +829,9 @@
   "themeDarkSubtitle": "Toujours en mode sombre",
   "chatRecording": "Enregistrement en cours…",
   "chatSubtitle": "Coordonnez les détails du service ici.",
+  "chatBookingCardLabel": "Réservation",
+  "chatBookingSeeDetails": "Voir la réservation",
+  "chatBookingVoiceAttached": "Message vocal joint à la demande",
   "chatMicError": "Impossible d'activer le micro.",
   "chatMicPermission": "Autorisez l'accès au micro pour envoyer un vocal.",
   "notifDisabledBanner": "Activez les notifications pour ne rien manquer.",
@@ -768,6 +839,7 @@
   "micEnableAction": "Réglages",
   "bookingVoiceMessage": "Message vocal",
   "chatMissionEndedBanner": "Mission terminée. Conversation en lecture seule.",
+  "chatBookingCancelledBanner": "Réservation annulée. Conversation en lecture seule.",
   "chatVoiceError": "Impossible d'envoyer le vocal.",
   "chatVoiceSending": "Envoi du message vocal…",
   "chatFileError": "Impossible d'envoyer le fichier.",
@@ -805,13 +877,6 @@
   "chatReleaseToCancel": "Relâchez pour annuler",
   "chatTakePhoto": "Photo",
   "legalSection": "Légal",
-  "accountExportData": "Exporter mes données",
-  "accountRequestExport": "Demander une exportation de mes données",
-  "exportRequestTitle": "Demander une exportation",
-  "exportRequestBody": "Nous préparerons vos données et vous les enverrons par email. Confirmez l'adresse ci-dessous.",
-  "exportRequestEmail": "Adresse email",
-  "exportRequestSend": "Envoyer la demande",
-  "exportRequestSent": "Demande envoyée. Vous recevrez vos données par email.",
   "accountDeleteTitle": "Supprimer mon compte",
   "accountDeleteWarning": "Cette action est définitive et irréversible. Votre profil, vos services et vos informations personnelles seront supprimés.",
   "accountDeleteConfirm": "Supprimer définitivement",
@@ -1079,5 +1144,46 @@
   "countryNameIT": "Italie",
   "countryNamePT": "Portugal",
   "countryNameUS": "États-Unis",
-  "countryNameCA": "Canada"
+  "countryNameCA": "Canada",
+  "phoneChangeAdd": "Ajouter un numéro",
+  "phoneChangeTitle": "Changer de numéro",
+  "phoneChangeIntro": "Nous envoyons un code à ce numéro pour vérifier qu'il est bien à vous.",
+  "phoneChangeSaved": "Numéro mis à jour",
+  "phoneChangeSame": "C'est déjà votre numéro.",
+  "reauthTitle": "Confirmez qu'il s'agit bien de vous",
+  "reauthPasswordIntro": "Pour protéger votre compte, saisissez votre mot de passe.",
+  "reauthCodeIntro": "Pour protéger votre compte, saisissez le code envoyé au {phone}.",
+  "reauthConfirm": "Confirmer",
+  "reauthPasswordWrong": "Mot de passe incorrect.",
+  "bookingAddPhoneAction": "Ajouter mon numéro",
+  "reviewAbout": "Votre avis sur {name}",
+  "@reviewAbout": {"placeholders": {"name": {"type": "String"}}},
+  "reviewClosed": "Les avis se ferment 14 jours après la prestation.",
+  "bookingYourReview": "Votre avis",
+  "bookingRejectTitle": "Refuser la demande ?",
+  "bookingRejectContent": "Le client sera prévenu et pourra choisir un autre créneau ou un autre prestataire.",
+  "bookingRejectReasonHint": "Un mot pour le client (facultatif)",
+  "bookingAcceptExpired": "Le créneau est passé : cette demande ne peut plus être acceptée.",
+  "timelineAutoClosed": "Clôturée automatiquement",
+  "timelineExpired": "Expirée sans réponse",
+  "statusLineRequested": "Votre demande attend la réponse du prestataire.",
+  "statusLineRequestedProvider": "Répondez avant le créneau, sinon la demande expire.",
+  "statusLineRequestedLate": "Le créneau est passé sans réponse : la demande va être annulée.",
+  "statusLineRequestedProviderLate": "Le créneau est passé : vous pouvez seulement refuser, la demande va expirer.",
+  "statusLineAccepted": "Réservation confirmée. Le prestataire démarrera le jour du rendez-vous.",
+  "statusLineAcceptedProvider": "Réservation confirmée. Démarrez le service le jour du rendez-vous.",
+  "statusLineInProgress": "Prestation en cours. Confirmez la fin une fois le travail fait.",
+  "statusLineInProgressProvider": "Prestation en cours. Le client confirmera la fin.",
+  "statusLineDone": "Prestation terminée.",
+  "statusLineRejected": "Le prestataire n'a pas pu donner suite à cette demande.",
+  "statusLineCancelled": "Cette réservation est annulée.",
+  "statusLineExpired": "Le créneau est passé sans réponse : la demande est annulée.",
+  "bookingSectionPending": "En attente de réponse",
+  "bookingSectionConfirmed": "Confirmées",
+  "notifPromptTitle": "Être prévenu ?",
+  "notifPromptAllow": "Activer les notifications",
+  "notifPromptLater": "Plus tard",
+  "notifPromptClient": "Recevez la réponse du prestataire dès qu'elle arrive, puis les messages et les rappels de votre réservation.",
+  "notifPromptProvider": "Soyez prévenu dès qu'un client vous envoie une demande : sans réponse avant le créneau, elle expire.",
+  "signUpTermsAlreadyAccepted": "Vous avez accepté les conditions d'utilisation et la politique de confidentialité à l'ouverture de l'app."
 }

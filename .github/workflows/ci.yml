@@ -11,7 +11,7 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   # Pinned to match the local dev environment (Dart 3.11.3).
   # pubspec.yaml requires sdk: ^3.11.3 — update this when upgrading Flutter.
-  FLUTTER_VERSION: "3.41.5"
+  FLUTTER_VERSION: "3.50.1"
 
 jobs:
   functions:

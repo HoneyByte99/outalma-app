@@ -1,6 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart' show RenderProxyBox;
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -14,6 +16,9 @@ import '../../application/review/review_providers.dart';
 import '../../application/service/service_providers.dart';
 import '../../application/user/public_profile_providers.dart';
 import '../../application/user/user_providers.dart';
+import '../shared/scroll_fold.dart';
+import '../shared/soft_top_edge.dart';
+import '../shared/confirm_sheet.dart';
 import '../shared/current_position_messages.dart';
 import '../shared/service_location_label.dart';
 import '../shared/service_price_label.dart';
@@ -85,15 +90,23 @@ class _HomePageState extends ConsumerState<HomePage> {
   /// squeezed for a beat and then jump.
   static const _greetingFoldDuration = Duration(milliseconds: 150);
 
+  /// Height of the search bar, measured once laid out.
+  double _searchHeight = 62;
+
   @override
   void dispose() {
     _searchFocus.dispose();
     super.dispose();
   }
 
+  void _onSearchHeight(double height) {
+    if (mounted && height != _searchHeight) {
+      setState(() => _searchHeight = height);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
     final authState = ref.watch(authNotifierProvider).valueOrNull;
     final isAuthenticated = authState is AuthAuthenticated;
@@ -112,63 +125,198 @@ class _HomePageState extends ConsumerState<HomePage> {
             ? const [ModeBadge(), BellIconButton(), SizedBox(width: 4)]
             : const [_GuestSignInAction(), SizedBox(width: 4)],
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Greeting and email nudge fold away while the user searches; the
-          // banner keeps its state (it reloads the user in initState), it is
-          // only taken offstage.
-          ListenableBuilder(
-            listenable: _searchFocus,
-            builder: (context, _) => AnimatedSize(
-              duration: _greetingFoldDuration,
-              alignment: Alignment.topLeft,
-              child: Visibility(
-                visible: !_searchFocus.hasFocus,
-                maintainState: true,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Greeting - compact single line
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.l,
-                        AppSpacing.m,
-                        AppSpacing.l,
-                        AppSpacing.s,
-                      ),
-                      child: Text(
-                        isAuthenticated
-                            ? (displayName.isNotEmpty
-                                  ? l10n.homeGreeting(displayName)
-                                  : l10n.homeGreetingNoName)
-                            // "Bonjour" to nobody in particular reads like a bug. Say
-                            // what the screen is for instead.
-                            : l10n.homeGuestGreeting,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w600),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    // Non-blocking email verification nudge (email accounts only).
-                    const EmailVerificationBanner(),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          // Search bar - replaces static subtitle
-          _SearchBar(focusNode: _searchFocus),
-          // Category chips
-          const _CategoryChipsRow(),
-          const SizedBox(height: AppSpacing.l),
-          // Service grid
-          const Expanded(child: _ServiceGrid()),
-        ],
+      // The greeting scrolls away with the grid, as under an iOS large title; search and categories stay pinned.
+      // Like the tab bar, the search leaves on scroll down and comes back on scroll up.
+      body: ScrollFold(
+        holdOpen: _searchFocus,
+        builder: (context, fold) => _scrollView(
+          context,
+          fold,
+          isAuthenticated: isAuthenticated,
+          displayName: displayName,
+        ),
       ),
     );
+  }
+
+  Widget _scrollView(
+    BuildContext context,
+    ScrollFoldState fold, {
+    required bool isAuthenticated,
+    required String displayName,
+  }) {
+    final l10n = AppLocalizations.of(context)!;
+    final oc = context.oc;
+    final header = _PinnedSearchAndCategories(
+      background: oc.background,
+      searchHeight: _searchHeight,
+      reveal: fold.reveal,
+      search: _ReportHeight(
+        onHeight: _onSearchHeight,
+        child: _SearchBar(focusNode: _searchFocus),
+      ),
+    );
+    return NestedScrollView(
+      controller: fold.outer,
+      headerSliverBuilder: (context, _) => [
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Greeting and email nudge fold away while the user searches.
+              ListenableBuilder(
+                listenable: _searchFocus,
+                builder: (context, _) => AnimatedSize(
+                  duration: _greetingFoldDuration,
+                  alignment: Alignment.topLeft,
+                  child: Visibility(
+                    visible: !_searchFocus.hasFocus,
+                    maintainState: true,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Greeting - compact single line
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.l,
+                            AppSpacing.m,
+                            AppSpacing.l,
+                            AppSpacing.s,
+                          ),
+                          child: Text(
+                            isAuthenticated
+                                ? (displayName.isNotEmpty
+                                      ? l10n.homeGreeting(displayName)
+                                      : l10n.homeGreetingNoName)
+                                // "Bonjour" to nobody in particular reads like a bug. Say
+                                // what the screen is for instead.
+                                : l10n.homeGuestGreeting,
+                            // Same voice as the large titles of the other tabs.
+                            style: Theme.of(context).textTheme.headlineMedium
+                                ?.copyWith(
+                                  fontSize: 30,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.5,
+                                ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        // Non-blocking email verification nudge (email accounts only).
+                        const EmailVerificationBanner(),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        SliverPersistentHeader(pinned: true, delegate: header),
+      ],
+      body: SoftTopEdge(
+        overlap: fold.cover(header.extent),
+        child: const _ServiceGrid(),
+      ),
+    );
+  }
+}
+
+/// Search bar and category chips pinned under the toolbar while the grid
+/// scrolls. The search part folds to nothing as [reveal] goes to 0.
+class _PinnedSearchAndCategories extends SliverPersistentHeaderDelegate {
+  const _PinnedSearchAndCategories({
+    required this.background,
+    required this.searchHeight,
+    required this.reveal,
+    required this.search,
+  });
+
+  final Color background;
+  final double searchHeight;
+  final double reveal;
+  final Widget search;
+
+  static const double categoriesExtent =
+      AppSpacing.minTouchTarget + AppSpacing.l;
+
+  double get extent => categoriesExtent + searchHeight * reveal;
+
+  @override
+  double get minExtent => extent;
+
+  @override
+  double get maxExtent => extent;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlaps) {
+    // Anchored at the bottom: the categories stay put while the search above them folds.
+    return ColoredBox(
+      color: background,
+      child: ClipRect(
+        child: OverflowBox(
+          alignment: Alignment.bottomCenter,
+          minHeight: 0,
+          maxHeight: double.infinity,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Align(
+                alignment: Alignment.bottomCenter,
+                heightFactor: reveal,
+                child: Opacity(opacity: reveal, child: search),
+              ),
+              const SizedBox(
+                height: categoriesExtent,
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: _CategoryChipsRow(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_PinnedSearchAndCategories old) =>
+      old.background != background ||
+      old.searchHeight != searchHeight ||
+      old.reveal != reveal;
+}
+
+/// Reports its child's height after each layout that changes it.
+class _ReportHeight extends SingleChildRenderObjectWidget {
+  const _ReportHeight({required this.onHeight, super.child});
+
+  final ValueChanged<double> onHeight;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderReportHeight(onHeight);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderReportHeight r) =>
+      r.onHeight = onHeight;
+}
+
+class _RenderReportHeight extends RenderProxyBox {
+  _RenderReportHeight(this.onHeight);
+
+  ValueChanged<double> onHeight;
+  double? _reported;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final height = size.height;
+    if (height == _reported) return;
+    _reported = height;
+    SchedulerBinding.instance.addPostFrameCallback((_) => onHeight(height));
   }
 }
 
@@ -355,85 +503,37 @@ class _LocationSheetState extends ConsumerState<_LocationSheet> {
     Navigator.of(context).pop();
   }
 
-  void _saveCurrentLocation() {
+  Future<void> _saveCurrentLocation() async {
     final l10n = AppLocalizations.of(context)!;
     final filter = ref.read(locationFilterProvider);
     if (filter == null) return;
-
-    final nameController = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          // Scrollable so a 200 % text scale on a small phone never clips
-          // the field or the button (the SDK lifts the dialog, it does not
-          // shrink its content).
-          child: SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l10n.locationAddressName,
-                    style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: nameController,
-                    autofocus: true,
-                    textInputAction: TextInputAction.done,
-                    decoration: InputDecoration(
-                      hintText: l10n.locationAddressHint,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  ElevatedButton(
-                    onPressed: () {
-                      final name = nameController.text.trim();
-                      if (name.isEmpty) return;
-                      ref
-                          .read(savedLocationsProvider.notifier)
-                          .add(
-                            SavedLocation(
-                              label: name,
-                              address: filter.label,
-                              lat: filter.lat,
-                              lng: filter.lng,
-                              radiusKm: filter.radiusKm,
-                            ),
-                          );
-                      Navigator.of(ctx).pop();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(l10n.locationSaved(name))),
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(0, 48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: Text(l10n.save),
-                  ),
-                  const SizedBox(height: 4),
-                  TextButton(
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    child: Text(l10n.cancel),
-                  ),
-                ],
-              ),
-            ),
+    final messenger = ScaffoldMessenger.of(context);
+    final name = await showTextSheet(
+      context,
+      title: l10n.locationAddressName,
+      confirmLabel: l10n.save,
+      cancelLabel: l10n.cancel,
+      field: SheetField(
+        hint: l10n.locationAddressHint,
+        maxLines: 1,
+        maxLength: null,
+        autofocus: true,
+        required: true,
+      ),
+    );
+    if (name == null || name.isEmpty) return;
+    await ref
+        .read(savedLocationsProvider.notifier)
+        .add(
+          SavedLocation(
+            label: name,
+            address: filter.label,
+            lat: filter.lat,
+            lng: filter.lng,
+            radiusKm: filter.radiusKm,
           ),
         );
-      },
-    );
+    messenger.showSnackBar(SnackBar(content: Text(l10n.locationSaved(name))));
   }
 
   bool _geoLoading = false;
@@ -1044,11 +1144,11 @@ class _ServiceGrid extends ConsumerWidget {
               child: GridView.builder(
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(
+                padding: EdgeInsets.fromLTRB(
                   AppSpacing.l,
                   AppSpacing.s,
                   AppSpacing.l,
-                  AppSpacing.xxl,
+                  AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
                 ),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: columns,

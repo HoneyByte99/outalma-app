@@ -9,11 +9,12 @@
 
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:outalma_app/l10n/app_localizations.dart';
+import 'package:outalma_app/src/app/app_localizations_delegates.dart';
 import 'package:outalma_app/src/app/app_theme.dart';
 import 'package:outalma_app/src/application/auth/auth_notifier.dart';
 import 'package:outalma_app/src/application/auth/auth_providers.dart';
@@ -63,7 +64,7 @@ Widget _wrap({
   ],
   child: MaterialApp(
     theme: AppTheme.light(),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     locale: const Locale('fr'),
     builder: keyboardInsetBuilder(keyboard),
@@ -134,7 +135,7 @@ void main() {
     },
   );
 
-  testWidgets('the star opens a dialog that names and saves the address', (
+  testWidgets('the star opens a sheet that names and saves the address', (
     tester,
   ) async {
     await _openSheet(tester, ValueNotifier<double>(0));
@@ -144,12 +145,17 @@ void main() {
     expect(find.text("Nom de l'adresse"), findsOneWidget);
     final save = find.widgetWithText(ElevatedButton, 'Enregistrer');
 
-    // An empty name is ignored: the dialog stays.
+    // An empty name is ignored: the sheet stays.
     await tester.tap(save);
     await tester.pumpAndSettle();
     expect(find.text("Nom de l'adresse"), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField).last, 'Bureau');
+    await tester.enterText(
+      find.byKey(const Key('confirm-sheet-field')),
+      'Bureau',
+    );
+    // The action turns on with the next frame, once the name is there.
+    await tester.pump();
     await tester.tap(save);
     await tester.pumpAndSettle();
     expect(find.text("Nom de l'adresse"), findsNothing);

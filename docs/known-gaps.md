@@ -11,6 +11,11 @@ The provider-journey plan (Batches 1–5 below) was implemented and the
 2026-06-12** (build `1.0.0+23` to TestFlight). Server-authoritative behaviour is
 live.
 
+Latest deploy: **2026-12-06**, indexes, Firestore and Storage rules and all
+functions (new: `expireStaleRequests`), after build `1.0.0+37` was uploaded to
+TestFlight. Builds older than 37 can no longer write reviews (the rules now
+require `reviewerRole` and a server `createdAt`).
+
 - **Batch 1 — Provider journey.** Provider inbox now has a Completed tab
   (`providerCompletedBookingsProvider`) listing done/rejected/cancelled bookings;
   this unlocks the provider→client review flow (shared `BookingDetailPage`, review
@@ -40,7 +45,12 @@ live.
   to the 7 catalogue categories (also closes the old #16).
 - **Working hours + free slots.** `ProviderProfile.workingHourStart/End` (default
   8–18); the client booking step offers only free slots (working hours − blocked −
-  booked − past) as chips instead of a free time picker. No more 4am requests.
+  past) as chips instead of a free time picker. No more 4am requests. The calendar
+  greys out days with no free slot and a slot is required (2026-12-06).
+  Booked hours are not hidden: Firestore rules let a client read only their own
+  bookings, so the old client-side filter never saw the provider's agenda. The
+  server refuses a taken slot (`BOOKING_SLOT_TAKEN`) and the sheet asks for
+  another hour.
 - **Lazy onboarding.** Dashboard shows a non-blocking "complete your profile" nudge
   when bio/serviceArea are missing (instead of a blocking "activate" on a missing
   doc) — fixes "I can accept missions but the app says activate your profile".
@@ -55,6 +65,8 @@ live.
 
 ## Still open
 
+- **Rating farming between colluding accounts (P1, audit F7).** `provider_ratings` counts every review a client leaves a provider, so two accounts can still stack 5 stars over several real-looking bookings. Since 2026-12-06 it takes more than minutes: a start opens one hour before the slot, the review window needs `done`, an expired request cannot be accepted, and each review carries the server's time. The fix still open: count one review per (client, provider) pair, the latest, in the aggregate and its Python parity cases, then require a verified phone for a review to count.
+
 - **#12 (P2, minor) Cancellation UX.** At `requested` the provider terminates via
   *reject* and the client via *cancel* (both terminal — adequate). After acceptance,
   cancel for either role is an app-bar icon rather than a primary button. Acceptable
@@ -68,9 +80,19 @@ live.
 
 ## Verified healthy (no need to re-audit)
 
+- Start tied to the appointment (2026-12-06): markInProgress refuses a start more than one hour before `scheduledAt`, the app greys out Démarrer until then and says when it opens, and the auto-close waits 48h after the later of start and appointment.
+- Appointment times (2026-12-06): picked, shown and reminded at Dakar time, the service location's clock (Senegal only), on any device; event times show in the device zone. Before, a device in Paris stored 10:00 as 09:00 UTC and showed message times in UTC.
+
+- Unanswered requests (2026-12-06): acceptBooking refuses a request past its slot and expireStaleRequests cancels it on behalf of the system (`cancelledBy: "system"`, `cancelReason: "expired"`), telling both parties. The inbox lists requests by appointment.
+- Auto-close is visible (2026-12-06): a reminder reaches the client 24h after the start, the 48h close says it was automatic in both notifications, and the timeline reads « Clôturée automatiquement ». A refusal asks first and may carry a word to the client (`rejectReason`).
+- Reputations per role (2026-12-06): a client's reputation and a provider's public review list only use reviews written from the other side (`reviewerRole`, now rule-checked), so praise earned as a provider never stands for a client and the provider list matches its aggregate.
+- Reviews (2026-12-06): the create rule allows only the app's fields, the server's time, a comment of 1000 characters at most, the author's real side, and closes 14 days after `doneAt`.
 - Booking state machine aligned across Dart / TypeScript / rules / docs.
-- Phone share correctly gated to `accepted/in_progress/done`.
-- Chat becomes read-only after `done`; chat only created by `acceptBooking`.
+- Phone share correctly gated to `accepted/in_progress/done`; the shared number must be the sharer's own (rules), and `users/{uid}` is no longer readable by other accounts (2026-12-06).
+- Phone share is confirmed in a sheet, can be withdrawn by its sharer at any time, and can no longer be created after `done` (rules and UI, 2026-12-06). A number already seen may of course have been noted by the other party.
+- Chat becomes read-only after `done` or a cancellation after acceptance (rules and banner, 2026-12-06); chat only created by `acceptBooking`.
+- Message rules (2026-12-06): a new message has the app's exact fields, type text, image or voice (no `system` from a client), `createdAt` set by the server, empty `readBy`, not edited nor deleted; a read receipt only adds the reader.
+- Blocking cuts the phone share (2026-12-06): a blocked pair, either direction, can no longer read each other's share; each still reads its own, and only admins list shares. Blocking does not cancel the booking (owner's call).
 - Review duplicate prevention (deterministic `{bookingId}_{reviewerId}` id) and
   `done`-only window are server-enforced and symmetric.
 - Account deletion (RGPD) cleans both modes' data.

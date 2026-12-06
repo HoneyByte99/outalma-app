@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/l10n/app_localizations.dart';
+import 'package:outalma_app/src/app/app_localizations_delegates.dart';
 import 'package:outalma_app/src/app/app_theme.dart';
 import 'package:outalma_app/src/application/identity/identity_trust_providers.dart';
 import 'package:outalma_app/src/application/provider/provider_providers.dart';
@@ -73,7 +74,7 @@ void main() {
         // Empty on purpose: the defect comes from the bio and the country row,
         // not from review tiles. It also renders _EmptySection twice, which is
         // the widget whose own horizontal overflow used to mask this one.
-        reviewsForUserProvider('p1').overrideWith((_) => Stream.value(reviews)),
+        reviewsReceivedAsProvider.overrideWith((_, _) => Stream.value(reviews)),
         for (final r in reviews)
           publicProfileByIdProvider(r.reviewerId).overrideWith(
             (_) => Stream.value(
@@ -91,7 +92,7 @@ void main() {
       child: MaterialApp(
         theme: AppTheme.light(),
         locale: const Locale('fr'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         // Through builder, never by wrapping MaterialApp in a MediaQuery: that
         // overrides the surface size to zero, RenderFlex.paint returns on
@@ -205,7 +206,7 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.light(),
           locale: const Locale('fr'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const PublicProviderProfilePage(providerId: 'ghost'),
         ),

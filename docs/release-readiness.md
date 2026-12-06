@@ -24,7 +24,7 @@ The MVP is not releasable until every item below is true.
 - [ ] All Dart models match their Firestore document schema exactly (field names, types)
 - [ ] All Cloud Functions callable from Dart with correct parameter shapes
 - [ ] `acceptBooking` creates chat, sets `chatId` on booking, in a single transaction
-- [ ] `cancelBooking` (client or provider, only when `requested`), `markInProgress` (provider), `confirmDone` (client) implemented and tested
+- [ ] `cancelBooking` (client or provider, while `requested`, `accepted` or `in_progress`), `markInProgress` (provider), `confirmDone` (client) implemented and tested
 - [ ] PhoneShare readable when `status ∈ {accepted, in_progress, done}`, not before
 - [ ] Firestore rules tested with 2 real accounts: client cannot accept, provider cannot book, no direct status write
 

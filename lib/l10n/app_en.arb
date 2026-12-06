@@ -354,7 +354,7 @@
       }
     }
   },
-  "serviceZoneDistancePart": "\u00b7 {km} km",
+  "serviceZoneDistancePart": "· {km} km",
   "@serviceZoneDistancePart": {
     "description": "Service card: the distance part of the location line ALONE, rendered in its own box beside the zone name so the ellipsis can never eat it. Keep it identical to the tail of serviceZoneWithDistance, which is the same line assembled for screen readers.",
     "placeholders": {
@@ -373,22 +373,61 @@
     }
   },
   "bookingOpenDirections": "Directions",
-  "bookingContact": "Contact",
-  "bookingPhoneNotShared": "Phone number not yet shared",
+  "bookingContact": "Contact details",
   "bookingCallAction": "Call",
   "bookingWhatsappAction": "WhatsApp",
   "bookingPhoneCopied": "Number copied",
-  "bookingAddPhoneInProfile": "Add your phone number in your profile to share it.",
-  "bookingPhoneShared": "Your phone number is shared",
-  "bookingSharePhone": "Share my number ({phone})",
-  "@bookingSharePhone": {
+  "bookingAddPhoneInProfile": "Add your phone number to share it.",
+  "bookingSharePhoneError": "Could not share phone number.",
+  "bookingOtherPhoneLabel": "{name}'s number",
+  "@bookingOtherPhoneLabel": {
     "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingOtherPhoneNotShared": "{name}'s number: not shared yet",
+  "@bookingOtherPhoneNotShared": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingSharePhoneWith": "Share my number with {name}",
+  "@bookingSharePhoneWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingSharePhoneTitle": "Share your number?",
+  "bookingSharePhoneBody": "{name} will see your number, {phone}, on this booking and can call you or message you on WhatsApp. You can stop sharing at any time.",
+  "@bookingSharePhoneBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
       "phone": {
         "type": "String"
       }
     }
   },
-  "bookingSharePhoneError": "Could not share phone number.",
+  "bookingSharePhoneConfirm": "Share",
+  "bookingPhoneSharedWith": "Your number is shared with {name}",
+  "@bookingPhoneSharedWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingStopSharingPhone": "Stop sharing",
+  "bookingPhoneUnshared": "Your number is no longer shared.",
+  "bookingUnsharePhoneError": "Couldn't stop sharing.",
+  "bookingOtherPartyFallback": "the other person",
   "bookingOpenChat": "Open chat",
   "bookingReviewSent": "Review sent, thank you!",
   "bookingLeaveReview": "Leave a review",
@@ -414,10 +453,27 @@
   "bookingAcceptError": "Error while accepting.",
   "bookingRejectError": "Error while rejecting.",
   "bookingStartService": "Start service",
+  "bookingStartOpensAt": "You can start one hour before the appointment: {datetime} ({zone}).",
+  "@bookingStartOpensAt": {
+    "placeholders": {
+      "datetime": {
+        "type": "String"
+      },
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingStartTooEarly": "Too early to start: you can start one hour before the appointment.",
+  "bookingStartConfirmTitle": "Start the service?",
+  "bookingStartConfirmContent": "The client will be told the service has started. This cannot be undone.",
+  "bookingStartConfirmButton": "Start",
   "bookingServiceStarted": "Service started",
   "bookingStartError": "Error while starting.",
   "bookingCancelTitle": "Cancel the request?",
   "bookingCancelContent": "This action is irreversible.",
+  "bookingCancelAcceptedTitle": "Cancel the booking?",
+  "bookingCancelAcceptedContent": "The other party will be notified. This action is irreversible.",
   "bookingCancelYes": "Yes, cancel",
   "bookingCancelNo": "No",
   "bookingCancelButton": "Cancel request",
@@ -442,11 +498,22 @@
     }
   },
   "bookingStep2Title": "Preferred date and time",
-  "bookingStep2Subtitle": "Select a time slot (optional).",
+  "bookingStep2Subtitle": "Choose a day, then a free time.",
   "bookingStep2PickDate": "Choose a date",
   "bookingStep2PickTime": "Choose a time",
   "bookingPickSlot": "Choose an available time",
+  "serviceTimeZoneHint": "Dakar time",
+  "@serviceTimeZoneHint": {
+    "description": "Shown next to an appointment time: appointments are in the service location's time, always Senegal."
+  },
   "bookingNoSlots": "No free slots that day. Try another date.",
+  "bookingSlotTaken": "This time was just booked. Please choose another one.",
+  "bookingNoAvailability": "This provider has no free time in the next 90 days.",
+  "bookingAvailabilityError": "Could not load the availability. Check your connection and try again.",
+  "bookingDiscardTitle": "Discard the request?",
+  "bookingDiscardContent": "Your message, time and address will be lost.",
+  "bookingDiscardKeep": "Keep editing",
+  "bookingDiscardConfirm": "Discard",
   "bookingProviderUnavailable": "This provider is currently unavailable.",
   "bookingAddressNotInSenegal": "The service must take place in Senegal. Please choose an address in Senegal.",
   "bookingAddressOutsideZones": "This provider does not serve this address. Zones covered: {zones}.",
@@ -536,6 +603,19 @@
   "inboxTitle": "Missions",
   "inboxCalendarTooltip": "My calendar",
   "calendarFullDay": "All day",
+  "calendarBlockAction": "Block",
+  "calendarBlockTitle": "Block time off",
+  "calendarBlockReason": "Reason (optional)",
+  "calendarBlockSaved": "Time off saved",
+  "calendarBlockDuration": "Duration",
+  "calendarBlockDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@calendarBlockDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "calendarLegendBooking": "Booking",
   "calendarLegendBlocked": "Unavailable",
   "calendarServiceFallback": "Service",
@@ -559,6 +639,7 @@
   "reviewEvaluateClient": "Rate the client",
   "reviewHelp": "Your review helps the community build trust.",
   "reviewRating": "Rating",
+  "reviewRatingHint": "Tap a star to rate.",
   "reviewComment": "Comment (optional)",
   "reviewCommentHint": "Share your experience…",
   "reviewSubmit": "Submit review",
@@ -781,6 +862,9 @@
   "themeDarkSubtitle": "Always in dark mode",
   "chatRecording": "Recording in progress…",
   "chatSubtitle": "Coordinate the service details here.",
+  "chatBookingCardLabel": "Booking",
+  "chatBookingSeeDetails": "See booking",
+  "chatBookingVoiceAttached": "Voice note attached to the request",
   "chatMicError": "Could not activate microphone.",
   "chatMicPermission": "Allow microphone access to send a voice message.",
   "notifDisabledBanner": "Turn on notifications so you don't miss anything.",
@@ -788,6 +872,7 @@
   "micEnableAction": "Settings",
   "bookingVoiceMessage": "Voice message",
   "chatMissionEndedBanner": "Mission completed. Conversation is read-only.",
+  "chatBookingCancelledBanner": "Booking cancelled. Conversation is read-only.",
   "chatVoiceError": "Could not send voice message.",
   "chatVoiceSending": "Sending voice message…",
   "chatFileError": "Could not send file.",
@@ -825,13 +910,6 @@
   "chatReleaseToCancel": "Release to cancel",
   "chatTakePhoto": "Photo",
   "legalSection": "Legal",
-  "accountExportData": "Export my data",
-  "accountRequestExport": "Request a data export",
-  "exportRequestTitle": "Request a data export",
-  "exportRequestBody": "We'll prepare your data and email it to you. Confirm the address below.",
-  "exportRequestEmail": "Email address",
-  "exportRequestSend": "Send request",
-  "exportRequestSent": "Request sent. You'll receive your data by email.",
   "accountDeleteTitle": "Delete my account",
   "accountDeleteWarning": "This action is permanent and irreversible. Your profile, services and personal information will be deleted.",
   "accountDeleteConfirm": "Delete permanently",
@@ -1120,5 +1198,53 @@
   "countryNameIT": "Italy",
   "countryNamePT": "Portugal",
   "countryNameUS": "United States",
-  "countryNameCA": "Canada"
+  "countryNameCA": "Canada",
+  "phoneChangeAdd": "Add a number",
+  "phoneChangeTitle": "Change number",
+  "phoneChangeIntro": "We'll text a code to this number to check it's yours.",
+  "phoneChangeSaved": "Number updated",
+  "phoneChangeSame": "This is already your number.",
+  "reauthTitle": "Confirm it's you",
+  "reauthPasswordIntro": "To protect your account, enter your password.",
+  "reauthCodeIntro": "To protect your account, enter the code sent to {phone}.",
+  "@reauthCodeIntro": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "reauthConfirm": "Confirm",
+  "reauthPasswordWrong": "Wrong password.",
+  "bookingAddPhoneAction": "Add my number",
+  "reviewAbout": "Your review of {name}",
+  "@reviewAbout": {"placeholders": {"name": {"type": "String"}}},
+  "reviewClosed": "Reviews close 14 days after the service.",
+  "bookingYourReview": "Your review",
+  "bookingRejectTitle": "Decline the request?",
+  "bookingRejectContent": "The client will be told and can pick another slot or provider.",
+  "bookingRejectReasonHint": "A word for the client (optional)",
+  "bookingAcceptExpired": "The slot has passed: this request can no longer be accepted.",
+  "timelineAutoClosed": "Closed automatically",
+  "timelineExpired": "Expired without a reply",
+  "statusLineRequested": "Your request is waiting for the provider's answer.",
+  "statusLineRequestedProvider": "Answer before the slot, or the request expires.",
+  "statusLineRequestedLate": "The slot passed without an answer: the request will be cancelled.",
+  "statusLineRequestedProviderLate": "The slot has passed: you can only decline, the request will expire.",
+  "statusLineAccepted": "Booking confirmed. The provider will start on the day.",
+  "statusLineAcceptedProvider": "Booking confirmed. Start the service on the day.",
+  "statusLineInProgress": "Service under way. Confirm the end once the work is done.",
+  "statusLineInProgressProvider": "Service under way. The client will confirm the end.",
+  "statusLineDone": "Service completed.",
+  "statusLineRejected": "The provider could not take this request.",
+  "statusLineCancelled": "This booking is cancelled.",
+  "statusLineExpired": "The slot passed without an answer: the request is cancelled.",
+  "bookingSectionPending": "Waiting for an answer",
+  "bookingSectionConfirmed": "Confirmed",
+  "notifPromptTitle": "Get notified?",
+  "notifPromptAllow": "Turn on notifications",
+  "notifPromptLater": "Later",
+  "notifPromptClient": "Get the provider's answer as soon as it comes, then your booking's messages and reminders.",
+  "notifPromptProvider": "Know as soon as a client sends you a request: unanswered before the slot, it expires.",
+  "signUpTermsAlreadyAccepted": "You accepted the terms of use and the privacy policy when you opened the app."
 }

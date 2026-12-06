@@ -727,10 +727,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingOpenDirections => 'Directions';
 
   @override
-  String get bookingContact => 'Contact';
-
-  @override
-  String get bookingPhoneNotShared => 'Phone number not yet shared';
+  String get bookingContact => 'Contact details';
 
   @override
   String get bookingCallAction => 'Call';
@@ -742,19 +739,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingPhoneCopied => 'Number copied';
 
   @override
-  String get bookingAddPhoneInProfile =>
-      'Add your phone number in your profile to share it.';
-
-  @override
-  String get bookingPhoneShared => 'Your phone number is shared';
-
-  @override
-  String bookingSharePhone(String phone) {
-    return 'Share my number ($phone)';
-  }
+  String get bookingAddPhoneInProfile => 'Add your phone number to share it.';
 
   @override
   String get bookingSharePhoneError => 'Could not share phone number.';
+
+  @override
+  String bookingOtherPhoneLabel(String name) {
+    return '$name\'s number';
+  }
+
+  @override
+  String bookingOtherPhoneNotShared(String name) {
+    return '$name\'s number: not shared yet';
+  }
+
+  @override
+  String bookingSharePhoneWith(String name) {
+    return 'Share my number with $name';
+  }
+
+  @override
+  String get bookingSharePhoneTitle => 'Share your number?';
+
+  @override
+  String bookingSharePhoneBody(String name, String phone) {
+    return '$name will see your number, $phone, on this booking and can call you or message you on WhatsApp. You can stop sharing at any time.';
+  }
+
+  @override
+  String get bookingSharePhoneConfirm => 'Share';
+
+  @override
+  String bookingPhoneSharedWith(String name) {
+    return 'Your number is shared with $name';
+  }
+
+  @override
+  String get bookingStopSharingPhone => 'Stop sharing';
+
+  @override
+  String get bookingPhoneUnshared => 'Your number is no longer shared.';
+
+  @override
+  String get bookingUnsharePhoneError => 'Couldn\'t stop sharing.';
+
+  @override
+  String get bookingOtherPartyFallback => 'the other person';
 
   @override
   String get bookingOpenChat => 'Open chat';
@@ -832,6 +863,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingStartService => 'Start service';
 
   @override
+  String bookingStartOpensAt(String datetime, String zone) {
+    return 'You can start one hour before the appointment: $datetime ($zone).';
+  }
+
+  @override
+  String get bookingStartTooEarly =>
+      'Too early to start: you can start one hour before the appointment.';
+
+  @override
+  String get bookingStartConfirmTitle => 'Start the service?';
+
+  @override
+  String get bookingStartConfirmContent =>
+      'The client will be told the service has started. This cannot be undone.';
+
+  @override
+  String get bookingStartConfirmButton => 'Start';
+
+  @override
   String get bookingServiceStarted => 'Service started';
 
   @override
@@ -842,6 +892,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookingCancelContent => 'This action is irreversible.';
+
+  @override
+  String get bookingCancelAcceptedTitle => 'Cancel the booking?';
+
+  @override
+  String get bookingCancelAcceptedContent =>
+      'The other party will be notified. This action is irreversible.';
 
   @override
   String get bookingCancelYes => 'Yes, cancel';
@@ -899,7 +956,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingStep2Title => 'Preferred date and time';
 
   @override
-  String get bookingStep2Subtitle => 'Select a time slot (optional).';
+  String get bookingStep2Subtitle => 'Choose a day, then a free time.';
 
   @override
   String get bookingStep2PickDate => 'Choose a date';
@@ -911,7 +968,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingPickSlot => 'Choose an available time';
 
   @override
+  String get serviceTimeZoneHint => 'Dakar time';
+
+  @override
   String get bookingNoSlots => 'No free slots that day. Try another date.';
+
+  @override
+  String get bookingSlotTaken =>
+      'This time was just booked. Please choose another one.';
+
+  @override
+  String get bookingNoAvailability =>
+      'This provider has no free time in the next 90 days.';
+
+  @override
+  String get bookingAvailabilityError =>
+      'Could not load the availability. Check your connection and try again.';
+
+  @override
+  String get bookingDiscardTitle => 'Discard the request?';
+
+  @override
+  String get bookingDiscardContent =>
+      'Your message, time and address will be lost.';
+
+  @override
+  String get bookingDiscardKeep => 'Keep editing';
+
+  @override
+  String get bookingDiscardConfirm => 'Discard';
 
   @override
   String get bookingProviderUnavailable =>
@@ -1098,6 +1183,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calendarFullDay => 'All day';
 
   @override
+  String get calendarBlockAction => 'Block';
+
+  @override
+  String get calendarBlockTitle => 'Block time off';
+
+  @override
+  String get calendarBlockReason => 'Reason (optional)';
+
+  @override
+  String get calendarBlockSaved => 'Time off saved';
+
+  @override
+  String get calendarBlockDuration => 'Duration';
+
+  @override
+  String calendarBlockDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get calendarLegendBooking => 'Booking';
 
   @override
@@ -1167,6 +1278,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reviewRating => 'Rating';
+
+  @override
+  String get reviewRatingHint => 'Tap a star to rate.';
 
   @override
   String get reviewComment => 'Comment (optional)';
@@ -1608,6 +1722,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatSubtitle => 'Coordinate the service details here.';
 
   @override
+  String get chatBookingCardLabel => 'Booking';
+
+  @override
+  String get chatBookingSeeDetails => 'See booking';
+
+  @override
+  String get chatBookingVoiceAttached => 'Voice note attached to the request';
+
+  @override
   String get chatMicError => 'Could not activate microphone.';
 
   @override
@@ -1630,6 +1753,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chatMissionEndedBanner =>
       'Mission completed. Conversation is read-only.';
+
+  @override
+  String get chatBookingCancelledBanner =>
+      'Booking cancelled. Conversation is read-only.';
 
   @override
   String get chatVoiceError => 'Could not send voice message.';
@@ -1746,29 +1873,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get legalSection => 'Legal';
-
-  @override
-  String get accountExportData => 'Export my data';
-
-  @override
-  String get accountRequestExport => 'Request a data export';
-
-  @override
-  String get exportRequestTitle => 'Request a data export';
-
-  @override
-  String get exportRequestBody =>
-      'We\'ll prepare your data and email it to you. Confirm the address below.';
-
-  @override
-  String get exportRequestEmail => 'Email address';
-
-  @override
-  String get exportRequestSend => 'Send request';
-
-  @override
-  String get exportRequestSent =>
-      'Request sent. You\'ll receive your data by email.';
 
   @override
   String get accountDeleteTitle => 'Delete my account';
@@ -2414,4 +2518,144 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get countryNameCA => 'Canada';
+
+  @override
+  String get phoneChangeAdd => 'Add a number';
+
+  @override
+  String get phoneChangeTitle => 'Change number';
+
+  @override
+  String get phoneChangeIntro =>
+      'We\'ll text a code to this number to check it\'s yours.';
+
+  @override
+  String get phoneChangeSaved => 'Number updated';
+
+  @override
+  String get phoneChangeSame => 'This is already your number.';
+
+  @override
+  String get reauthTitle => 'Confirm it\'s you';
+
+  @override
+  String get reauthPasswordIntro =>
+      'To protect your account, enter your password.';
+
+  @override
+  String reauthCodeIntro(String phone) {
+    return 'To protect your account, enter the code sent to $phone.';
+  }
+
+  @override
+  String get reauthConfirm => 'Confirm';
+
+  @override
+  String get reauthPasswordWrong => 'Wrong password.';
+
+  @override
+  String get bookingAddPhoneAction => 'Add my number';
+
+  @override
+  String reviewAbout(String name) {
+    return 'Your review of $name';
+  }
+
+  @override
+  String get reviewClosed => 'Reviews close 14 days after the service.';
+
+  @override
+  String get bookingYourReview => 'Your review';
+
+  @override
+  String get bookingRejectTitle => 'Decline the request?';
+
+  @override
+  String get bookingRejectContent =>
+      'The client will be told and can pick another slot or provider.';
+
+  @override
+  String get bookingRejectReasonHint => 'A word for the client (optional)';
+
+  @override
+  String get bookingAcceptExpired =>
+      'The slot has passed: this request can no longer be accepted.';
+
+  @override
+  String get timelineAutoClosed => 'Closed automatically';
+
+  @override
+  String get timelineExpired => 'Expired without a reply';
+
+  @override
+  String get statusLineRequested =>
+      'Your request is waiting for the provider\'s answer.';
+
+  @override
+  String get statusLineRequestedProvider =>
+      'Answer before the slot, or the request expires.';
+
+  @override
+  String get statusLineRequestedLate =>
+      'The slot passed without an answer: the request will be cancelled.';
+
+  @override
+  String get statusLineRequestedProviderLate =>
+      'The slot has passed: you can only decline, the request will expire.';
+
+  @override
+  String get statusLineAccepted =>
+      'Booking confirmed. The provider will start on the day.';
+
+  @override
+  String get statusLineAcceptedProvider =>
+      'Booking confirmed. Start the service on the day.';
+
+  @override
+  String get statusLineInProgress =>
+      'Service under way. Confirm the end once the work is done.';
+
+  @override
+  String get statusLineInProgressProvider =>
+      'Service under way. The client will confirm the end.';
+
+  @override
+  String get statusLineDone => 'Service completed.';
+
+  @override
+  String get statusLineRejected => 'The provider could not take this request.';
+
+  @override
+  String get statusLineCancelled => 'This booking is cancelled.';
+
+  @override
+  String get statusLineExpired =>
+      'The slot passed without an answer: the request is cancelled.';
+
+  @override
+  String get bookingSectionPending => 'Waiting for an answer';
+
+  @override
+  String get bookingSectionConfirmed => 'Confirmed';
+
+  @override
+  String get notifPromptTitle => 'Get notified?';
+
+  @override
+  String get notifPromptAllow => 'Turn on notifications';
+
+  @override
+  String get notifPromptLater => 'Later';
+
+  @override
+  String get notifPromptClient =>
+      'Get the provider\'s answer as soon as it comes, then your booking\'s messages and reminders.';
+
+  @override
+  String get notifPromptProvider =>
+      'Know as soon as a client sends you a request: unanswered before the slot, it expires.';
+
+  @override
+  String get signUpTermsAlreadyAccepted =>
+      'You accepted the terms of use and the privacy policy when you opened the app.';
 }

@@ -3,10 +3,11 @@
 // (empty list → renders empty state), activeModeProvider.
 // The search TextField is rendered unconditionally in _SearchBar.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/l10n/app_localizations.dart';
+import 'package:outalma_app/src/app/app_localizations_delegates.dart';
 import 'package:outalma_app/src/app/app_theme.dart';
 import 'package:outalma_app/src/application/auth/auth_notifier.dart';
 import 'package:outalma_app/src/application/auth/auth_providers.dart';
@@ -32,7 +33,7 @@ Widget _wrap({List<Service> services = const []}) => ProviderScope(
   ],
   child: MaterialApp(
     theme: AppTheme.light(),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: const HomePage(),
   ),
@@ -89,6 +90,44 @@ void main() {
       await tester.pump();
       // Empty state shows a search-off icon
       expect(find.byIcon(Icons.search_off_outlined), findsOneWidget);
+    });
+  });
+
+  // Like the native tab bar: the search leaves while the grid scrolls down and comes back on scroll up.
+  group('HomePage: search bar follows the scroll direction', () {
+    final many = [for (var i = 0; i < 30; i++) _service('Service $i')];
+
+    Future<void> scroll(WidgetTester tester, String from, double dy) async {
+      await tester.drag(find.text(from), Offset(0, dy));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    testWidgets('hides on scroll down, shows on scroll up', (tester) async {
+      await tester.pumpWidget(_wrap(services: many));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(TextField).hitTestable(), findsOneWidget);
+
+      await scroll(tester, 'Service 2', -500);
+      expect(find.byType(TextField).hitTestable(), findsNothing);
+
+      final visible = find.textContaining('Service ').hitTestable().first;
+      await tester.drag(visible, const Offset(0, 80));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(TextField).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('stays while it has focus', (tester) async {
+      await tester.pumpWidget(_wrap(services: many));
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.byType(TextField));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      await scroll(tester, 'Service 2', -500);
+      expect(find.byType(TextField).hitTestable(), findsOneWidget);
     });
   });
 

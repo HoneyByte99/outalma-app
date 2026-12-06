@@ -25,6 +25,13 @@ analyzer:
     # `pub get` in the package, and failed only in CI, which checks out fresh
     # and analyses the whole tree. Nothing under tool/ ships in the app.
     - "tool/**"
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
 
   errors:
     # Treat these as hard errors, they represent definite bugs.

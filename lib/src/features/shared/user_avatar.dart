@@ -1,5 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/app_theme.dart';
@@ -45,11 +45,11 @@ class UserAvatar extends StatelessWidget {
       decoration: BoxDecoration(color: oc.primary, shape: BoxShape.circle),
       alignment: Alignment.center,
       child: initials.isEmpty
-          ? Icon(Icons.person_rounded, color: Colors.white, size: radius)
+          ? Icon(Icons.person_rounded, color: context.oc.onFill, size: radius)
           : Text(
               initials,
               style: TextStyle(
-                color: Colors.white,
+                color: context.oc.onFill,
                 fontSize: radius * 0.7,
                 fontWeight: FontWeight.w700,
               ),

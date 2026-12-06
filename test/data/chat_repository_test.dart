@@ -231,6 +231,15 @@ void main() {
       expect(snap.docs.length, 1);
     });
 
+    test('the server sets the time, not the phone clock', () async {
+      final message = _makeMessage(
+        id: 'new_msg',
+        chatId: 'chat_1',
+      ).copyWith(createdAt: DateTime.utc(2020, 1, 1));
+      final result = await repo.sendMessage(message);
+      expect(result.createdAt.year, greaterThan(2020));
+    });
+
     test('returns message with id set', () async {
       final message = _makeMessage(id: 'new_msg', chatId: 'chat_1');
       final result = await repo.sendMessage(message);

@@ -4,7 +4,7 @@
 // descendant (a button) must still reach that descendant on the first
 // touch, never absorbed by this ancestor.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/src/app/dismiss_keyboard_on_tap.dart';
 

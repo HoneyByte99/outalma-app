@@ -15,14 +15,18 @@ class AcceptBookingUseCase {
   }
 }
 
-/// Calls the server-authoritative `rejectBooking` Cloud Function.
+/// Calls the server-authoritative `rejectBooking` Cloud Function, with an
+/// optional [reason] shown to the client.
 class RejectBookingUseCase {
   const RejectBookingUseCase();
 
-  Future<void> call(String bookingId) async {
+  Future<void> call(String bookingId, {String? reason}) async {
     await const CallableFunctionClient().call(
       'rejectBooking',
-      data: {'bookingId': bookingId},
+      data: {
+        'bookingId': bookingId,
+        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+      },
     );
   }
 }

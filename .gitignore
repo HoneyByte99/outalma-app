@@ -95,3 +95,6 @@ scripts/ops_seed_and_claims.py
 scripts/reseed_clean_mvp.py
 scripts/fix_locations_mvp.py
 outalma_beta_invite.html
+
+# Dummy secrets for the local Functions emulator (docs/local-emulators.md)
+functions/.secret.local

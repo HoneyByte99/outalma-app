@@ -1,21 +1,27 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 
+import '../shared/booking_status_pill.dart';
+import '../shared/app_calendar_style.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app/app_shell.dart';
 import '../../app/app_spacing.dart';
 import '../../app/app_theme.dart';
 import '../../app/router.dart';
 import '../shared/mode_badge.dart';
+import '../shared/soft_top_edge.dart';
+import '../shared/large_title_app_bar.dart';
+import '../shared/scroll_fold.dart';
 import '../../application/booking/booking_providers.dart';
 import '../../application/provider/provider_providers.dart';
 import '../../application/service/service_providers.dart';
 import '../../application/user/user_providers.dart';
 import '../../domain/enums/active_mode.dart';
 import '../../core/utils/date_utils.dart' as date_utils;
+import '../../domain/booking/service_time.dart';
 import '../../domain/enums/booking_status.dart';
 import '../../domain/models/booking.dart';
 
@@ -46,25 +52,47 @@ class _BookingListPageState extends ConsumerState<BookingListPage>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
+    final tabBar = TabBar(
+      controller: _tabController,
+      tabs: [
+        Tab(text: l10n.tabActive),
+        Tab(text: l10n.tabDone),
+      ],
+    );
     return Scaffold(
       backgroundColor: oc.background,
-      appBar: AppBar(
-        title: Text(l10n.bookingsTitle),
-        actions: const [ModeBadge(), BellIconButton(), SizedBox(width: 4)],
-        bottom: TabBar(
-          controller: _tabController,
-          tabs: [
-            Tab(text: l10n.tabActive),
-            Tab(text: l10n.tabDone),
+      // The tabs fold on scroll down and come back on scroll up, like the tab bar.
+      body: ScrollFold(
+        builder: (context, fold) => NestedScrollView(
+          controller: fold.outer,
+          headerSliverBuilder: (context, _) => [
+            LargeTitleSliverAppBar(
+              title: l10n.bookingsTitle,
+              actions: const [
+                ModeBadge(),
+                BellIconButton(),
+                SizedBox(width: 4),
+              ],
+              bottom: tabBar,
+              bottomReveal: fold.reveal,
+            ),
           ],
+          body: SoftTopEdge(
+            overlap: fold.cover(
+              LargeTitleSliverAppBar.foldedHeight(
+                context,
+                bottomHeight: tabBar.preferredSize.height * fold.reveal,
+              ),
+            ),
+            child: TabBarView(
+              controller: _tabController,
+              children: const [
+                _BookingTab(isActive: true),
+                _BookingTab(isActive: false),
+              ],
+            ),
+          ),
         ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: const [
-          _BookingTab(isActive: true),
-          _BookingTab(isActive: false),
-        ],
       ),
     );
   }
@@ -123,7 +151,12 @@ class _BookingTab extends ConsumerWidget {
 
         filtered.sort((a, b) => b.createdAt.compareTo(a.createdAt));
         return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            32 + MediaQuery.paddingOf(context).bottom,
+          ),
           itemCount: filtered.length,
           separatorBuilder: (_, __) => const SizedBox(height: 12),
           itemBuilder: (context, i) => _BookingCard(booking: filtered[i]),
@@ -150,6 +183,7 @@ class _ActiveBookingsWithCalendarState
     extends State<_ActiveBookingsWithCalendar> {
   DateTime _focusedDay = DateTime.now();
   DateTime? _selectedDay;
+  CalendarFormat _format = CalendarFormat.twoWeeks;
 
   @override
   Widget build(BuildContext context) {
@@ -174,6 +208,12 @@ class _ActiveBookingsWithCalendarState
       final bDate = b.scheduledAt ?? b.createdAt;
       return aDate.compareTo(bDate);
     });
+    final pending = displayed
+        .where((b) => b.status == BookingStatus.requested)
+        .toList();
+    final confirmed = displayed
+        .where((b) => b.status != BookingStatus.requested)
+        .toList();
 
     return CustomScrollView(
       slivers: [
@@ -181,12 +221,15 @@ class _ActiveBookingsWithCalendarState
         SliverToBoxAdapter(
           child: TableCalendar<Booking>(
             locale: locale,
-            calendarFormat: CalendarFormat.twoWeeks,
+            startingDayOfWeek: StartingDayOfWeek.monday,
+            // The format button only works with onFormatChanged wired back.
+            calendarFormat: _format,
+            onFormatChanged: (format) => setState(() => _format = format),
             availableCalendarFormats: {
               CalendarFormat.twoWeeks: l10n.calendarFormatTwoWeeks,
               CalendarFormat.month: l10n.calendarFormatMonth,
             },
-            firstDay: DateTime.now().subtract(const Duration(days: 30)),
+            firstDay: DateTime.now().subtract(const Duration(days: 365)),
             lastDay: DateTime.now().add(const Duration(days: 365)),
             focusedDay: _focusedDay,
             selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
@@ -208,23 +251,8 @@ class _ActiveBookingsWithCalendarState
                       b.scheduledAt != null && isSameDay(b.scheduledAt!, day),
                 )
                 .toList(),
-            calendarStyle: CalendarStyle(
-              todayDecoration: BoxDecoration(
-                color: oc.primary.withValues(alpha: 0.15),
-                shape: BoxShape.circle,
-              ),
-              todayTextStyle: TextStyle(color: oc.primary),
-              selectedDecoration: BoxDecoration(
-                color: oc.primary,
-                shape: BoxShape.circle,
-              ),
-              markerDecoration: BoxDecoration(
-                color: oc.success,
-                shape: BoxShape.circle,
-              ),
-              markerSize: 6,
-              markersMaxCount: 3,
-            ),
+            calendarStyle: appCalendarStyle(context, markerColor: oc.primary),
+            daysOfWeekStyle: appDaysOfWeekStyle(context),
             headerStyle: HeaderStyle(
               formatButtonVisible: true,
               titleCentered: true,
@@ -318,15 +346,38 @@ class _ActiveBookingsWithCalendarState
               ),
             ),
           )
-        else
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-            sliver: SliverList.separated(
-              itemCount: displayed.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (context, i) => _BookingCard(booking: displayed[i]),
-            ),
+        else ...[
+          // Requests still waiting for an answer, apart from what is booked.
+          for (final (title, group) in [
+            (l10n.bookingSectionPending, pending),
+            (l10n.bookingSectionConfirmed, confirmed),
+          ])
+            if (group.isNotEmpty) ...[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+                  child: Text(
+                    '$title · ${group.length}',
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: oc.secondaryText,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                sliver: SliverList.separated(
+                  itemCount: group.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  itemBuilder: (context, i) => _BookingCard(booking: group[i]),
+                ),
+              ),
+            ],
+          SliverToBoxAdapter(
+            child: SizedBox(height: 32 + MediaQuery.paddingOf(context).bottom),
           ),
+        ],
       ],
     );
   }
@@ -386,7 +437,7 @@ class _BookingCard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.s),
-                _StatusChip(status: booking.status),
+                BookingStatusPill(status: booking.status),
               ],
             ),
             if (booking.scheduledAt != null) ...[
@@ -404,7 +455,7 @@ class _BookingCard extends ConsumerWidget {
                       DateFormat(
                         'd MMM, HH:mm',
                         locale,
-                      ).format(booking.scheduledAt!),
+                      ).format(toServiceTime(booking.scheduledAt!)),
                     ),
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: oc.primary,
@@ -440,61 +491,6 @@ class _BookingCard extends ConsumerWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Status chip
-// ---------------------------------------------------------------------------
-
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.status});
-
-  final BookingStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final oc = context.oc;
-    final (label, color) = _statusStyle(context, status, oc);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: color,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-
-  (String, Color) _statusStyle(
-    BuildContext context,
-    BookingStatus s,
-    OutalmaColors oc,
-  ) {
-    final l10n = AppLocalizations.of(context)!;
-    switch (s) {
-      case BookingStatus.requested:
-        return (l10n.statusPending, oc.warning);
-      case BookingStatus.accepted:
-        return (l10n.statusAccepted, oc.primary);
-      case BookingStatus.inProgress:
-        return (l10n.statusInProgress, oc.statusInProgress);
-      case BookingStatus.done:
-        return (l10n.statusDone, oc.success);
-      case BookingStatus.rejected:
-        return (l10n.statusRejected, oc.secondaryText);
-      case BookingStatus.cancelled:
-        return (l10n.statusCancelled, oc.secondaryText);
-      case BookingStatus.unknown:
-        return ('-', oc.secondaryText);
-    }
-  }
-}
-
-// ---------------------------------------------------------------------------
 // Loading state
 // ---------------------------------------------------------------------------
 
@@ -505,7 +501,12 @@ class _BookingListLoading extends StatelessWidget {
   Widget build(BuildContext context) {
     final oc = context.oc;
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        32 + MediaQuery.paddingOf(context).bottom,
+      ),
       itemCount: 4,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (_, __) => Container(

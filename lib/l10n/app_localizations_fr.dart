@@ -737,10 +737,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get bookingOpenDirections => 'Itinéraire';
 
   @override
-  String get bookingContact => 'Contact';
-
-  @override
-  String get bookingPhoneNotShared => 'Numéro non encore partagé';
+  String get bookingContact => 'Coordonnées';
 
   @override
   String get bookingCallAction => 'Appeler';
@@ -753,18 +750,53 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get bookingAddPhoneInProfile =>
-      'Ajoutez votre numéro dans votre profil pour le partager.';
-
-  @override
-  String get bookingPhoneShared => 'Votre numéro est partagé';
-
-  @override
-  String bookingSharePhone(String phone) {
-    return 'Partager mon numéro ($phone)';
-  }
+      'Ajoutez votre numéro pour pouvoir le partager.';
 
   @override
   String get bookingSharePhoneError => 'Impossible de partager le numéro.';
+
+  @override
+  String bookingOtherPhoneLabel(String name) {
+    return 'Numéro de $name';
+  }
+
+  @override
+  String bookingOtherPhoneNotShared(String name) {
+    return 'Numéro de $name : pas encore partagé';
+  }
+
+  @override
+  String bookingSharePhoneWith(String name) {
+    return 'Partager mon numéro avec $name';
+  }
+
+  @override
+  String get bookingSharePhoneTitle => 'Partager votre numéro ?';
+
+  @override
+  String bookingSharePhoneBody(String name, String phone) {
+    return '$name verra votre numéro, $phone, sur cette réservation et pourra vous appeler ou vous écrire sur WhatsApp. Vous pourrez arrêter le partage à tout moment.';
+  }
+
+  @override
+  String get bookingSharePhoneConfirm => 'Partager';
+
+  @override
+  String bookingPhoneSharedWith(String name) {
+    return 'Votre numéro est partagé avec $name';
+  }
+
+  @override
+  String get bookingStopSharingPhone => 'Ne plus partager';
+
+  @override
+  String get bookingPhoneUnshared => 'Votre numéro n\'est plus partagé.';
+
+  @override
+  String get bookingUnsharePhoneError => 'Impossible d\'arrêter le partage.';
+
+  @override
+  String get bookingOtherPartyFallback => 'votre interlocuteur';
 
   @override
   String get bookingOpenChat => 'Accéder au chat';
@@ -842,6 +874,25 @@ class AppLocalizationsFr extends AppLocalizations {
   String get bookingStartService => 'Démarrer le service';
 
   @override
+  String bookingStartOpensAt(String datetime, String zone) {
+    return 'Vous pourrez démarrer une heure avant le rendez-vous : $datetime ($zone).';
+  }
+
+  @override
+  String get bookingStartTooEarly =>
+      'Trop tôt pour démarrer : c\'est possible une heure avant le rendez-vous.';
+
+  @override
+  String get bookingStartConfirmTitle => 'Démarrer le service ?';
+
+  @override
+  String get bookingStartConfirmContent =>
+      'Le client sera prévenu que la prestation a commencé. Ce changement est définitif.';
+
+  @override
+  String get bookingStartConfirmButton => 'Démarrer';
+
+  @override
   String get bookingServiceStarted => 'Service démarré';
 
   @override
@@ -852,6 +903,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get bookingCancelContent => 'Cette action est irréversible.';
+
+  @override
+  String get bookingCancelAcceptedTitle => 'Annuler la réservation ?';
+
+  @override
+  String get bookingCancelAcceptedContent =>
+      'L\'autre partie sera prévenue. Cette action est irréversible.';
 
   @override
   String get bookingCancelYes => 'Oui, annuler';
@@ -910,7 +968,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get bookingStep2Title => 'Date et heure souhaitées';
 
   @override
-  String get bookingStep2Subtitle => 'Sélectionnez un créneau (optionnel).';
+  String get bookingStep2Subtitle =>
+      'Choisissez un jour, puis un créneau libre.';
 
   @override
   String get bookingStep2PickDate => 'Choisir une date';
@@ -922,8 +981,36 @@ class AppLocalizationsFr extends AppLocalizations {
   String get bookingPickSlot => 'Choisir un créneau disponible';
 
   @override
+  String get serviceTimeZoneHint => 'heure de Dakar';
+
+  @override
   String get bookingNoSlots =>
       'Aucun créneau libre ce jour-là. Essayez une autre date.';
+
+  @override
+  String get bookingSlotTaken =>
+      'Ce créneau vient d\'être réservé. Choisissez une autre heure.';
+
+  @override
+  String get bookingNoAvailability =>
+      'Ce prestataire n\'a aucun créneau libre dans les 90 prochains jours.';
+
+  @override
+  String get bookingAvailabilityError =>
+      'Impossible de charger les disponibilités. Vérifiez votre connexion et réessayez.';
+
+  @override
+  String get bookingDiscardTitle => 'Abandonner la demande ?';
+
+  @override
+  String get bookingDiscardContent =>
+      'Votre message, le créneau et l\'adresse saisis seront perdus.';
+
+  @override
+  String get bookingDiscardKeep => 'Continuer la demande';
+
+  @override
+  String get bookingDiscardConfirm => 'Abandonner';
 
   @override
   String get bookingProviderUnavailable =>
@@ -1081,7 +1168,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get notificationsError => 'Impossible de charger les notifications.';
 
   @override
-  String get notificationTimeNow => 'A l\'instant';
+  String get notificationTimeNow => 'À l\'instant';
 
   @override
   String notificationTimeMinutes(int count) {
@@ -1109,6 +1196,32 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get calendarFullDay => 'Journée entière';
+
+  @override
+  String get calendarBlockAction => 'Bloquer';
+
+  @override
+  String get calendarBlockTitle => 'Bloquer un créneau';
+
+  @override
+  String get calendarBlockReason => 'Motif (optionnel)';
+
+  @override
+  String get calendarBlockSaved => 'Indisponibilité enregistrée';
+
+  @override
+  String get calendarBlockDuration => 'Durée';
+
+  @override
+  String calendarBlockDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count jours',
+      one: '1 jour',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get calendarLegendBooking => 'Rendez-vous';
@@ -1181,6 +1294,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get reviewRating => 'Note';
+
+  @override
+  String get reviewRatingHint => 'Touchez une étoile pour noter.';
 
   @override
   String get reviewComment => 'Commentaire (optionnel)';
@@ -1627,6 +1743,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get chatSubtitle => 'Coordonnez les détails du service ici.';
 
   @override
+  String get chatBookingCardLabel => 'Réservation';
+
+  @override
+  String get chatBookingSeeDetails => 'Voir la réservation';
+
+  @override
+  String get chatBookingVoiceAttached => 'Message vocal joint à la demande';
+
+  @override
   String get chatMicError => 'Impossible d\'activer le micro.';
 
   @override
@@ -1649,6 +1774,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get chatMissionEndedBanner =>
       'Mission terminée. Conversation en lecture seule.';
+
+  @override
+  String get chatBookingCancelledBanner =>
+      'Réservation annulée. Conversation en lecture seule.';
 
   @override
   String get chatVoiceError => 'Impossible d\'envoyer le vocal.';
@@ -1766,29 +1895,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get legalSection => 'Légal';
-
-  @override
-  String get accountExportData => 'Exporter mes données';
-
-  @override
-  String get accountRequestExport => 'Demander une exportation de mes données';
-
-  @override
-  String get exportRequestTitle => 'Demander une exportation';
-
-  @override
-  String get exportRequestBody =>
-      'Nous préparerons vos données et vous les enverrons par email. Confirmez l\'adresse ci-dessous.';
-
-  @override
-  String get exportRequestEmail => 'Adresse email';
-
-  @override
-  String get exportRequestSend => 'Envoyer la demande';
-
-  @override
-  String get exportRequestSent =>
-      'Demande envoyée. Vous recevrez vos données par email.';
 
   @override
   String get accountDeleteTitle => 'Supprimer mon compte';
@@ -2442,4 +2548,146 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get countryNameCA => 'Canada';
+
+  @override
+  String get phoneChangeAdd => 'Ajouter un numéro';
+
+  @override
+  String get phoneChangeTitle => 'Changer de numéro';
+
+  @override
+  String get phoneChangeIntro =>
+      'Nous envoyons un code à ce numéro pour vérifier qu\'il est bien à vous.';
+
+  @override
+  String get phoneChangeSaved => 'Numéro mis à jour';
+
+  @override
+  String get phoneChangeSame => 'C\'est déjà votre numéro.';
+
+  @override
+  String get reauthTitle => 'Confirmez qu\'il s\'agit bien de vous';
+
+  @override
+  String get reauthPasswordIntro =>
+      'Pour protéger votre compte, saisissez votre mot de passe.';
+
+  @override
+  String reauthCodeIntro(String phone) {
+    return 'Pour protéger votre compte, saisissez le code envoyé au $phone.';
+  }
+
+  @override
+  String get reauthConfirm => 'Confirmer';
+
+  @override
+  String get reauthPasswordWrong => 'Mot de passe incorrect.';
+
+  @override
+  String get bookingAddPhoneAction => 'Ajouter mon numéro';
+
+  @override
+  String reviewAbout(String name) {
+    return 'Votre avis sur $name';
+  }
+
+  @override
+  String get reviewClosed =>
+      'Les avis se ferment 14 jours après la prestation.';
+
+  @override
+  String get bookingYourReview => 'Votre avis';
+
+  @override
+  String get bookingRejectTitle => 'Refuser la demande ?';
+
+  @override
+  String get bookingRejectContent =>
+      'Le client sera prévenu et pourra choisir un autre créneau ou un autre prestataire.';
+
+  @override
+  String get bookingRejectReasonHint => 'Un mot pour le client (facultatif)';
+
+  @override
+  String get bookingAcceptExpired =>
+      'Le créneau est passé : cette demande ne peut plus être acceptée.';
+
+  @override
+  String get timelineAutoClosed => 'Clôturée automatiquement';
+
+  @override
+  String get timelineExpired => 'Expirée sans réponse';
+
+  @override
+  String get statusLineRequested =>
+      'Votre demande attend la réponse du prestataire.';
+
+  @override
+  String get statusLineRequestedProvider =>
+      'Répondez avant le créneau, sinon la demande expire.';
+
+  @override
+  String get statusLineRequestedLate =>
+      'Le créneau est passé sans réponse : la demande va être annulée.';
+
+  @override
+  String get statusLineRequestedProviderLate =>
+      'Le créneau est passé : vous pouvez seulement refuser, la demande va expirer.';
+
+  @override
+  String get statusLineAccepted =>
+      'Réservation confirmée. Le prestataire démarrera le jour du rendez-vous.';
+
+  @override
+  String get statusLineAcceptedProvider =>
+      'Réservation confirmée. Démarrez le service le jour du rendez-vous.';
+
+  @override
+  String get statusLineInProgress =>
+      'Prestation en cours. Confirmez la fin une fois le travail fait.';
+
+  @override
+  String get statusLineInProgressProvider =>
+      'Prestation en cours. Le client confirmera la fin.';
+
+  @override
+  String get statusLineDone => 'Prestation terminée.';
+
+  @override
+  String get statusLineRejected =>
+      'Le prestataire n\'a pas pu donner suite à cette demande.';
+
+  @override
+  String get statusLineCancelled => 'Cette réservation est annulée.';
+
+  @override
+  String get statusLineExpired =>
+      'Le créneau est passé sans réponse : la demande est annulée.';
+
+  @override
+  String get bookingSectionPending => 'En attente de réponse';
+
+  @override
+  String get bookingSectionConfirmed => 'Confirmées';
+
+  @override
+  String get notifPromptTitle => 'Être prévenu ?';
+
+  @override
+  String get notifPromptAllow => 'Activer les notifications';
+
+  @override
+  String get notifPromptLater => 'Plus tard';
+
+  @override
+  String get notifPromptClient =>
+      'Recevez la réponse du prestataire dès qu\'elle arrive, puis les messages et les rappels de votre réservation.';
+
+  @override
+  String get notifPromptProvider =>
+      'Soyez prévenu dès qu\'un client vous envoie une demande : sans réponse avant le créneau, elle expire.';
+
+  @override
+  String get signUpTermsAlreadyAccepted =>
+      'Vous avez accepté les conditions d\'utilisation et la politique de confidentialité à l\'ouverture de l\'app.';
 }

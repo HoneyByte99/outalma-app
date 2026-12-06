@@ -29,3 +29,7 @@ export 'repositories/provider_repository.dart';
 export 'repositories/review_repository.dart';
 export 'repositories/service_repository.dart';
 export 'repositories/user_repository.dart';
+
+export 'booking/bookable_hours.dart';
+export 'booking/service_time.dart';
+export 'booking/start_window.dart';

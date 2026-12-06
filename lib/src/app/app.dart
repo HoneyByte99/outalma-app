@@ -2,10 +2,11 @@ import 'dart:async';
 
 import 'package:app_links/app_links.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
+import 'app_localizations_delegates.dart';
 import '../application/auth/auth_providers.dart';
 import '../application/auth/auth_state.dart';
 import '../application/locale/locale_provider.dart';
@@ -198,9 +199,13 @@ class _OutalmaServiceAppState extends ConsumerState<OutalmaServiceApp> {
       debugShowCheckedModeBanner: false,
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      builder: (context, child) => DismissKeyboardOnTap(
-        child: ConnectivityBanner(child: child ?? const SizedBox.shrink()),
+      localizationsDelegates: appLocalizationsDelegates,
+      // Gives table_calendar and other packages still on the legacy import the theme and localizations.
+      // ignore: deprecated_member_use
+      builder: (context, child) => MaterialUiCompatibilityBridge(
+        child: DismissKeyboardOnTap(
+          child: ConnectivityBanner(child: child ?? const SizedBox.shrink()),
+        ),
       ),
     );
   }

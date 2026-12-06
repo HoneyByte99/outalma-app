@@ -5,7 +5,7 @@ import 'dart:math' as math;
 import 'package:audio_session/audio_session.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,15 +26,19 @@ import '../../application/auth/auth_state.dart';
 import '../../application/booking/booking_providers.dart';
 import '../../application/chat/chat_providers.dart';
 import '../../application/notification/notification_providers.dart';
-import '../../application/user/user_providers.dart';
+import '../../application/user/public_profile_providers.dart';
 import '../../core/utils/date_utils.dart' as date_utils;
 import '../../data/services/chat_media_service.dart';
 import '../../domain/enums/booking_status.dart';
 import '../../domain/enums/message_type.dart';
 import '../../domain/models/chat_message.dart';
+import '../../application/service/service_providers.dart';
 import '../shared/gender_icon.dart';
+import '../shared/schedule_label.dart';
+import 'chat_booking_card.dart';
 import '../shared/user_avatar.dart';
 import '../shared/app_sheet.dart';
+import '../shared/confirm_sheet.dart';
 
 /// Scroll offset that keeps the same message resting just above the composer
 /// when the message list's viewport changes height by [viewportDelta]
@@ -69,7 +73,8 @@ class ChatPage extends ConsumerStatefulWidget {
   ConsumerState<ChatPage> createState() => _ChatPageState();
 }
 
-class _ChatPageState extends ConsumerState<ChatPage> {
+class _ChatPageState extends ConsumerState<ChatPage>
+    with WidgetsBindingObserver {
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
   final _recorder = AudioRecorder();
@@ -99,12 +104,30 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // Mark messages read on initial load.
     Future.microtask(_markRead);
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Back in front: what arrived meanwhile is now actually seen.
+    if (state == AppLifecycleState.resumed) _markRead();
+  }
+
+  /// A message counts as read only while this thread is on screen: the app in
+  /// front and no page or sheet over the chat.
+  bool get _threadVisible {
+    final appInFront =
+        WidgetsBinding.instance.lifecycleState == null ||
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    final route = ModalRoute.of(context);
+    return appInFront && (route == null || route.isCurrent);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _typingCooldown?.cancel();
     _recordingTimer?.cancel();
     _controller.dispose();
@@ -128,6 +151,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   }
 
   Future<void> _markRead() async {
+    if (!mounted || !_threadVisible) return;
     final authState = ref.read(authNotifierProvider).valueOrNull;
     if (authState is! AuthAuthenticated) return;
     await ref
@@ -228,9 +252,12 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     final l10n = AppLocalizations.of(context)!;
     final errorMsg = l10n.chatErrorSend;
 
-    setState(() => _sending = true);
-
+    // Optimistic: the composer empties at once and the bubble shows from the
+    // local write with its clock; a failure puts the text back.
     final replyTo = _replyingTo;
+    _controller.clear();
+    setState(() => _replyingTo = null);
+    SchedulerBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
     try {
       await ref
           .read(chatRepositoryProvider)
@@ -247,31 +274,24 @@ class _ChatPageState extends ConsumerState<ChatPage> {
               replyToSenderId: replyTo?.senderId,
             ),
           );
-      if (mounted) {
-        _controller.clear();
-        setState(() => _replyingTo = null);
-        SchedulerBinding.instance.addPostFrameCallback(
-          (_) => _scrollToBottom(),
-        );
-      }
     } catch (_) {
-      // Text + reply context are preserved (only cleared on success), so the
-      // user can retry directly from the SnackBar action.
+      // Text + reply context come back, unless something new was typed, so
+      // the user can retry directly from the SnackBar action.
       if (mounted) {
+        if (_controller.text.trim().isEmpty) _controller.text = text;
+        setState(() => _replyingTo ??= replyTo);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(errorMsg),
             backgroundColor: context.oc.error,
             action: SnackBarAction(
               label: AppLocalizations.of(context)!.retry,
-              textColor: Colors.white,
+              textColor: context.oc.onFill,
               onPressed: _send,
             ),
           ),
         );
       }
-    } finally {
-      if (mounted) setState(() => _sending = false);
     }
   }
 
@@ -290,24 +310,15 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       }
       return;
     }
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.blockUser),
-        content: Text(l10n.blockUserConfirm),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(l10n.blockUser, style: TextStyle(color: oc.error)),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmSheet(
+      context,
+      title: l10n.blockUser,
+      message: l10n.blockUserConfirm,
+      confirmLabel: l10n.blockUser,
+      cancelLabel: l10n.cancel,
+      destructive: true,
     );
-    if (confirmed == true) {
+    if (confirmed) {
       await svc.block(otherUid);
       if (mounted) {
         messenger.showSnackBar(SnackBar(content: Text(l10n.userBlocked)));
@@ -564,7 +575,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
             backgroundColor: context.oc.error,
             action: SnackBarAction(
               label: AppLocalizations.of(context)!.retry,
-              textColor: Colors.white,
+              textColor: context.oc.onFill,
               onPressed: () => _sendMedia(type, url, caption: caption),
             ),
           ),
@@ -674,7 +685,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                 // instead of failing silently (same root cause as notifs).
                 action: SnackBarAction(
                   label: l10n.micEnableAction,
-                  textColor: Colors.white,
+                  textColor: context.oc.onFill,
                   onPressed: openAppSettings,
                 ),
                 duration: const Duration(seconds: 10),
@@ -803,7 +814,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         ? null
         : chat.participantIds.firstWhere((id) => id != myUid, orElse: () => '');
     final otherUser = (otherUid != null && otherUid.isNotEmpty)
-        ? ref.watch(userByIdProvider(otherUid)).valueOrNull
+        ? ref.watch(publicProfileByIdProvider(otherUid)).valueOrNull
         : null;
     final chatTitle = (otherUser != null && otherUser.displayName.isNotEmpty)
         ? otherUser.displayName
@@ -820,6 +831,23 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         ? ref.watch(bookingDetailProvider(bookingId)).valueOrNull
         : null;
     final isMissionDone = booking?.status == BookingStatus.done;
+    // A cancelled booking keeps its chat as read-only history.
+    final isBookingCancelled = booking?.status == BookingStatus.cancelled;
+    final serviceTitle = booking == null
+        ? null
+        : ref
+              .watch(serviceDetailProvider(booking.serviceId))
+              .valueOrNull
+              ?.title;
+    // The slot first: a long service title would push it out of view.
+    final headerSubtitle = [
+      if (booking?.scheduledAt != null)
+        formatScheduleShort(
+          booking!.scheduledAt!,
+          Localizations.localeOf(context).toString(),
+        ),
+      ?serviceTitle,
+    ].join(' \u00b7 ');
 
     // The other participant is the provider when their uid matches the chat's
     // providerId : only then is their public profile reachable on tap.
@@ -841,6 +869,16 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         if (hasUnread) _markRead();
       },
     );
+    // ModalRoute.of rebuilds this page when it comes back on top: what arrived
+    // while a page covered it is read now.
+    if (ModalRoute.of(context)?.isCurrent ?? true) {
+      final msgs = ref.read(chatMessagesProvider(widget.chatId)).valueOrNull;
+      if (myUid != null &&
+          msgs != null &&
+          msgs.any((m) => m.senderId != myUid && !m.readBy.contains(myUid))) {
+        Future.microtask(_markRead);
+      }
+    }
 
     return Scaffold(
       backgroundColor: oc.background,
@@ -859,7 +897,10 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                     ),
                     const SizedBox(width: 10),
                     Flexible(
-                      child: Text(chatTitle, overflow: TextOverflow.ellipsis),
+                      child: _ChatHeaderTitle(
+                        title: chatTitle,
+                        subtitle: headerSubtitle,
+                      ),
                     ),
                     const SizedBox(width: 4),
                     // Same pictogram as the catalogue card and the service
@@ -873,8 +914,8 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                   ],
                 ),
               )
-            : Text(chatTitle),
-        backgroundColor: oc.surface,
+            : _ChatHeaderTitle(title: chatTitle, subtitle: headerSubtitle),
+        backgroundColor: oc.background,
         surfaceTintColor: Colors.transparent,
         actions: [
           if (otherUid != null && otherUid.isNotEmpty)
@@ -944,7 +985,14 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                           .toList();
                 if (messages.isEmpty) {
                   _forgetViewportHeight();
-                  return _EmptyChat();
+                  if (booking == null) return const _EmptyChat();
+                  return ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    children: [
+                      ChatBookingCard(booking: booking),
+                      const _EmptyChat(compact: true),
+                    ],
+                  );
                 }
                 // Auto-scroll only when the newest message changes (a real new
                 // message or first load) : never when older messages are
@@ -967,7 +1015,10 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                   chatMessageLimitProvider(widget.chatId),
                 );
                 final hasOlder = allMessages.length >= currentLimit;
-                final headerCount = hasOlder ? 1 : 0;
+                // The booking recap opens the thread, so it only shows once
+                // the oldest message is loaded.
+                final showBookingCard = !hasOlder && booking != null;
+                final headerCount = (hasOlder || showBookingCard) ? 1 : 0;
 
                 return NotificationListener<ScrollNotification>(
                   onNotification: _trackUserDrag,
@@ -981,6 +1032,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                         itemCount: messages.length + headerCount,
                         itemBuilder: (context, rawIndex) {
+                          if (showBookingCard && rawIndex == 0) {
+                            return ChatBookingCard(booking: booking);
+                          }
                           if (hasOlder && rawIndex == 0) {
                             return _LoadOlderButton(
                               onPressed: () =>
@@ -1036,6 +1090,11 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           else if (isMissionDone)
             _BlockedBanner(
               message: l10n.chatMissionEndedBanner,
+              icon: Icons.lock_outline_rounded,
+            )
+          else if (isBookingCancelled)
+            _BlockedBanner(
+              message: l10n.chatBookingCancelledBanner,
               icon: Icons.lock_outline_rounded,
             )
           // Voice message uploading : show progress instead of the composer.
@@ -1465,7 +1524,7 @@ class _MessageBubble extends ConsumerWidget {
 
     // For received messages, resolve sender profile for the avatar.
     final senderAsync = !isMe
-        ? ref.watch(userByIdProvider(message.senderId))
+        ? ref.watch(publicProfileByIdProvider(message.senderId))
         : null;
     final sender = senderAsync?.valueOrNull;
 
@@ -2039,6 +2098,7 @@ class _ImagePreviewBar extends StatelessWidget {
                   controller: captionController,
                   minLines: 1,
                   maxLines: 3,
+                  textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(
                     hintText: l10n.chatAddCaption,
                     contentPadding: const EdgeInsets.symmetric(
@@ -2350,6 +2410,7 @@ class _InputBarState extends State<_InputBar> {
                 minLines: 1,
                 maxLines: 4,
                 textInputAction: TextInputAction.newline,
+                textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
                   hintText: l10n.chatTyping,
                   contentPadding: const EdgeInsets.symmetric(
@@ -2474,15 +2535,23 @@ class _InputBarState extends State<_InputBar> {
                           child: Container(
                             width: _held ? 54 : 48,
                             height: _held ? 54 : 48,
+                            // Tinted at rest so the empty composer has no
+                            // filled action; filled while it records.
                             decoration: BoxDecoration(
-                              color: _willCancel ? oc.error : oc.primary,
+                              color: _willCancel
+                                  ? oc.error
+                                  : _held
+                                  ? oc.primary
+                                  : oc.primary.withValues(alpha: 0.12),
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
                               _willCancel
                                   ? Icons.delete_outline_rounded
                                   : Icons.mic_rounded,
-                              color: oc.surface,
+                              color: _willCancel || _held
+                                  ? oc.onFill
+                                  : oc.primary,
                               size: _held ? 26 : 22,
                             ),
                           ),
@@ -2571,6 +2640,11 @@ class _InputBarState extends State<_InputBar> {
 // ---------------------------------------------------------------------------
 
 class _EmptyChat extends StatelessWidget {
+  const _EmptyChat({this.compact = false});
+
+  /// Under the booking recap: the text alone, without the large icon.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -2581,21 +2655,21 @@ class _EmptyChat extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Icon wrapped in a soft circle
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: oc.primary.withValues(alpha: 0.07),
-                shape: BoxShape.circle,
+            if (!compact)
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  color: oc.primary.withValues(alpha: 0.07),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.chat_bubble_outline_rounded,
+                  size: 36,
+                  color: oc.primary.withValues(alpha: 0.5),
+                ),
               ),
-              child: Icon(
-                Icons.chat_bubble_outline_rounded,
-                size: 36,
-                color: oc.primary.withValues(alpha: 0.5),
-              ),
-            ),
-            const SizedBox(height: 20),
+            if (!compact) const SizedBox(height: 20),
             Text(
               l10n.chatStartConversation,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
@@ -2616,6 +2690,37 @@ class _EmptyChat extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The other person's name, with the booking's service and slot under it.
+class _ChatHeaderTitle extends StatelessWidget {
+  const _ChatHeaderTitle({required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    if (subtitle.isEmpty) {
+      return Text(title, overflow: TextOverflow.ellipsis);
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        Text(
+          subtitle,
+          key: const Key('chatHeaderSubtitle'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: context.oc.secondaryText),
+        ),
+      ],
     );
   }
 }

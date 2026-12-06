@@ -13,6 +13,8 @@
 // query it replaces (budget line D1).
 
 import * as admin from 'firebase-admin';
+// The namespace forms are undefined in the Functions emulator runtime.
+import { FieldValue } from 'firebase-admin/firestore';
 import * as logger from 'firebase-functions/logger';
 
 const db = () => admin.firestore();
@@ -124,7 +126,7 @@ async function ratingDeltaWithin(
     // replay cannot resurrect it either.
     tx.set(eventRef, {
       counted: false,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
     return false;
   }
@@ -134,15 +136,15 @@ async function ratingDeltaWithin(
   tx.set(
     aggRef,
     {
-      ratingSum: admin.firestore.FieldValue.increment(sign * rating),
-      ratingCount: admin.firestore.FieldValue.increment(sign),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      ratingSum: FieldValue.increment(sign * rating),
+      ratingCount: FieldValue.increment(sign),
+      updatedAt: FieldValue.serverTimestamp(),
     },
     { merge: true },
   );
   tx.set(eventRef, {
     counted: wantCounted,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   });
   return true;
 }

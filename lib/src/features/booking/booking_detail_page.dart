@@ -1,5 +1,7 @@
+import 'dart:async';
+
 import 'package:cloud_functions/cloud_functions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,23 +18,28 @@ import '../../application/booking/booking_providers.dart';
 import '../../application/phone_share/phone_share_providers.dart';
 import '../../application/review/review_providers.dart';
 import '../../application/service/service_providers.dart';
-import '../../application/user/user_providers.dart';
+import '../../application/user/public_profile_providers.dart';
+import '../../domain/review/review_window.dart';
+import '../../domain/booking/service_time.dart';
+import '../../domain/booking/start_window.dart';
 import '../../domain/enums/booking_status.dart';
 import '../../domain/models/booking.dart';
+import '../../domain/models/phone_share.dart';
 import '../../domain/models/service.dart';
 import '../../core/utils/date_utils.dart' as date_utils;
+import '../../core/utils/format_utils.dart';
 import '../../domain/utils/distance.dart';
 import '../review/rating_summary.dart';
+import '../review/review_form_page.dart';
+import '../profile/change_phone_sheet.dart';
+import '../shared/booking_status_pill.dart';
 import '../shared/gender_icon.dart';
 import '../shared/maps_launcher.dart';
+import '../shared/confirm_sheet.dart';
+import '../shared/glass_footer.dart';
+import '../shared/schedule_label.dart';
 import '../shared/user_avatar.dart';
 import '../shared/voice_message_player.dart';
-
-String _formatSchedule(DateTime dt, String locale) {
-  final dateFmt = DateFormat('EEE d MMMM yyyy', locale);
-  final timeFmt = DateFormat('HH:mm', locale);
-  return '${dateFmt.format(dt)} \u00e0 ${timeFmt.format(dt)}';
-}
 
 /// Cancel an accepted/in-progress booking with an optional reason.
 Future<void> _confirmCancelBooking(
@@ -43,53 +50,25 @@ Future<void> _confirmCancelBooking(
   final l10n = AppLocalizations.of(context)!;
   final oc = context.oc;
   final messenger = ScaffoldMessenger.of(context);
-  final reasonController = TextEditingController();
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      // A 200 % text scale on a small phone must scroll, not clip the field.
-      scrollable: true,
-      title: Text(l10n.bookingCancelTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.bookingCancelContent),
-          const SizedBox(height: 12),
-          TextField(
-            controller: reasonController,
-            maxLines: 3,
-            decoration: InputDecoration(
-              hintText: l10n.bookingCancelReasonHint,
-              border: const OutlineInputBorder(),
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: Text(l10n.bookingBack),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          child: Text(l10n.bookingCancelYes, style: TextStyle(color: oc.error)),
-        ),
-      ],
-    ),
+  final reason = await showTextSheet(
+    context,
+    title: l10n.bookingCancelAcceptedTitle,
+    message: l10n.bookingCancelAcceptedContent,
+    confirmLabel: l10n.bookingCancelYes,
+    cancelLabel: l10n.bookingBack,
+    destructive: true,
+    field: SheetField(hint: l10n.bookingCancelReasonHint),
   );
-  if (confirmed == true) {
-    try {
-      await ref
-          .read(cancelBookingUseCaseProvider)
-          .call(booking.id, reason: reasonController.text);
-    } catch (_) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.errorGeneral), backgroundColor: oc.error),
-      );
-    }
+  if (reason == null) return;
+  try {
+    await ref
+        .read(cancelBookingUseCaseProvider)
+        .call(booking.id, reason: reason);
+  } catch (_) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.errorGeneral), backgroundColor: oc.error),
+    );
   }
-  reasonController.dispose();
 }
 
 class BookingDetailPage extends ConsumerWidget {
@@ -171,7 +150,7 @@ class _DetailContent extends ConsumerWidget {
           if (canCancelAfterAccept)
             IconButton(
               icon: const Icon(Icons.cancel_outlined, size: 20),
-              tooltip: l10n.bookingCancelTitle,
+              tooltip: l10n.bookingCancelAcceptedTitle,
               onPressed: () => _confirmCancelBooking(context, ref, booking),
             ),
           if (otherUid.isNotEmpty)
@@ -184,123 +163,151 @@ class _DetailContent extends ConsumerWidget {
         ],
       ),
       bottomNavigationBar: bottomBar,
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-        children: [
-          // ---- Provider link (client viewing their provider) ----
-          if (uid == booking.customerId) ...[
-            _ProviderLink(providerId: booking.providerId),
-            const SizedBox(height: 16),
-          ],
-
-          // ---- Client summary (provider viewing their client) ----
-          if (uid == booking.providerId) ...[
-            _ClientSummary(clientId: booking.customerId),
-            const SizedBox(height: 16),
-          ],
-
-          // ---- Service info ----
-          _Section(
-            title: l10n.bookingService,
-            child: _InfoRow(
-              icon: Icons.home_repair_service_outlined,
-              label: serviceTitle,
-            ),
+      // The content runs under the glass footer; extendBody adds its height
+      // to the body's bottom padding.
+      extendBody: true,
+      body: Builder(
+        builder: (context) => ListView(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            32 + MediaQuery.paddingOf(context).bottom,
           ),
-          const SizedBox(height: 16),
-
-          // ---- Request message ----
-          _Section(
-            title: l10n.bookingMessage,
-            child: Text(
-              booking.requestMessage.isNotEmpty
-                  ? booking.requestMessage
-                  : l10n.bookingNoMessage,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: oc.secondaryText,
-                height: 1.5,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // ---- Voice message (client's recorded note) ----
-          if (booking.audioMessageUrl != null &&
-              booking.audioMessageUrl!.isNotEmpty) ...[
-            _Section(
-              title: l10n.bookingVoiceMessage,
-              child: VoiceMessagePlayer(url: booking.audioMessageUrl!),
-            ),
-            const SizedBox(height: 16),
-          ],
-
-          // ---- Schedule ----
-          if (booking.scheduledAt != null) ...[
-            _Section(
-              title: l10n.bookingSchedule,
-              child: _InfoRow(
-                icon: Icons.calendar_today_outlined,
-                label: _formatSchedule(booking.scheduledAt!, locale),
-              ),
-            ),
-            const SizedBox(height: 16),
-          ] else if (booking.schedule != null) ...[
-            _Section(
-              title: l10n.bookingSchedule,
-              child: _InfoRow(
-                icon: Icons.calendar_today_outlined,
-                label:
-                    booking.schedule!['description'] as String? ??
-                    l10n.bookingScheduleUnspecified,
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
-
-          // ---- Address ----
-          if (booking.addressSnapshot != null) ...[
-            _AddressSection(
+          children: [
+            // ---- Where the booking stands, and what comes next ----
+            _StatusHeader(
               booking: booking,
-              service: serviceAsync.valueOrNull,
+              asProvider: uid == booking.providerId,
             ),
             const SizedBox(height: 16),
-          ],
 
-          // ---- Contact unlock ----
-          if (booking.status == BookingStatus.accepted ||
-              booking.status == BookingStatus.inProgress ||
-              booking.status == BookingStatus.done) ...[
-            _ContactSection(
-              bookingId: booking.id,
-              otherParticipantId: uid == booking.customerId
-                  ? booking.providerId
-                  : booking.customerId,
-              currentUid: uid,
+            // ---- Provider link (client viewing their provider) ----
+            if (uid == booking.customerId) ...[
+              _ProviderLink(providerId: booking.providerId),
+              const SizedBox(height: 16),
+            ],
+
+            // ---- Client summary (provider viewing their client) ----
+            if (uid == booking.providerId) ...[
+              _ClientSummary(clientId: booking.customerId),
+              const SizedBox(height: 16),
+            ],
+
+            // ---- Service info ----
+            _Section(
+              title: l10n.bookingService,
+              child: _InfoRow(
+                icon: Icons.home_repair_service_outlined,
+                label: serviceTitle,
+              ),
             ),
             const SizedBox(height: 16),
-          ],
 
-          // ---- Chat CTA (when chat is unlocked) ----
-          if (booking.chatId != null &&
-              (booking.status == BookingStatus.accepted ||
-                  booking.status == BookingStatus.inProgress ||
-                  booking.status == BookingStatus.done)) ...[
-            _ChatButton(chatId: booking.chatId!),
+            // ---- Request message ----
+            _Section(
+              title: l10n.bookingMessage,
+              child: Text(
+                booking.requestMessage.isNotEmpty
+                    ? booking.requestMessage
+                    : l10n.bookingNoMessage,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: oc.secondaryText,
+                  height: 1.5,
+                ),
+              ),
+            ),
             const SizedBox(height: 16),
-          ],
 
-          // ---- Review CTA (when done and not yet reviewed) ----
-          if (booking.status == BookingStatus.done) ...[
-            _ReviewSection(bookingId: booking.id, currentUid: uid),
-            const SizedBox(height: 16),
-          ],
+            // ---- Voice message (client's recorded note) ----
+            if (booking.audioMessageUrl != null &&
+                booking.audioMessageUrl!.isNotEmpty) ...[
+              _Section(
+                title: l10n.bookingVoiceMessage,
+                child: VoiceMessagePlayer(url: booking.audioMessageUrl!),
+              ),
+              const SizedBox(height: 16),
+            ],
 
-          // ---- Status timeline ----
-          _Section(
-            title: l10n.bookingTimeline,
-            child: _StatusTimeline(booking: booking),
-          ),
-        ],
+            // ---- Schedule ----
+            if (booking.scheduledAt != null) ...[
+              _Section(
+                title: l10n.bookingSchedule,
+                child: _InfoRow(
+                  icon: Icons.calendar_today_outlined,
+                  label: formatSchedule(
+                    booking.scheduledAt!,
+                    locale,
+                    l10n.serviceTimeZoneHint,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ] else if (booking.schedule != null) ...[
+              _Section(
+                title: l10n.bookingSchedule,
+                child: _InfoRow(
+                  icon: Icons.calendar_today_outlined,
+                  label:
+                      booking.schedule!['description'] as String? ??
+                      l10n.bookingScheduleUnspecified,
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+
+            // ---- Address ----
+            if (booking.addressSnapshot != null) ...[
+              _AddressSection(
+                booking: booking,
+                service: serviceAsync.valueOrNull,
+                asProvider: uid == booking.providerId,
+              ),
+              const SizedBox(height: 16),
+            ],
+
+            // ---- Contact unlock ----
+            if (booking.status == BookingStatus.accepted ||
+                booking.status == BookingStatus.inProgress ||
+                booking.status == BookingStatus.done) ...[
+              _ContactSection(
+                bookingId: booking.id,
+                status: booking.status,
+                otherParticipantId: uid == booking.customerId
+                    ? booking.providerId
+                    : booking.customerId,
+                currentUid: uid,
+              ),
+              const SizedBox(height: 16),
+            ],
+
+            // ---- Review CTA (when done and not yet reviewed) ----
+            if (booking.status == BookingStatus.done) ...[
+              _ReviewSection(booking: booking),
+              const SizedBox(height: 16),
+            ],
+
+            // ---- Chat CTA (when chat is unlocked) ----
+            // Secondary whenever the screen has its own next step.
+            if (booking.chatId != null &&
+                (booking.status == BookingStatus.accepted ||
+                    booking.status == BookingStatus.inProgress ||
+                    booking.status == BookingStatus.done)) ...[
+              _ChatButton(
+                chatId: booking.chatId!,
+                dominant:
+                    bottomBar == null && booking.status != BookingStatus.done,
+              ),
+              const SizedBox(height: 16),
+            ],
+
+            // ---- Status timeline ----
+            _Section(
+              title: l10n.bookingTimeline,
+              child: _StatusTimeline(booking: booking),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -319,7 +326,9 @@ class _ProviderLink extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
-    final provider = ref.watch(userByIdProvider(providerId)).valueOrNull;
+    final provider = ref
+        .watch(publicProfileByIdProvider(providerId))
+        .valueOrNull;
 
     return InkWell(
       borderRadius: BorderRadius.circular(16),
@@ -394,7 +403,7 @@ class _ClientSummary extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
-    final client = ref.watch(userByIdProvider(clientId)).valueOrNull;
+    final client = ref.watch(publicProfileByIdProvider(clientId)).valueOrNull;
 
     // Tappable trust card: opens the client's reviews so the provider can
     // judge them (e.g. before accepting a request).
@@ -463,11 +472,13 @@ class _ClientSummary extends ConsumerWidget {
 class _ContactSection extends ConsumerWidget {
   const _ContactSection({
     required this.bookingId,
+    required this.status,
     required this.otherParticipantId,
     required this.currentUid,
   });
 
   final String bookingId;
+  final BookingStatus status;
   final String otherParticipantId;
   final String? currentUid;
 
@@ -475,8 +486,15 @@ class _ContactSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
-    final sharesAsync = ref.watch(phoneSharesProvider(bookingId));
-    final hasSharedAsync = ref.watch(hasSharedPhoneProvider(bookingId));
+    final text = Theme.of(context).textTheme;
+    final otherShareAsync = ref.watch(
+      phoneShareProvider((bookingId: bookingId, uid: otherParticipantId)),
+    );
+    final myShareAsync = currentUid == null
+        ? const AsyncValue<PhoneShare?>.data(null)
+        : ref.watch(
+            phoneShareProvider((bookingId: bookingId, uid: currentUid!)),
+          );
 
     // Current user's phone from auth state
     final authState = ref.watch(authNotifierProvider).valueOrNull;
@@ -484,15 +502,30 @@ class _ContactSection extends ConsumerWidget {
         ? authState.user.phoneE164
         : null;
 
-    return sharesAsync.when(
-      loading: () => const SizedBox.shrink(),
-      error: (_, __) => const SizedBox.shrink(),
-      data: (shares) {
-        final otherShare = shares
-            .where((s) => s.uid == otherParticipantId)
-            .firstOrNull;
-        final hasShared = hasSharedAsync.valueOrNull ?? false;
+    // Lines name the other person by first name, so nobody wonders whose
+    // number a line is about.
+    final otherName = ref
+        .watch(publicProfileByIdProvider(otherParticipantId))
+        .valueOrNull
+        ?.displayName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .first;
+    final name = (otherName == null || otherName.isEmpty)
+        ? l10n.bookingOtherPartyFallback
+        : otherName;
+    // Sharing a number only makes sense while the booking is still live.
+    final canShare =
+        status == BookingStatus.accepted || status == BookingStatus.inProgress;
 
+    // Wait for both lines so the card does not jump once loaded.
+    if (otherShareAsync.isLoading || myShareAsync.isLoading) {
+      return const SizedBox.shrink();
+    }
+    final otherShare = otherShareAsync.valueOrNull;
+    final hasShared = myShareAsync.valueOrNull != null;
+    return Builder(
+      builder: (context) {
         return Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -505,7 +538,7 @@ class _ContactSection extends ConsumerWidget {
             children: [
               Text(
                 l10n.bookingContact,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                style: text.labelMedium?.copyWith(
                   color: oc.secondaryText,
                   fontWeight: FontWeight.w600,
                 ),
@@ -515,36 +548,40 @@ class _ContactSection extends ConsumerWidget {
               // Other participant's phone: once shared, it is tap-to-call and
               // tap-to-WhatsApp (M4). For the target audience the call/WhatsApp
               // is the main channel, so the number must never be inert text.
-              if (otherShare?.phone != null)
-                _CallablePhone(phone: otherShare!.phone)
-              else
+              if (otherShare != null) ...[
+                Text(
+                  l10n.bookingOtherPhoneLabel(name),
+                  style: text.bodySmall?.copyWith(color: oc.secondaryText),
+                ),
+                const SizedBox(height: 4),
+                _CallablePhone(phone: otherShare.phone),
+              ] else
                 Row(
                   children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: oc.primary.withValues(alpha: 0.08),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.phone_outlined,
-                        size: 18,
-                        color: oc.primary,
-                      ),
-                    ),
+                    Icon(Icons.phone_outlined, size: 18, color: oc.icons),
                     const SizedBox(width: 12),
-                    Text(
-                      l10n.bookingPhoneNotShared,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodyMedium?.copyWith(color: oc.secondaryText),
+                    Expanded(
+                      child: Text(
+                        l10n.bookingOtherPhoneNotShared(name),
+                        style: text.bodyMedium?.copyWith(
+                          color: oc.secondaryText,
+                        ),
+                      ),
                     ),
                   ],
                 ),
 
-              // Share own phone CTA
-              if (!hasShared && myPhone != null) ...[
+              // Own phone: withdraw at any time, share only while live.
+              if (hasShared) ...[
+                const SizedBox(height: 12),
+                const Divider(),
+                const SizedBox(height: 4),
+                _OwnPhoneShared(
+                  bookingId: bookingId,
+                  uid: currentUid!,
+                  name: name,
+                ),
+              ] else if (canShare && myPhone != null) ...[
                 const SizedBox(height: 12),
                 const Divider(),
                 const SizedBox(height: 12),
@@ -552,40 +589,102 @@ class _ContactSection extends ConsumerWidget {
                   bookingId: bookingId,
                   uid: currentUid!,
                   phone: myPhone,
+                  name: name,
                 ),
-              ] else if (!hasShared && myPhone == null) ...[
+              ] else if (canShare && myPhone == null) ...[
                 const SizedBox(height: 8),
                 Text(
                   l10n.bookingAddPhoneInProfile,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
+                  style: text.bodySmall?.copyWith(color: oc.secondaryText),
                 ),
-              ],
-
-              if (hasShared) ...[
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.check_circle_outline_rounded,
-                      size: 14,
-                      color: oc.success,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      l10n.bookingPhoneShared,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.copyWith(color: oc.success),
-                    ),
-                  ],
+                OutlinedButton.icon(
+                  key: const Key('booking-add-phone'),
+                  onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    if (await showChangePhoneSheet(context)) {
+                      messenger.showSnackBar(
+                        SnackBar(content: Text(l10n.phoneChangeSaved)),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.add_call, size: 18),
+                  label: Text(l10n.bookingAddPhoneAction),
                 ),
               ],
             ],
           ),
         );
       },
+    );
+  }
+}
+
+/// The user's own number is shared: say with whom, and offer to stop.
+class _OwnPhoneShared extends ConsumerStatefulWidget {
+  const _OwnPhoneShared({
+    required this.bookingId,
+    required this.uid,
+    required this.name,
+  });
+
+  final String bookingId;
+  final String uid;
+  final String name;
+
+  @override
+  ConsumerState<_OwnPhoneShared> createState() => _OwnPhoneSharedState();
+}
+
+class _OwnPhoneSharedState extends ConsumerState<_OwnPhoneShared> {
+  bool _busy = false;
+
+  Future<void> _withdraw() async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final errorColor = context.oc.error;
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(phoneShareRepositoryProvider)
+          .withdraw(bookingId: widget.bookingId, uid: widget.uid);
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.bookingPhoneUnshared)),
+      );
+    } catch (_) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(l10n.bookingUnsharePhoneError),
+          backgroundColor: errorColor,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final oc = context.oc;
+    return Row(
+      children: [
+        Icon(Icons.check_circle_outline_rounded, size: 16, color: oc.success),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            l10n.bookingPhoneSharedWith(widget.name),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: oc.primaryText),
+          ),
+        ),
+        TextButton(
+          key: const Key('booking-stop-sharing-phone'),
+          onPressed: _busy ? null : _withdraw,
+          child: Text(l10n.bookingStopSharingPhone),
+        ),
+      ],
     );
   }
 }
@@ -657,7 +756,7 @@ class _CallablePhone extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        phone,
+                        formatPhoneForDisplay(phone),
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: oc.primary,
                           fontWeight: FontWeight.w600,
@@ -670,10 +769,10 @@ class _CallablePhone extends StatelessWidget {
             ),
           ),
         ),
-        IconButton(
+        TextButton(
+          key: const Key('booking-whatsapp'),
           onPressed: () => _whatsapp(context),
-          tooltip: l10n.bookingWhatsappAction,
-          icon: Icon(Icons.chat_outlined, color: oc.success),
+          child: Text(l10n.bookingWhatsappAction),
         ),
       ],
     );
@@ -685,11 +784,13 @@ class _SharePhoneButton extends ConsumerStatefulWidget {
     required this.bookingId,
     required this.uid,
     required this.phone,
+    required this.name,
   });
 
   final String bookingId;
   final String uid;
   final String phone;
+  final String name;
 
   @override
   ConsumerState<_SharePhoneButton> createState() => _SharePhoneButtonState();
@@ -700,6 +801,21 @@ class _SharePhoneButtonState extends ConsumerState<_SharePhoneButton> {
 
   Future<void> _share() async {
     final errMsg = AppLocalizations.of(context)!.bookingSharePhoneError;
+    // A personal number leaves only once the user has seen what is shared.
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showConfirmSheet(
+      context,
+      title: l10n.bookingSharePhoneTitle,
+      message: l10n.bookingSharePhoneBody(
+        widget.name,
+        // Kept on one line: a number split across lines misreads.
+        formatPhoneForDisplay(widget.phone).replaceAll(' ', '\u00a0'),
+      ),
+      confirmLabel: l10n.bookingSharePhoneConfirm,
+      cancelLabel: l10n.cancel,
+      confirmKey: const Key('booking-share-phone-confirm'),
+    );
+    if (!confirmed || !mounted) return;
     setState(() => _sharing = true);
     try {
       await ref
@@ -727,6 +843,7 @@ class _SharePhoneButtonState extends ConsumerState<_SharePhoneButton> {
     return SizedBox(
       width: double.infinity,
       child: OutlinedButton.icon(
+        key: const Key('booking-share-phone'),
         onPressed: _sharing ? null : _share,
         icon: _sharing
             ? SizedBox(
@@ -737,12 +854,9 @@ class _SharePhoneButtonState extends ConsumerState<_SharePhoneButton> {
                   color: oc.primary,
                 ),
               )
-            : const Icon(Icons.phone_outlined, size: 16),
-        label: Text(l10n.bookingSharePhone(widget.phone)),
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 48),
-          textStyle: const TextStyle(fontSize: 13),
-        ),
+            : const Icon(Icons.phone_outlined, size: 18),
+        label: Text(l10n.bookingSharePhoneWith(widget.name)),
+        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
       ),
     );
   }
@@ -753,71 +867,121 @@ class _SharePhoneButtonState extends ConsumerState<_SharePhoneButton> {
 // ---------------------------------------------------------------------------
 
 class _ChatButton extends StatelessWidget {
-  const _ChatButton({required this.chatId});
+  const _ChatButton({required this.chatId, required this.dominant});
 
   final String chatId;
+  final bool dominant;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return ElevatedButton.icon(
-      onPressed: () => context.push(AppRoutes.chat(chatId)),
-      icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
-      label: Text(l10n.bookingOpenChat),
-    );
+    void open() => context.push(AppRoutes.chat(chatId));
+    const icon = Icon(Icons.chat_bubble_outline_rounded, size: 18);
+    final label = Text(l10n.bookingOpenChat);
+    return dominant
+        ? ElevatedButton.icon(
+            key: const Key('booking-open-chat'),
+            onPressed: open,
+            icon: icon,
+            label: label,
+          )
+        : OutlinedButton.icon(
+            key: const Key('booking-open-chat'),
+            onPressed: open,
+            icon: icon,
+            label: label,
+          );
   }
 }
 
 // ---------------------------------------------------------------------------
-// Review section: shows form button if not yet reviewed, else confirmation
+// Review section: the review given, shown back; else the way to leave one
+// while the window is open.
 // ---------------------------------------------------------------------------
 
 class _ReviewSection extends ConsumerWidget {
-  const _ReviewSection({required this.bookingId, required this.currentUid});
+  const _ReviewSection({required this.booking});
 
-  final String bookingId;
-  final String? currentUid;
+  final Booking booking;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
-    final hasReviewedAsync = ref.watch(hasReviewedProvider(bookingId));
+    final text = Theme.of(context).textTheme;
+    final mine = ref.watch(myReviewForBookingProvider(booking.id));
 
-    return hasReviewedAsync.when(
+    return mine.when(
       loading: () => const SizedBox.shrink(),
       error: (_, __) => const SizedBox.shrink(),
-      data: (hasReviewed) {
-        if (hasReviewed) {
+      data: (review) {
+        if (review != null) {
           return Container(
+            key: const Key('booking-my-review'),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: oc.successAccent,
+              color: oc.cardSurface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: oc.success.withValues(alpha: 0.3)),
+              border: Border.all(color: oc.border),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  Icons.check_circle_outline_rounded,
-                  color: oc.success,
-                  size: 20,
+                Row(
+                  children: [
+                    Text(
+                      l10n.bookingYourReview,
+                      style: text.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const Spacer(),
+                    Icon(
+                      Icons.check_circle_outline_rounded,
+                      color: oc.success,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      l10n.bookingReviewSent,
+                      style: text.bodySmall?.copyWith(color: oc.success),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 10),
-                Text(
-                  l10n.bookingReviewSent,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: oc.success,
-                    fontWeight: FontWeight.w500,
+                const SizedBox(height: 8),
+                Row(
+                  children: List.generate(
+                    5,
+                    (i) => Icon(
+                      i < review.rating
+                          ? Icons.star_rounded
+                          : Icons.star_outline_rounded,
+                      size: 20,
+                      color: i < review.rating ? oc.star : oc.border,
+                    ),
                   ),
                 ),
+                if (review.comment != null && review.comment!.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    review.comment!,
+                    style: text.bodyMedium?.copyWith(color: oc.primaryText),
+                  ),
+                ],
               ],
             ),
           );
         }
 
-        return OutlinedButton.icon(
-          onPressed: () => context.push(AppRoutes.review(bookingId)),
+        if (!canReviewBooking(booking, DateTime.now())) {
+          return Text(
+            l10n.reviewClosed,
+            style: text.bodySmall?.copyWith(color: oc.secondaryText),
+          );
+        }
+
+        return ElevatedButton.icon(
+          onPressed: () => showReviewSheet(context, booking.id),
           icon: const Icon(Icons.star_outline_rounded, size: 18),
           label: Text(l10n.bookingLeaveReview),
         );
@@ -843,34 +1007,49 @@ class _StatusTimeline extends StatelessWidget {
     return Column(
       children: events.asMap().entries.map((entry) {
         final isLast = entry.key == events.length - 1;
-        final (label, date, isActive) = entry.value;
+        final (label, date, isActive, note) = entry.value;
         return _TimelineRow(
           label: label,
           date: date,
           isActive: isActive,
+          note: note,
           showLine: !isLast,
         );
       }).toList(),
     );
   }
 
-  List<(String, DateTime?, bool)> _buildEvents(AppLocalizations l10n) {
+  /// Label, date, reached, and the reason given when there is one.
+  List<(String, DateTime?, bool, String?)> _buildEvents(AppLocalizations l10n) {
     return [
-      (l10n.timelineRequestSent, booking.createdAt, true),
+      (l10n.timelineRequestSent, booking.createdAt, true, null),
       if (booking.acceptedAt != null)
-        (l10n.timelineAccepted, booking.acceptedAt, true),
+        (l10n.timelineAccepted, booking.acceptedAt, true, null),
       if (booking.rejectedAt != null)
-        (l10n.timelineRejected, booking.rejectedAt, true),
+        (l10n.timelineRejected, booking.rejectedAt, true, booking.rejectReason),
       if (booking.startedAt != null)
-        (l10n.timelineInProgress, booking.startedAt, true),
+        (l10n.timelineInProgress, booking.startedAt, true, null),
       if (booking.cancelledAt != null)
-        (l10n.timelineCancelled, booking.cancelledAt, true),
-      if (booking.doneAt != null) (l10n.timelineDone, booking.doneAt, true),
+        booking.expired
+            ? (l10n.timelineExpired, booking.cancelledAt, true, null)
+            : (
+                l10n.timelineCancelled,
+                booking.cancelledAt,
+                true,
+                booking.cancelReason,
+              ),
+      if (booking.doneAt != null)
+        (
+          booking.autoClosed ? l10n.timelineAutoClosed : l10n.timelineDone,
+          booking.doneAt,
+          true,
+          null,
+        ),
       // Future milestone
       if (booking.status == BookingStatus.requested)
-        (l10n.timelinePendingResponse, null, false),
+        (l10n.timelinePendingResponse, null, false, null),
       if (booking.status == BookingStatus.accepted)
-        (l10n.timelineUpcoming, null, false),
+        (l10n.timelineUpcoming, null, false, null),
     ];
   }
 }
@@ -881,12 +1060,14 @@ class _TimelineRow extends StatelessWidget {
     required this.date,
     required this.isActive,
     required this.showLine,
+    this.note,
   });
 
   final String label;
   final DateTime? date;
   final bool isActive;
   final bool showLine;
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -948,6 +1129,16 @@ class _TimelineRow extends StatelessWidget {
                       style: Theme.of(
                         context,
                       ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
+                    ),
+                  ],
+                  if (note != null && note!.trim().isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      '« ${note!.trim()} »',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: oc.primaryText,
+                        fontStyle: FontStyle.italic,
+                      ),
                     ),
                   ],
                 ],
@@ -1019,14 +1210,84 @@ class _InfoRow extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
+// Status header: the status pill and the next step, for this viewer
+// ---------------------------------------------------------------------------
+
+bool _slotPassed(Booking booking) {
+  final at = booking.scheduledAt;
+  return at != null && !at.isAfter(DateTime.now());
+}
+
+class _StatusHeader extends StatelessWidget {
+  const _StatusHeader({required this.booking, required this.asProvider});
+
+  final Booking booking;
+  final bool asProvider;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final oc = context.oc;
+    final line = switch (booking.status) {
+      BookingStatus.requested => switch ((asProvider, _slotPassed(booking))) {
+        (true, true) => l10n.statusLineRequestedProviderLate,
+        (true, false) => l10n.statusLineRequestedProvider,
+        (false, true) => l10n.statusLineRequestedLate,
+        (false, false) => l10n.statusLineRequested,
+      },
+      BookingStatus.accepted =>
+        asProvider ? l10n.statusLineAcceptedProvider : l10n.statusLineAccepted,
+      BookingStatus.inProgress =>
+        asProvider
+            ? l10n.statusLineInProgressProvider
+            : l10n.statusLineInProgress,
+      BookingStatus.done =>
+        booking.autoClosed ? l10n.timelineAutoClosed : l10n.statusLineDone,
+      BookingStatus.rejected => l10n.statusLineRejected,
+      BookingStatus.cancelled =>
+        booking.expired ? l10n.statusLineExpired : l10n.statusLineCancelled,
+      BookingStatus.unknown => null,
+    };
+    return Column(
+      key: const Key('booking-status-header'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        BookingStatusPill(
+          status: booking.status,
+          label: booking.expired ? l10n.timelineExpired : null,
+        ),
+        if (line != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            line,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: oc.primaryText,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Address section (with optional distance + directions)
 // ---------------------------------------------------------------------------
 
 class _AddressSection extends StatelessWidget {
-  const _AddressSection({required this.booking, required this.service});
+  const _AddressSection({
+    required this.booking,
+    required this.service,
+    required this.asProvider,
+  });
 
   final Booking booking;
   final Service? service;
+
+  /// The service happens at the client's address: the distance and the way
+  /// there only mean something to the provider.
+  final bool asProvider;
 
   @override
   Widget build(BuildContext context) {
@@ -1040,13 +1301,17 @@ class _AddressSection extends StatelessWidget {
     final hasCoords = lat != null && lng != null;
 
     final canShowDirections =
+        asProvider &&
         hasCoords &&
         (booking.status == BookingStatus.accepted ||
             booking.status == BookingStatus.inProgress ||
             booking.status == BookingStatus.done);
 
     String? distanceLabel;
-    if (hasCoords && service != null && service!.serviceZones.isNotEmpty) {
+    if (asProvider &&
+        hasCoords &&
+        service != null &&
+        service!.serviceZones.isNotEmpty) {
       final closest = closestZoneKm(service!.serviceZones, lat, lng);
       if (closest != null) {
         // Rounded by the shared helper, so this screen and the service card
@@ -1121,7 +1386,11 @@ class _ProviderActionBarState extends ConsumerState<_ProviderActionBar> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.message ?? acceptErrMsg),
+            content: Text(
+              e.message == 'booking_expired'
+                  ? AppLocalizations.of(context)!.bookingAcceptExpired
+                  : e.message ?? acceptErrMsg,
+            ),
             backgroundColor: context.oc.error,
           ),
         );
@@ -1141,11 +1410,25 @@ class _ProviderActionBarState extends ConsumerState<_ProviderActionBar> {
   }
 
   Future<void> _reject() async {
-    final rejectedMsg = AppLocalizations.of(context)!.bookingRejected;
-    final rejectErrMsg = AppLocalizations.of(context)!.bookingRejectError;
+    final l10n = AppLocalizations.of(context)!;
+    final rejectedMsg = l10n.bookingRejected;
+    final rejectErrMsg = l10n.bookingRejectError;
+    final reason = await showTextSheet(
+      context,
+      title: l10n.bookingRejectTitle,
+      message: l10n.bookingRejectContent,
+      confirmLabel: l10n.bookingReject,
+      cancelLabel: l10n.bookingBack,
+      destructive: true,
+      field: SheetField(hint: l10n.bookingRejectReasonHint),
+      confirmKey: const Key('booking-reject-confirm'),
+    );
+    if (reason == null || !mounted) return;
     setState(() => _loadingReject = true);
     try {
-      await ref.read(rejectBookingUseCaseProvider).call(widget.booking.id);
+      await ref
+          .read(rejectBookingUseCaseProvider)
+          .call(widget.booking.id, reason: reason);
       if (mounted) {
         ScaffoldMessenger.of(
           context,
@@ -1178,51 +1461,64 @@ class _ProviderActionBarState extends ConsumerState<_ProviderActionBar> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
-    final bottomPadding = MediaQuery.of(context).padding.bottom;
     final busy = _loadingAccept || _loadingReject;
+    // Past its slot a request can only be declined; the server expires it.
+    final slotPassed = _slotPassed(widget.booking);
 
-    return Container(
-      padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + bottomPadding),
-      decoration: BoxDecoration(
-        color: oc.cardSurface,
-        border: Border(top: BorderSide(color: oc.border)),
-      ),
-      child: Row(
+    return GlassFooter(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: OutlinedButton(
-              onPressed: busy ? null : _reject,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: oc.error,
-                side: BorderSide(color: oc.error),
+          if (slotPassed) ...[
+            Text(
+              l10n.bookingAcceptExpired,
+              key: const Key('booking-slot-passed'),
+              textAlign: TextAlign.center,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
+            ),
+            const SizedBox(height: 8),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: busy ? null : _reject,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: oc.error,
+                    side: BorderSide(color: oc.error),
+                  ),
+                  child: _loadingReject
+                      ? SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: oc.error,
+                          ),
+                        )
+                      : Text(l10n.bookingReject),
+                ),
               ),
-              child: _loadingReject
-                  ? SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: oc.error,
-                      ),
-                    )
-                  : Text(l10n.bookingReject),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: ElevatedButton(
-              onPressed: busy ? null : _accept,
-              child: _loadingAccept
-                  ? SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: oc.cardSurface,
-                      ),
-                    )
-                  : Text(l10n.bookingAccept),
-            ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: busy || slotPassed ? null : _accept,
+                  child: _loadingAccept
+                      ? SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: oc.cardSurface,
+                          ),
+                        )
+                      : Text(l10n.bookingAccept),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -1244,10 +1540,53 @@ class _MarkInProgressBar extends ConsumerStatefulWidget {
 
 class _MarkInProgressBarState extends ConsumerState<_MarkInProgressBar> {
   bool _loading = false;
+  Timer? _opensTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleOpening();
+  }
+
+  @override
+  void didUpdateWidget(_MarkInProgressBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.booking.scheduledAt != widget.booking.scheduledAt) {
+      _scheduleOpening();
+    }
+  }
+
+  @override
+  void dispose() {
+    _opensTimer?.cancel();
+    super.dispose();
+  }
+
+  /// Enables the button by itself once the start window opens.
+  void _scheduleOpening() {
+    _opensTimer?.cancel();
+    final opens = startOpensAt(widget.booking.scheduledAt);
+    if (opens == null) return;
+    final wait = opens.difference(DateTime.now());
+    if (wait.isNegative || wait > const Duration(days: 1)) return;
+    _opensTimer = Timer(wait, () {
+      if (mounted) setState(() {});
+    });
+  }
 
   Future<void> _markInProgress() async {
-    final startedMsg = AppLocalizations.of(context)!.bookingServiceStarted;
-    final startErrMsg = AppLocalizations.of(context)!.bookingStartError;
+    final l10n = AppLocalizations.of(context)!;
+    final startedMsg = l10n.bookingServiceStarted;
+    final startErrMsg = l10n.bookingStartError;
+    final tooEarlyMsg = l10n.bookingStartTooEarly;
+    final confirmed = await showConfirmSheet(
+      context,
+      title: l10n.bookingStartConfirmTitle,
+      message: l10n.bookingStartConfirmContent,
+      confirmLabel: l10n.bookingStartConfirmButton,
+      cancelLabel: l10n.cancel,
+    );
+    if (!confirmed || !mounted) return;
     setState(() => _loading = true);
     try {
       await ref.read(markInProgressUseCaseProvider).call(widget.booking.id);
@@ -1257,10 +1596,12 @@ class _MarkInProgressBarState extends ConsumerState<_MarkInProgressBar> {
         ).showSnackBar(SnackBar(content: Text(startedMsg)));
       }
     } on FirebaseFunctionsException catch (e) {
+      final details = e.details;
+      final tooEarly = details is Map && details['reason'] == 'too_early';
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.message ?? startErrMsg),
+            content: Text(tooEarly ? tooEarlyMsg : (e.message ?? startErrMsg)),
             backgroundColor: context.oc.error,
           ),
         );
@@ -1283,25 +1624,44 @@ class _MarkInProgressBarState extends ConsumerState<_MarkInProgressBar> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
-    final bottomPadding = MediaQuery.of(context).padding.bottom;
-    return Container(
-      padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + bottomPadding),
-      decoration: BoxDecoration(
-        color: oc.cardSurface,
-        border: Border(top: BorderSide(color: oc.border)),
-      ),
-      child: ElevatedButton(
-        onPressed: _loading ? null : _markInProgress,
-        child: _loading
-            ? SizedBox(
-                height: 20,
-                width: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: oc.cardSurface,
-                ),
-              )
-            : Text(l10n.bookingStartService),
+    final scheduledAt = widget.booking.scheduledAt;
+    final canStart = canStartService(scheduledAt, DateTime.now());
+    final locale = Localizations.localeOf(context).toString();
+    return GlassFooter(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!canStart) ...[
+            Text(
+              l10n.bookingStartOpensAt(
+                DateFormat(
+                  'EEE d MMM, HH:mm',
+                  locale,
+                ).format(toServiceTime(startOpensAt(scheduledAt)!)),
+                l10n.serviceTimeZoneHint,
+              ),
+              textAlign: TextAlign.center,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
+            ),
+            const SizedBox(height: 8),
+          ],
+          ElevatedButton(
+            onPressed: _loading || !canStart ? null : _markInProgress,
+            child: _loading
+                ? SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: oc.cardSurface,
+                    ),
+                  )
+                : Text(l10n.bookingStartService),
+          ),
+        ],
       ),
     );
   }
@@ -1331,75 +1691,15 @@ class _CancelBookingBarState extends ConsumerState<_CancelBookingBar> {
     final cancelErr = l10n.bookingCancelError;
     final cancelSuccess = l10n.bookingCancelSuccess;
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) {
-        final oc = ctx.oc;
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: oc.error.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(Icons.cancel_outlined, color: oc.error, size: 28),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  cancelTitle,
-                  style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  cancelContent,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(
-                    ctx,
-                  ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.of(ctx).pop(true),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: oc.error,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(0, 48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: Text(cancelYes),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: TextButton(
-                    onPressed: () => Navigator.of(ctx).pop(false),
-                    child: Text(cancelNo),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+    final confirmed = await showConfirmSheet(
+      context,
+      title: cancelTitle,
+      message: cancelContent,
+      confirmLabel: cancelYes,
+      cancelLabel: cancelNo,
+      destructive: true,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     setState(() => _loading = true);
     try {
@@ -1425,26 +1725,23 @@ class _CancelBookingBarState extends ConsumerState<_CancelBookingBar> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-        child: OutlinedButton(
-          onPressed: _loading ? null : _cancel,
-          style: OutlinedButton.styleFrom(
-            foregroundColor: oc.error,
-            side: BorderSide(color: oc.error),
-          ),
-          child: _loading
-              ? SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: oc.error,
-                  ),
-                )
-              : Text(l10n.bookingCancelButton),
+    return GlassFooter(
+      child: OutlinedButton(
+        onPressed: _loading ? null : _cancel,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: oc.error,
+          side: BorderSide(color: oc.error),
         ),
+        child: _loading
+            ? SizedBox(
+                height: 20,
+                width: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: oc.error,
+                ),
+              )
+            : Text(l10n.bookingCancelButton),
       ),
     );
   }
@@ -1474,79 +1771,14 @@ class _ConfirmDoneBarState extends ConsumerState<_ConfirmDoneBar> {
     final doneSuccess = l10n.bookingDoneSuccess;
     final doneErr = l10n.bookingDoneError;
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) {
-        final oc = ctx.oc;
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: oc.success.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.check_circle_outline,
-                    color: oc.success,
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  doneTitle,
-                  style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  doneContent,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(
-                    ctx,
-                  ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.of(ctx).pop(true),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: oc.success,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(0, 48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: Text(confirmLabel),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: TextButton(
-                    onPressed: () => Navigator.of(ctx).pop(false),
-                    child: Text(cancelLabel),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+    final confirmed = await showConfirmSheet(
+      context,
+      title: doneTitle,
+      message: doneContent,
+      confirmLabel: confirmLabel,
+      cancelLabel: cancelLabel,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     setState(() => _loading = true);
     try {
@@ -1580,16 +1812,9 @@ class _ConfirmDoneBarState extends ConsumerState<_ConfirmDoneBar> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
-    final bottomPadding = MediaQuery.of(context).padding.bottom;
-    return Container(
-      padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + bottomPadding),
-      decoration: BoxDecoration(
-        color: oc.cardSurface,
-        border: Border(top: BorderSide(color: oc.border)),
-      ),
+    return GlassFooter(
       child: ElevatedButton(
         onPressed: _loading ? null : _confirmDone,
-        style: ElevatedButton.styleFrom(backgroundColor: oc.success),
         child: _loading
             ? SizedBox(
                 height: 20,

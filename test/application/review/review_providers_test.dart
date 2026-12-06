@@ -48,12 +48,17 @@ AppUser _user(String id) => AppUser(
   createdAt: DateTime(2024, 1, 1).toUtc(),
 );
 
-Review _r(String id, {String reviewerId = 'someone', int rating = 5}) => Review(
+Review _r(
+  String id, {
+  String reviewerId = 'someone',
+  int rating = 5,
+  ReviewerRole role = ReviewerRole.client,
+}) => Review(
   id: id,
   bookingId: 'b1',
   reviewerId: reviewerId,
   revieweeId: 'target',
-  reviewerRole: ReviewerRole.client,
+  reviewerRole: role,
   rating: rating,
   createdAt: DateTime(2024, 1, 1).toUtc(),
 );
@@ -136,9 +141,9 @@ void main() {
         () => repo.watchRecentForUser('target', limit: kClientReputationWindow),
       ).thenAnswer(
         (_) => Stream.value([
-          _r('a', rating: 5),
-          _r('b', rating: 4),
-          _r('c', rating: 3),
+          _r('a', rating: 5, role: ReviewerRole.provider),
+          _r('b', rating: 4, role: ReviewerRole.provider),
+          _r('c', rating: 3, role: ReviewerRole.provider),
         ]),
       );
       final c = makeContainer();
@@ -152,13 +157,36 @@ void main() {
     test('stays "Nouveau" below the review floor', () async {
       when(
         () => repo.watchRecentForUser('target', limit: kClientReputationWindow),
-      ).thenAnswer((_) => Stream.value([_r('a', rating: 2)]));
+      ).thenAnswer(
+        (_) => Stream.value([_r('a', rating: 2, role: ReviewerRole.provider)]),
+      );
       final c = makeContainer();
       addTearDown(c.dispose);
       final stats = await c.read(clientReputationProvider('target').future);
       expect(stats.isNew, isTrue, reason: 'one review is not a verdict');
       expect(stats.average, isNull);
     });
+
+    test(
+      'counts only what providers wrote, never praise as a provider',
+      () async {
+        when(
+          () =>
+              repo.watchRecentForUser('target', limit: kClientReputationWindow),
+        ).thenAnswer(
+          (_) => Stream.value([
+            for (final id in ['a', 'b', 'c'])
+              _r(id, rating: 2, role: ReviewerRole.provider),
+            for (final id in ['d', 'e', 'f']) _r(id, rating: 5),
+          ]),
+        );
+        final c = makeContainer();
+        addTearDown(c.dispose);
+        final stats = await c.read(clientReputationProvider('target').future);
+        expect(stats.count, 3);
+        expect(stats.average, closeTo(2.0, 0.0001));
+      },
+    );
 
     test('reads the BOUNDED query, never the unbounded one', () async {
       // The whole point of the separate method: the card path must not reopen
@@ -217,6 +245,32 @@ void main() {
       addTearDown(c.dispose);
       await c.read(authNotifierProvider.future);
       expect(await c.read(hasReviewedProvider('b1').future), isFalse);
+    });
+  });
+
+  group('myReviewForBookingProvider', () {
+    test('gives back the review the current user left', () async {
+      when(() => repo.watchForBooking('b1')).thenAnswer(
+        (_) => Stream.value([
+          _r('x', reviewerId: 'someone_else'),
+          _r('a', reviewerId: 'me'),
+        ]),
+      );
+      final c = makeContainer(auth: () => _AuthedNotifier(_user('me')));
+      addTearDown(c.dispose);
+      await c.read(authNotifierProvider.future);
+      final mine = await c.read(myReviewForBookingProvider('b1').future);
+      expect(mine?.id, 'a');
+    });
+
+    test('null when only the counterparty reviewed', () async {
+      when(
+        () => repo.watchForBooking('b1'),
+      ).thenAnswer((_) => Stream.value([_r('x', reviewerId: 'someone_else')]));
+      final c = makeContainer(auth: () => _AuthedNotifier(_user('me')));
+      addTearDown(c.dispose);
+      await c.read(authNotifierProvider.future);
+      expect(await c.read(myReviewForBookingProvider('b1').future), isNull);
     });
   });
 

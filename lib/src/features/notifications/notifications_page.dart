@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -57,7 +57,6 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       backgroundColor: oc.background,
       appBar: AppBar(
         title: Text(l10n.notificationsTitle),
-        backgroundColor: oc.surface,
         surfaceTintColor: Colors.transparent,
         actions: [
           notifAsync.maybeWhen(
@@ -393,7 +392,7 @@ class _NotificationTile extends StatelessWidget {
     if (diff.inDays < 7) return l10n.notificationTimeDays(diff.inDays);
     // Locale-aware numeric date (fr → d/M/y, en → M/d/y) instead of a hardcoded
     // order.
-    return DateFormat.yMd(l10n.localeName).format(dt);
+    return DateFormat.yMd(l10n.localeName).format(dt.toLocal());
   }
 
   @override

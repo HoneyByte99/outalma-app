@@ -75,4 +75,18 @@ void main() {
       expect(formatAmount(3500), isNot(contains('F CFA')));
     });
   });
+
+  group('formatPhoneForDisplay', () {
+    test('groups a Senegalese mobile', () {
+      expect(formatPhoneForDisplay('+221770000002'), '+221 77 000 00 02');
+    });
+
+    test('groups a French mobile', () {
+      expect(formatPhoneForDisplay('+33612345678'), '+33 6 12 34 56 78');
+    });
+
+    test('leaves other countries unchanged', () {
+      expect(formatPhoneForDisplay('+14155550100'), '+14155550100');
+    });
+  });
 }

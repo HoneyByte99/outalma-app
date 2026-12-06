@@ -1,5 +1,4 @@
-import 'package:cloud_functions/cloud_functions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/review/rating_display.dart';
@@ -8,15 +7,17 @@ import 'package:go_router/go_router.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app/app_spacing.dart';
 import '../../app/app_theme.dart';
+import 'change_phone_sheet.dart';
+import '../shared/confirm_sheet.dart';
 import '../shared/mode_badge.dart';
 import '../../app/router.dart';
-import '../../data/services/callable_function_client.dart';
 import '../../application/auth/auth_providers.dart';
 import '../../application/auth/auth_state.dart';
 import '../../application/identity/identity_verification_providers.dart';
 import '../../application/locale/locale_provider.dart';
 import '../../application/review/review_providers.dart';
 import '../../application/theme/theme_provider.dart';
+import '../../application/user/public_profile_providers.dart';
 import '../../application/user/user_providers.dart';
 import '../../data/services/avatar_upload_service.dart';
 import 'avatar_picker_sheet.dart';
@@ -25,6 +26,8 @@ import '../../domain/enums/identity_status.dart';
 import '../../domain/models/app_user.dart';
 import '../../domain/models/review.dart';
 import '../shared/user_avatar.dart';
+import '../shared/soft_top_edge.dart';
+import '../shared/large_title_app_bar.dart';
 
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
@@ -41,79 +44,92 @@ class ProfilePage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: oc.background,
-      appBar: AppBar(
-        title: Text(l10n.profileTitle),
-        backgroundColor: oc.background,
-        surfaceTintColor: Colors.transparent,
-        actions: const [ModeBadge(), SizedBox(width: 4)],
-      ),
-      body: SingleChildScrollView(
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const _EditableUserHeader(),
-            const SizedBox(height: 28),
+      body: NestedScrollView(
+        headerSliverBuilder: (context, _) => [
+          LargeTitleSliverAppBar(
+            title: l10n.profileTitle,
+            actions: const [ModeBadge(), SizedBox(width: 4)],
+          ),
+        ],
+        body: SoftTopEdge(
+          overlap: LargeTitleSliverAppBar.foldedHeight(context),
+          child: CustomScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _EditableUserHeader(),
+                      const SizedBox(height: 28),
 
-            if (user != null) ...[
-              _MyReviewsTile(uid: user.id),
-              const SizedBox(height: 28),
+                      if (user != null) ...[
+                        _MyReviewsTile(uid: user.id),
+                        const SizedBox(height: 28),
+                      ],
+
+                      // Primary action: active mode (client / provider).
+                      _SectionLabel(label: l10n.profileActiveMode),
+                      const SizedBox(height: 12),
+                      const _ModeToggle(),
+                      const SizedBox(height: 28),
+
+                      // Identity verification (provider only): the natural place a
+                      // provider looks for their own verification state and the entry to
+                      // the capture flow. Hidden in client mode, where it means nothing.
+                      if (user != null &&
+                          ref.watch(activeModeProvider) ==
+                              ActiveMode.provider) ...[
+                        _SectionLabel(label: l10n.profileIdentitySection),
+                        const SizedBox(height: 12),
+                        const _IdentityVerificationCard(),
+                        const SizedBox(height: 28),
+                      ],
+
+                      // Identity: edit profile.
+                      if (user != null) ...[
+                        _SectionLabel(label: l10n.profileInformation),
+                        const SizedBox(height: 12),
+                        _ProfileForm(user: user),
+                        const SizedBox(height: 28),
+                      ],
+
+                      // Preferences.
+                      _SectionLabel(label: l10n.profileAppearance),
+                      const SizedBox(height: 12),
+                      const _ThemeSelector(),
+                      const SizedBox(height: 28),
+                      _SectionLabel(label: l10n.profileLanguage),
+                      const SizedBox(height: 12),
+                      const _LanguageSelector(),
+                      const SizedBox(height: 28),
+
+                      // Legal & privacy.
+                      _SectionLabel(label: l10n.legalSection),
+                      const SizedBox(height: 12),
+                      const _LegalLinksSection(),
+                      const SizedBox(height: 12),
+                      const _BlockedAccountsTile(),
+                      const SizedBox(height: 28),
+
+                      // Account actions at the bottom , sign out, then the destructive
+                      // delete account last.
+                      _SectionLabel(label: l10n.profileAccount),
+                      const SizedBox(height: 12),
+                      _AccountSection(user: user),
+                      const SizedBox(height: 12),
+                      const _DeleteAccountSection(),
+                    ],
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: SizedBox(height: MediaQuery.paddingOf(context).bottom),
+              ),
             ],
-
-            // Primary action: active mode (client / provider).
-            _SectionLabel(label: l10n.profileActiveMode),
-            const SizedBox(height: 12),
-            const _ModeToggle(),
-            const SizedBox(height: 28),
-
-            // Identity verification (provider only): the natural place a
-            // provider looks for their own verification state and the entry to
-            // the capture flow. Hidden in client mode, where it means nothing.
-            if (user != null &&
-                ref.watch(activeModeProvider) == ActiveMode.provider) ...[
-              _SectionLabel(label: l10n.profileIdentitySection),
-              const SizedBox(height: 12),
-              const _IdentityVerificationCard(),
-              const SizedBox(height: 28),
-            ],
-
-            // Identity: edit profile.
-            if (user != null) ...[
-              _SectionLabel(label: l10n.profileInformation),
-              const SizedBox(height: 12),
-              _ProfileForm(user: user),
-              const SizedBox(height: 28),
-            ],
-
-            // Preferences.
-            _SectionLabel(label: l10n.profileAppearance),
-            const SizedBox(height: 12),
-            const _ThemeSelector(),
-            const SizedBox(height: 28),
-            _SectionLabel(label: l10n.profileLanguage),
-            const SizedBox(height: 12),
-            const _LanguageSelector(),
-            const SizedBox(height: 28),
-
-            // Legal & privacy (export grouped here).
-            _SectionLabel(label: l10n.legalSection),
-            const SizedBox(height: 12),
-            const _LegalLinksSection(),
-            const SizedBox(height: 12),
-            const _BlockedAccountsTile(),
-            const SizedBox(height: 12),
-            const _ExportDataTile(),
-            const SizedBox(height: 28),
-
-            // Account actions at the bottom , sign out, then the destructive
-            // delete account last.
-            _SectionLabel(label: l10n.profileAccount),
-            const SizedBox(height: 12),
-            _AccountSection(user: user),
-            const SizedBox(height: 12),
-            const _DeleteAccountSection(),
-          ],
+          ),
         ),
       ),
     );
@@ -313,10 +329,10 @@ class _EditableUserHeaderState extends ConsumerState<_EditableUserHeader> {
                         ),
                         // Not a camera any more: the tap opens a CHOICE, and an
                         // affordance that promises the gallery would lie.
-                        child: const Icon(
+                        child: Icon(
                           Icons.edit_rounded,
                           size: 11,
-                          color: Colors.white,
+                          color: context.oc.onFill,
                         ),
                       ),
                     ),
@@ -405,6 +421,14 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
     super.dispose();
   }
 
+  Future<void> _changePhone() async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    if (await showChangePhoneSheet(context)) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.phoneChangeSaved)));
+    }
+  }
+
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final l10n = AppLocalizations.of(context)!;
@@ -450,13 +474,15 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Email , read-only
-            _ReadOnlyField(
-              label: l10n.fieldEmail,
-              value: widget.user.email,
-              icon: Icons.lock_outline_rounded,
-            ),
-            const SizedBox(height: 14),
+            // Email, read-only; phone accounts have none.
+            if (widget.user.email.isNotEmpty) ...[
+              _ReadOnlyField(
+                label: l10n.fieldEmail,
+                value: widget.user.email,
+                icon: Icons.lock_outline_rounded,
+              ),
+              const SizedBox(height: 14),
+            ],
 
             // Display name
             TextFormField(
@@ -474,12 +500,15 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
             ),
             const SizedBox(height: 14),
 
-            // Phone , read-only. Changing the phone requires re-verification
-            // via OTP and will be handled by a dedicated flow.
+            // Phone: changed only through a code sent to the new number.
             _ReadOnlyField(
+              key: const Key('profile-phone'),
               label: l10n.fieldPhone,
-              value: _phone == null || _phone!.isEmpty ? '-' : _phone!,
+              value: _phone == null || _phone!.isEmpty
+                  ? l10n.phoneChangeAdd
+                  : _phone!,
               icon: Icons.phone_outlined,
+              onTap: _changePhone,
             ),
             const SizedBox(height: 20),
 
@@ -494,12 +523,12 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
                 ),
               ),
               child: _saving
-                  ? const SizedBox(
+                  ? SizedBox(
                       height: 18,
                       width: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: context.oc.onFill,
                       ),
                     )
                   : Text(
@@ -519,14 +548,19 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
 
 class _ReadOnlyField extends StatelessWidget {
   const _ReadOnlyField({
+    super.key,
     required this.label,
     required this.value,
     required this.icon,
+    this.onTap,
   });
 
   final String label;
   final String value;
   final IconData icon;
+
+  /// When set, the field opens its own edit flow instead of being locked.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -542,26 +576,41 @@ class _ReadOnlyField extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-          decoration: BoxDecoration(
-            color: oc.surfaceVariant,
+        Material(
+          color: onTap == null ? oc.surfaceVariant : oc.cardSurface,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            onTap: onTap,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: oc.border),
-          ),
-          child: Row(
-            children: [
-              Icon(icon, size: 18, color: oc.icons),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  value,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: oc.secondaryText),
-                ),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: oc.border),
               ),
-            ],
+              child: Row(
+                children: [
+                  Icon(icon, size: 18, color: oc.icons),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      value,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: onTap == null
+                            ? oc.secondaryText
+                            : oc.primaryText,
+                      ),
+                    ),
+                  ),
+                  if (onTap != null)
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: oc.icons,
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ],
@@ -861,84 +910,15 @@ class _AccountSection extends ConsumerWidget {
           final oc = context.oc;
           final l10n = AppLocalizations.of(context)!;
           final messenger = ScaffoldMessenger.of(context);
-          final confirmed = await showDialog<bool>(
-            context: context,
-            builder: (ctx) => Dialog(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: oc.error.withValues(alpha: 0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.logout_rounded,
-                        color: oc.error,
-                        size: 28,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      l10n.signOutTitle,
-                      style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      l10n.signOutContent,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(
-                        ctx,
-                      ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
-                    ),
-                    const SizedBox(height: 24),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () => Navigator.of(ctx).pop(true),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: oc.error,
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size(0, 48),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Text(l10n.signOutButton),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.of(ctx).pop(false),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: oc.primary,
-                          backgroundColor: Colors.transparent,
-                          side: BorderSide(color: oc.primary),
-                          minimumSize: const Size(0, 48),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Text(l10n.cancel),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          final confirmed = await showConfirmSheet(
+            context,
+            title: l10n.signOutTitle,
+            message: l10n.signOutContent,
+            confirmLabel: l10n.signOutButton,
+            cancelLabel: l10n.cancel,
+            destructive: true,
           );
-          if (confirmed == true) {
+          if (confirmed) {
             try {
               await ref.read(authNotifierProvider.notifier).signOut();
             } catch (_) {
@@ -1070,160 +1050,6 @@ class _BlockedAccountsTile extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Export my data (RGPD portability)
-// ---------------------------------------------------------------------------
-
-class _ExportDataTile extends ConsumerStatefulWidget {
-  const _ExportDataTile();
-
-  @override
-  ConsumerState<_ExportDataTile> createState() => _ExportDataTileState();
-}
-
-class _ExportDataTileState extends ConsumerState<_ExportDataTile> {
-  bool _loading = false;
-
-  /// RGPD: file a data-export REQUEST. The export isn't returned to the device;
-  /// it surfaces on the admin dashboard and an admin emails it. The user can
-  /// confirm or type the destination email (e.g. when signed in by phone).
-  Future<void> _requestExport() async {
-    final l10n = AppLocalizations.of(context)!;
-    final oc = context.oc;
-    final messenger = ScaffoldMessenger.of(context);
-    final authState = ref.read(authNotifierProvider).valueOrNull;
-    final currentEmail = authState is AuthAuthenticated
-        ? authState.user.email
-        : '';
-    final controller = TextEditingController(text: currentEmail);
-
-    final confirmed = await showExportRequestDialog(
-      context: context,
-      controller: controller,
-    );
-
-    final email = controller.text.trim();
-    controller.dispose();
-    if (confirmed != true) return;
-
-    setState(() => _loading = true);
-    try {
-      await const CallableFunctionClient().call(
-        'requestDataExport',
-        data: {'email': email},
-      );
-      if (mounted) {
-        messenger.showSnackBar(SnackBar(content: Text(l10n.exportRequestSent)));
-      }
-    } on FirebaseFunctionsException catch (e) {
-      if (mounted) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(e.message ?? l10n.errorGeneral),
-            backgroundColor: oc.error,
-          ),
-        );
-      }
-    } catch (_) {
-      if (mounted) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(l10n.errorGeneral), backgroundColor: oc.error),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final oc = context.oc;
-    final l10n = AppLocalizations.of(context)!;
-    return Container(
-      decoration: BoxDecoration(
-        color: oc.cardSurface,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLarge),
-        border: Border.all(color: oc.border),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLarge),
-        onTap: _loading ? null : _requestExport,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          child: Row(
-            children: [
-              Icon(Icons.mail_outline_rounded, size: 20, color: oc.icons),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  l10n.accountRequestExport,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-              ),
-              if (_loading)
-                SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: oc.primary,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The export-request dialog: confirm or correct the destination email.
-///
-/// Exposed for tests, and for a reason of its own: this dialog's geometry is
-/// only provable in isolation. At the 200 % text scale it has to survive, the
-/// profile page behind it has row overflows of its own, and driving the whole
-/// page to reach this dialog would report those instead.
-@visibleForTesting
-Future<bool?> showExportRequestDialog({
-  required BuildContext context,
-  required TextEditingController controller,
-}) {
-  final l10n = AppLocalizations.of(context)!;
-  return showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      // A 200 % text scale on a small phone must scroll, not clip the field.
-      scrollable: true,
-      title: Text(l10n.exportRequestTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.exportRequestBody),
-          const SizedBox(height: 12),
-          TextField(
-            controller: controller,
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.done,
-            autofillHints: const [AutofillHints.email],
-            decoration: InputDecoration(labelText: l10n.exportRequestEmail),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: Text(l10n.bookingBack),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          child: Text(l10n.exportRequestSend),
-        ),
-      ],
-    ),
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Delete account (App Store 5.1.1(v) / Google Play requirement)
 // ---------------------------------------------------------------------------
 
@@ -1273,81 +1099,15 @@ class _DeleteAccountSection extends ConsumerWidget {
     AppLocalizations l10n,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: oc.error.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.delete_forever_outlined,
-                  color: oc.error,
-                  size: 28,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                l10n.accountDeleteTitle,
-                style: Theme.of(
-                  ctx,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l10n.accountDeleteWarning,
-                textAlign: TextAlign.center,
-                style: Theme.of(
-                  ctx,
-                ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.of(ctx).pop(true),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: oc.error,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(0, 48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(l10n.accountDeleteConfirm),
-                ),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: () => Navigator.of(ctx).pop(false),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: oc.primary,
-                    side: BorderSide(color: oc.primary),
-                    minimumSize: const Size(0, 48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(l10n.cancel),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    final confirmed = await showConfirmSheet(
+      context,
+      title: l10n.accountDeleteTitle,
+      message: l10n.accountDeleteWarning,
+      confirmLabel: l10n.accountDeleteConfirm,
+      cancelLabel: l10n.cancel,
+      destructive: true,
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
     try {
       await ref.read(authNotifierProvider.notifier).deleteAccount();
       messenger.showSnackBar(SnackBar(content: Text(l10n.accountDeleted)));
@@ -1572,7 +1332,9 @@ class _ReviewTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final oc = context.oc;
-    final reviewer = ref.watch(userByIdProvider(review.reviewerId)).valueOrNull;
+    final reviewer = ref
+        .watch(publicProfileByIdProvider(review.reviewerId))
+        .valueOrNull;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),

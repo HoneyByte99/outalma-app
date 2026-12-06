@@ -1409,14 +1409,8 @@ abstract class AppLocalizations {
   /// No description provided for @bookingContact.
   ///
   /// In en, this message translates to:
-  /// **'Contact'**
+  /// **'Contact details'**
   String get bookingContact;
-
-  /// No description provided for @bookingPhoneNotShared.
-  ///
-  /// In en, this message translates to:
-  /// **'Phone number not yet shared'**
-  String get bookingPhoneNotShared;
 
   /// No description provided for @bookingCallAction.
   ///
@@ -1439,26 +1433,80 @@ abstract class AppLocalizations {
   /// No description provided for @bookingAddPhoneInProfile.
   ///
   /// In en, this message translates to:
-  /// **'Add your phone number in your profile to share it.'**
+  /// **'Add your phone number to share it.'**
   String get bookingAddPhoneInProfile;
-
-  /// No description provided for @bookingPhoneShared.
-  ///
-  /// In en, this message translates to:
-  /// **'Your phone number is shared'**
-  String get bookingPhoneShared;
-
-  /// No description provided for @bookingSharePhone.
-  ///
-  /// In en, this message translates to:
-  /// **'Share my number ({phone})'**
-  String bookingSharePhone(String phone);
 
   /// No description provided for @bookingSharePhoneError.
   ///
   /// In en, this message translates to:
   /// **'Could not share phone number.'**
   String get bookingSharePhoneError;
+
+  /// No description provided for @bookingOtherPhoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s number'**
+  String bookingOtherPhoneLabel(String name);
+
+  /// No description provided for @bookingOtherPhoneNotShared.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s number: not shared yet'**
+  String bookingOtherPhoneNotShared(String name);
+
+  /// No description provided for @bookingSharePhoneWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Share my number with {name}'**
+  String bookingSharePhoneWith(String name);
+
+  /// No description provided for @bookingSharePhoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your number?'**
+  String get bookingSharePhoneTitle;
+
+  /// No description provided for @bookingSharePhoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will see your number, {phone}, on this booking and can call you or message you on WhatsApp. You can stop sharing at any time.'**
+  String bookingSharePhoneBody(String name, String phone);
+
+  /// No description provided for @bookingSharePhoneConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get bookingSharePhoneConfirm;
+
+  /// No description provided for @bookingPhoneSharedWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Your number is shared with {name}'**
+  String bookingPhoneSharedWith(String name);
+
+  /// No description provided for @bookingStopSharingPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing'**
+  String get bookingStopSharingPhone;
+
+  /// No description provided for @bookingPhoneUnshared.
+  ///
+  /// In en, this message translates to:
+  /// **'Your number is no longer shared.'**
+  String get bookingPhoneUnshared;
+
+  /// No description provided for @bookingUnsharePhoneError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t stop sharing.'**
+  String get bookingUnsharePhoneError;
+
+  /// No description provided for @bookingOtherPartyFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'the other person'**
+  String get bookingOtherPartyFallback;
 
   /// No description provided for @bookingOpenChat.
   ///
@@ -1610,6 +1658,36 @@ abstract class AppLocalizations {
   /// **'Start service'**
   String get bookingStartService;
 
+  /// No description provided for @bookingStartOpensAt.
+  ///
+  /// In en, this message translates to:
+  /// **'You can start one hour before the appointment: {datetime} ({zone}).'**
+  String bookingStartOpensAt(String datetime, String zone);
+
+  /// No description provided for @bookingStartTooEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'Too early to start: you can start one hour before the appointment.'**
+  String get bookingStartTooEarly;
+
+  /// No description provided for @bookingStartConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the service?'**
+  String get bookingStartConfirmTitle;
+
+  /// No description provided for @bookingStartConfirmContent.
+  ///
+  /// In en, this message translates to:
+  /// **'The client will be told the service has started. This cannot be undone.'**
+  String get bookingStartConfirmContent;
+
+  /// No description provided for @bookingStartConfirmButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get bookingStartConfirmButton;
+
   /// No description provided for @bookingServiceStarted.
   ///
   /// In en, this message translates to:
@@ -1633,6 +1711,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This action is irreversible.'**
   String get bookingCancelContent;
+
+  /// No description provided for @bookingCancelAcceptedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the booking?'**
+  String get bookingCancelAcceptedTitle;
+
+  /// No description provided for @bookingCancelAcceptedContent.
+  ///
+  /// In en, this message translates to:
+  /// **'The other party will be notified. This action is irreversible.'**
+  String get bookingCancelAcceptedContent;
 
   /// No description provided for @bookingCancelYes.
   ///
@@ -1739,7 +1829,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookingStep2Subtitle.
   ///
   /// In en, this message translates to:
-  /// **'Select a time slot (optional).'**
+  /// **'Choose a day, then a free time.'**
   String get bookingStep2Subtitle;
 
   /// No description provided for @bookingStep2PickDate.
@@ -1760,11 +1850,59 @@ abstract class AppLocalizations {
   /// **'Choose an available time'**
   String get bookingPickSlot;
 
+  /// Shown next to an appointment time: appointments are in the service location's time, always Senegal.
+  ///
+  /// In en, this message translates to:
+  /// **'Dakar time'**
+  String get serviceTimeZoneHint;
+
   /// No description provided for @bookingNoSlots.
   ///
   /// In en, this message translates to:
   /// **'No free slots that day. Try another date.'**
   String get bookingNoSlots;
+
+  /// No description provided for @bookingSlotTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This time was just booked. Please choose another one.'**
+  String get bookingSlotTaken;
+
+  /// No description provided for @bookingNoAvailability.
+  ///
+  /// In en, this message translates to:
+  /// **'This provider has no free time in the next 90 days.'**
+  String get bookingNoAvailability;
+
+  /// No description provided for @bookingAvailabilityError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the availability. Check your connection and try again.'**
+  String get bookingAvailabilityError;
+
+  /// No description provided for @bookingDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard the request?'**
+  String get bookingDiscardTitle;
+
+  /// No description provided for @bookingDiscardContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your message, time and address will be lost.'**
+  String get bookingDiscardContent;
+
+  /// No description provided for @bookingDiscardKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get bookingDiscardKeep;
+
+  /// No description provided for @bookingDiscardConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get bookingDiscardConfirm;
 
   /// No description provided for @bookingProviderUnavailable.
   ///
@@ -2090,6 +2228,42 @@ abstract class AppLocalizations {
   /// **'All day'**
   String get calendarFullDay;
 
+  /// No description provided for @calendarBlockAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get calendarBlockAction;
+
+  /// No description provided for @calendarBlockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Block time off'**
+  String get calendarBlockTitle;
+
+  /// No description provided for @calendarBlockReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (optional)'**
+  String get calendarBlockReason;
+
+  /// No description provided for @calendarBlockSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Time off saved'**
+  String get calendarBlockSaved;
+
+  /// No description provided for @calendarBlockDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get calendarBlockDuration;
+
+  /// No description provided for @calendarBlockDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String calendarBlockDays(int count);
+
   /// No description provided for @calendarLegendBooking.
   ///
   /// In en, this message translates to:
@@ -2227,6 +2401,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rating'**
   String get reviewRating;
+
+  /// No description provided for @reviewRatingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a star to rate.'**
+  String get reviewRatingHint;
 
   /// No description provided for @reviewComment.
   ///
@@ -3026,6 +3206,24 @@ abstract class AppLocalizations {
   /// **'Coordinate the service details here.'**
   String get chatSubtitle;
 
+  /// No description provided for @chatBookingCardLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking'**
+  String get chatBookingCardLabel;
+
+  /// No description provided for @chatBookingSeeDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'See booking'**
+  String get chatBookingSeeDetails;
+
+  /// No description provided for @chatBookingVoiceAttached.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice note attached to the request'**
+  String get chatBookingVoiceAttached;
+
   /// No description provided for @chatMicError.
   ///
   /// In en, this message translates to:
@@ -3067,6 +3265,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mission completed. Conversation is read-only.'**
   String get chatMissionEndedBanner;
+
+  /// No description provided for @chatBookingCancelledBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking cancelled. Conversation is read-only.'**
+  String get chatBookingCancelledBanner;
 
   /// No description provided for @chatVoiceError.
   ///
@@ -3289,48 +3493,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Legal'**
   String get legalSection;
-
-  /// No description provided for @accountExportData.
-  ///
-  /// In en, this message translates to:
-  /// **'Export my data'**
-  String get accountExportData;
-
-  /// No description provided for @accountRequestExport.
-  ///
-  /// In en, this message translates to:
-  /// **'Request a data export'**
-  String get accountRequestExport;
-
-  /// No description provided for @exportRequestTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Request a data export'**
-  String get exportRequestTitle;
-
-  /// No description provided for @exportRequestBody.
-  ///
-  /// In en, this message translates to:
-  /// **'We\'ll prepare your data and email it to you. Confirm the address below.'**
-  String get exportRequestBody;
-
-  /// No description provided for @exportRequestEmail.
-  ///
-  /// In en, this message translates to:
-  /// **'Email address'**
-  String get exportRequestEmail;
-
-  /// No description provided for @exportRequestSend.
-  ///
-  /// In en, this message translates to:
-  /// **'Send request'**
-  String get exportRequestSend;
-
-  /// No description provided for @exportRequestSent.
-  ///
-  /// In en, this message translates to:
-  /// **'Request sent. You\'ll receive your data by email.'**
-  String get exportRequestSent;
 
   /// No description provided for @accountDeleteTitle.
   ///
@@ -4477,6 +4639,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Canada'**
   String get countryNameCA;
+
+  /// No description provided for @phoneChangeAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a number'**
+  String get phoneChangeAdd;
+
+  /// No description provided for @phoneChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change number'**
+  String get phoneChangeTitle;
+
+  /// No description provided for @phoneChangeIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll text a code to this number to check it\'s yours.'**
+  String get phoneChangeIntro;
+
+  /// No description provided for @phoneChangeSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Number updated'**
+  String get phoneChangeSaved;
+
+  /// No description provided for @phoneChangeSame.
+  ///
+  /// In en, this message translates to:
+  /// **'This is already your number.'**
+  String get phoneChangeSame;
+
+  /// No description provided for @reauthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it\'s you'**
+  String get reauthTitle;
+
+  /// No description provided for @reauthPasswordIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'To protect your account, enter your password.'**
+  String get reauthPasswordIntro;
+
+  /// No description provided for @reauthCodeIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'To protect your account, enter the code sent to {phone}.'**
+  String reauthCodeIntro(String phone);
+
+  /// No description provided for @reauthConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get reauthConfirm;
+
+  /// No description provided for @reauthPasswordWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong password.'**
+  String get reauthPasswordWrong;
+
+  /// No description provided for @bookingAddPhoneAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add my number'**
+  String get bookingAddPhoneAction;
+
+  /// No description provided for @reviewAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Your review of {name}'**
+  String reviewAbout(String name);
+
+  /// No description provided for @reviewClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews close 14 days after the service.'**
+  String get reviewClosed;
+
+  /// No description provided for @bookingYourReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Your review'**
+  String get bookingYourReview;
+
+  /// No description provided for @bookingRejectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline the request?'**
+  String get bookingRejectTitle;
+
+  /// No description provided for @bookingRejectContent.
+  ///
+  /// In en, this message translates to:
+  /// **'The client will be told and can pick another slot or provider.'**
+  String get bookingRejectContent;
+
+  /// No description provided for @bookingRejectReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A word for the client (optional)'**
+  String get bookingRejectReasonHint;
+
+  /// No description provided for @bookingAcceptExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The slot has passed: this request can no longer be accepted.'**
+  String get bookingAcceptExpired;
+
+  /// No description provided for @timelineAutoClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed automatically'**
+  String get timelineAutoClosed;
+
+  /// No description provided for @timelineExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired without a reply'**
+  String get timelineExpired;
+
+  /// No description provided for @statusLineRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request is waiting for the provider\'s answer.'**
+  String get statusLineRequested;
+
+  /// No description provided for @statusLineRequestedProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer before the slot, or the request expires.'**
+  String get statusLineRequestedProvider;
+
+  /// No description provided for @statusLineRequestedLate.
+  ///
+  /// In en, this message translates to:
+  /// **'The slot passed without an answer: the request will be cancelled.'**
+  String get statusLineRequestedLate;
+
+  /// No description provided for @statusLineRequestedProviderLate.
+  ///
+  /// In en, this message translates to:
+  /// **'The slot has passed: you can only decline, the request will expire.'**
+  String get statusLineRequestedProviderLate;
+
+  /// No description provided for @statusLineAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking confirmed. The provider will start on the day.'**
+  String get statusLineAccepted;
+
+  /// No description provided for @statusLineAcceptedProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking confirmed. Start the service on the day.'**
+  String get statusLineAcceptedProvider;
+
+  /// No description provided for @statusLineInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Service under way. Confirm the end once the work is done.'**
+  String get statusLineInProgress;
+
+  /// No description provided for @statusLineInProgressProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Service under way. The client will confirm the end.'**
+  String get statusLineInProgressProvider;
+
+  /// No description provided for @statusLineDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Service completed.'**
+  String get statusLineDone;
+
+  /// No description provided for @statusLineRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The provider could not take this request.'**
+  String get statusLineRejected;
+
+  /// No description provided for @statusLineCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'This booking is cancelled.'**
+  String get statusLineCancelled;
+
+  /// No description provided for @statusLineExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The slot passed without an answer: the request is cancelled.'**
+  String get statusLineExpired;
+
+  /// No description provided for @bookingSectionPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for an answer'**
+  String get bookingSectionPending;
+
+  /// No description provided for @bookingSectionConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get bookingSectionConfirmed;
+
+  /// No description provided for @notifPromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get notified?'**
+  String get notifPromptTitle;
+
+  /// No description provided for @notifPromptAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on notifications'**
+  String get notifPromptAllow;
+
+  /// No description provided for @notifPromptLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get notifPromptLater;
+
+  /// No description provided for @notifPromptClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Get the provider\'s answer as soon as it comes, then your booking\'s messages and reminders.'**
+  String get notifPromptClient;
+
+  /// No description provided for @notifPromptProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Know as soon as a client sends you a request: unanswered before the slot, it expires.'**
+  String get notifPromptProvider;
+
+  /// No description provided for @signUpTermsAlreadyAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'You accepted the terms of use and the privacy policy when you opened the app.'**
+  String get signUpTermsAlreadyAccepted;
 }
 
 class _AppLocalizationsDelegate

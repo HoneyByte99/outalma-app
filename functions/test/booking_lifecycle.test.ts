@@ -17,6 +17,7 @@ import {
   seedBooking,
   getBooking,
   chatExists,
+  getNotifications,
 } from './helpers';
 
 const customer = 'cust1';
@@ -226,14 +227,16 @@ describe('createBooking', () => {
         scheduledAt: admin.firestore.Timestamp.fromDate(when),
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
       });
-    await expectReject(
+    await expect(
       call(
         fns.createBooking,
         { ...validData, scheduledAt: when.toISOString() },
         { uid: customer }
-      ),
-      'failed-precondition'
-    );
+      )
+    ).rejects.toMatchObject({
+      code: expect.stringContaining('failed-precondition'),
+      details: { code: 'BOOKING_SLOT_TAKEN' },
+    });
   });
 
   it('allows a booking 3h away from an existing one', async () => {
@@ -371,6 +374,31 @@ describe('acceptBooking', () => {
     expect(await chatExists(res.chatId)).toBe(true);
   });
 
+  it('refuses a request whose appointment has passed', async () => {
+    await seedBooking('past', {
+      customerId: customer,
+      providerId: provider,
+      status: 'requested',
+      scheduledAt: admin.firestore.Timestamp.fromMillis(Date.now() - 60 * 1000),
+    });
+    await expectReject(
+      call(fns.acceptBooking, { bookingId: 'past' }, { uid: provider }),
+      'failed-precondition'
+    );
+    expect((await getBooking('past'))?.status).toBe('requested');
+  });
+
+  it('accepts a request whose appointment is still ahead', async () => {
+    await seedBooking('ahead', {
+      customerId: customer,
+      providerId: provider,
+      status: 'requested',
+      scheduledAt: admin.firestore.Timestamp.fromMillis(Date.now() + 3600 * 1000),
+    });
+    await call(fns.acceptBooking, { bookingId: 'ahead' }, { uid: provider });
+    expect((await getBooking('ahead'))?.status).toBe('accepted');
+  });
+
   it('refuses to accept a booking that is not requested', async () => {
     await seedBooking('b2', { customerId: customer, providerId: provider, status: 'accepted' });
     await expectReject(
@@ -391,6 +419,23 @@ describe('rejectBooking', () => {
     expect(booking?.status).toBe('rejected');
     // chatIdForBooking is deterministic; the chat must NOT exist after a reject.
     expect(await chatExists('chat_b1')).toBe(false);
+  });
+
+  it('stores an optional reason for the client', async () => {
+    await call(fns.rejectBooking, { bookingId: 'b1', reason: '  Indisponible ce jour-là ' }, { uid: provider });
+    expect((await getBooking('b1'))?.rejectReason).toBe('Indisponible ce jour-là');
+  });
+
+  it('writes no reason when none is given', async () => {
+    await call(fns.rejectBooking, { bookingId: 'b1' }, { uid: provider });
+    expect((await getBooking('b1'))?.rejectReason).toBeUndefined();
+  });
+
+  it('refuses a reason over 500 characters', async () => {
+    await expectReject(
+      call(fns.rejectBooking, { bookingId: 'b1', reason: 'x'.repeat(501) }, { uid: provider }),
+      'invalid-argument'
+    );
   });
 
   it('lets only the provider reject', async () => {
@@ -460,6 +505,38 @@ describe('markInProgress', () => {
       'permission-denied'
     );
   });
+
+  async function seedAcceptedAt(inMs: number): Promise<void> {
+    await seedBooking('b1', { customerId: customer, providerId: provider, status: 'accepted' });
+    await admin
+      .firestore()
+      .collection('bookings')
+      .doc('b1')
+      .update({ scheduledAt: admin.firestore.Timestamp.fromMillis(Date.now() + inMs) });
+  }
+
+  it('refuses a start more than one hour before the appointment', async () => {
+    await seedAcceptedAt(3 * 60 * 60 * 1000);
+    await expect(
+      call(fns.markInProgress, { bookingId: 'b1' }, { uid: provider })
+    ).rejects.toMatchObject({
+      code: expect.stringContaining('failed-precondition'),
+      details: { reason: 'too_early' },
+    });
+    expect((await getBooking('b1'))?.status).toBe('accepted');
+  });
+
+  it('allows a start within the hour before the appointment', async () => {
+    await seedAcceptedAt(30 * 60 * 1000);
+    await call(fns.markInProgress, { bookingId: 'b1' }, { uid: provider });
+    expect((await getBooking('b1'))?.status).toBe('in_progress');
+  });
+
+  it('allows a start after the appointment time', async () => {
+    await seedAcceptedAt(-2 * 60 * 60 * 1000);
+    await call(fns.markInProgress, { bookingId: 'b1' }, { uid: provider });
+    expect((await getBooking('b1'))?.status).toBe('in_progress');
+  });
 });
 
 describe('confirmDone', () => {
@@ -499,7 +576,8 @@ describe('autoCloseStaleBookings', () => {
   async function seedInProgressStartedAt(
     id: string,
     startedMsAgo: number,
-    status = 'in_progress'
+    status = 'in_progress',
+    scheduledMsAgo?: number
   ): Promise<void> {
     await admin.firestore().collection('bookings').doc(id).set({
       customerId: customer,
@@ -508,6 +586,7 @@ describe('autoCloseStaleBookings', () => {
       requestMessage: 'x',
       status,
       startedAt: tsAgo(startedMsAgo),
+      ...(scheduledMsAgo === undefined ? {} : { scheduledAt: tsAgo(scheduledMsAgo) }),
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
   }
@@ -523,6 +602,21 @@ describe('autoCloseStaleBookings', () => {
     expect(b?.autoClosed).toBe(true);
     expect(b?.closedBy).toBe('system');
     expect(b?.doneAt).toBeTruthy();
+  });
+
+  it('waits 48h after the appointment when the start came earlier', async () => {
+    const hour = 60 * 60 * 1000;
+    // Started 49h ago (before the guard existed) for an appointment 10h ago.
+    await seedInProgressStartedAt('early', AUTO_CLOSE_AFTER_MS + hour, 'in_progress', 10 * hour);
+    await run();
+    expect((await getBooking('early'))?.status).toBe('in_progress');
+  });
+
+  it('closes once both the start and the appointment are 48h old', async () => {
+    const hour = 60 * 60 * 1000;
+    await seedInProgressStartedAt('old', AUTO_CLOSE_AFTER_MS + 2 * hour, 'in_progress', AUTO_CLOSE_AFTER_MS + hour);
+    await run();
+    expect((await getBooking('old'))?.status).toBe('done');
   });
 
   it('leaves an in_progress booking younger than 48h intact', async () => {
@@ -564,6 +658,27 @@ describe('autoCloseStaleBookings', () => {
     expect(b?.autoClosed).toBeUndefined();
   });
 
+  it('reminds the client once, 24h after the start, without closing', async () => {
+    const hour = 60 * 60 * 1000;
+    await seedInProgressStartedAt('half', 30 * hour);
+    await run();
+    const b = await getBooking('half');
+    expect(b?.status).toBe('in_progress');
+    expect(b?.doneReminderSentAt).toBeTruthy();
+    const first = (await getNotifications(customer)).filter((n) => n?.type === 'booking_reminder');
+    expect(first).toHaveLength(1);
+    expect(first[0]?.audience).toBe('client');
+    await run();
+    const second = (await getNotifications(customer)).filter((n) => n?.type === 'booking_reminder');
+    expect(second).toHaveLength(1);
+  });
+
+  it('does not remind before 24h', async () => {
+    await seedInProgressStartedAt('young', 20 * 60 * 60 * 1000);
+    await run();
+    expect((await getBooking('young'))?.doneReminderSentAt).toBeUndefined();
+  });
+
   it('is idempotent: a second run closes nothing new and keeps markers', async () => {
     await seedInProgressStartedAt('stale', AUTO_CLOSE_AFTER_MS + 60 * 60 * 1000);
     await run();
@@ -577,5 +692,33 @@ describe('autoCloseStaleBookings', () => {
     expect((second?.doneAt as admin.firestore.Timestamp).toMillis()).toBe(
       firstDoneAt
     );
+  });
+});
+
+describe('expireStaleRequests', () => {
+  const run = () =>
+    (tf.wrap(fns.expireStaleRequests as never) as () => Promise<void>)();
+  const at = (msFromNow: number) => admin.firestore.Timestamp.fromMillis(Date.now() + msFromNow);
+
+  it('cancels a request whose appointment has passed, on behalf of the system', async () => {
+    await seedBooking('old', { customerId: customer, providerId: provider, status: 'requested', scheduledAt: at(-60 * 1000) });
+    await run();
+    const b = await getBooking('old');
+    expect(b?.status).toBe('cancelled');
+    expect(b?.cancelledBy).toBe('system');
+    expect(b?.cancelReason).toBe('expired');
+    expect(b?.cancelledAt).toBeTruthy();
+  });
+
+  it('leaves a request still ahead of its appointment', async () => {
+    await seedBooking('soon', { customerId: customer, providerId: provider, status: 'requested', scheduledAt: at(3600 * 1000) });
+    await run();
+    expect((await getBooking('soon'))?.status).toBe('requested');
+  });
+
+  it('leaves an accepted booking whose appointment has passed', async () => {
+    await seedBooking('acc', { customerId: customer, providerId: provider, status: 'accepted', scheduledAt: at(-60 * 1000) });
+    await run();
+    expect((await getBooking('acc'))?.status).toBe('accepted');
   });
 });

@@ -9,7 +9,7 @@
 // ConnectivityBanner renders without throwing in the initial online state
 // (the default state before any stream event arrives).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/src/app/app_theme.dart';
 import 'package:outalma_app/src/app/connectivity_banner.dart';

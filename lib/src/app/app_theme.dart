@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 // ---------------------------------------------------------------------------
@@ -7,9 +8,9 @@ import 'package:google_fonts/google_fonts.dart';
 // ---------------------------------------------------------------------------
 
 abstract final class AppColors {
-  // Brand
-  static const primary = Color(0xFF1B3A4B);
-  static const primaryLight = Color(0xFF2A5570);
+  // Brand: one teal, deep in light for white text, mint in dark.
+  static const primary = Color(0xFF0B7563);
+  static const primaryLight = Color(0xFF0E8A75);
   static const accent = Color(0xFF6FE8CC);
   static const accentLight = Color(0xFFB8F5E8);
 
@@ -30,8 +31,8 @@ abstract final class AppColors {
   static const cardSurface = Color(0xFFFFFFFF);
 
   // Semantic
-  static const success = Color(0xFF00A678);
-  static const successAccent = Color(0x1A00A678);
+  static const success = Color(0xFF16A34A);
+  static const successAccent = Color(0x1A16A34A);
   static const warning = Color(0xFFE8900A);
   static const error = Color(0xFFE03D3A);
   static const icons = Color(0xFF8AAAB8);
@@ -64,6 +65,7 @@ class OutalmaColors extends ThemeExtension<OutalmaColors> {
     required this.shadow,
     required this.statusInProgress,
     required this.star,
+    required this.onFill,
     required this.trustVerifiedText,
     required this.trustPendingText,
     required this.trustRejectedText,
@@ -99,12 +101,15 @@ class OutalmaColors extends ThemeExtension<OutalmaColors> {
   /// Rating star color (amber).
   final Color star;
 
+  /// Text and icons on a saturated fill (primary, success, warning, error), which turn light in the dark theme.
+  final Color onFill;
+
   /// Text and icon colors of the three identity trust states.
   ///
   /// They exist because the accent colors fail WCAG AA as TEXT on their own
-  /// tinted pill in the light theme: `success` measures 2.73:1 there and
+  /// tinted pill in the light theme: `success` measures 2.89:1 there and
   /// `warning` 2.25:1, against the 4.5:1 that AA asks for body text, and the
-  /// badge label is body text. These darkened variants measure 4.73:1, 5.76:1
+  /// badge label is body text. These darkened variants measure 5.41:1, 5.76:1
   /// and 5.54:1 on the same pills. The pill, the icon and the label all use
   /// them, so a state is never carried by a colour that cannot be read.
   ///
@@ -116,8 +121,8 @@ class OutalmaColors extends ThemeExtension<OutalmaColors> {
 
   /// Light palette: mirrors AppColors static values.
   static const light = OutalmaColors(
-    primary: Color(0xFF1B3A4B),
-    primaryLight: Color(0xFF2A5570),
+    primary: Color(0xFF0B7563),
+    primaryLight: Color(0xFF0E8A75),
     accent: Color(0xFF6FE8CC),
     accentLight: Color(0xFFB8F5E8),
     primaryText: Color(0xFF0D1F2D),
@@ -128,17 +133,18 @@ class OutalmaColors extends ThemeExtension<OutalmaColors> {
     surfaceVariant: Color(0xFFEDF2F5),
     border: Color(0xFFCDD8DE),
     inputFill: Color(0xFFF4F7F9),
-    success: Color(0xFF00A678),
-    successAccent: Color(0x1A00A678),
+    success: Color(0xFF16A34A),
+    successAccent: Color(0x1A16A34A),
     warning: Color(0xFFE8900A),
     error: Color(0xFFE03D3A),
-    trustVerifiedText: Color(0xFF00795A),
+    trustVerifiedText: Color(0xFF157034),
     trustPendingText: Color(0xFF8A5200),
     trustRejectedText: Color(0xFFB3261E),
     icons: Color(0xFF8AAAB8),
     shadow: Color(0x1F1B3A4B),
     statusInProgress: Color(0xFF7B2FBE),
     star: Color(0xFFFBBF24),
+    onFill: Color(0xFFFFFFFF),
   );
 
   /// Dark palette: mint accent on warm-neutral surfaces.
@@ -151,8 +157,8 @@ class OutalmaColors extends ThemeExtension<OutalmaColors> {
   static const dark = OutalmaColors(
     primary: Color(0xFF6FE8CC),
     primaryLight: Color(0xFF9FF2DF),
-    accent: Color(0xFF1B3A4B),
-    accentLight: Color(0xFF2A5570),
+    accent: Color(0xFF0B7563),
+    accentLight: Color(0xFF0E8A75),
     primaryText: Color(0xFFE5ECF1),
     secondaryText: Color(0xFF95A7B5),
     background: Color(0xFF121821),
@@ -172,6 +178,7 @@ class OutalmaColors extends ThemeExtension<OutalmaColors> {
     shadow: Color(0x33000000),
     statusInProgress: Color(0xFFC79BF0),
     star: Color(0xFFFBBF24),
+    onFill: Color(0xFF121821),
   );
 
   @override
@@ -196,6 +203,7 @@ class OutalmaColors extends ThemeExtension<OutalmaColors> {
     Color? shadow,
     Color? statusInProgress,
     Color? star,
+    Color? onFill,
     Color? trustVerifiedText,
     Color? trustPendingText,
     Color? trustRejectedText,
@@ -221,6 +229,7 @@ class OutalmaColors extends ThemeExtension<OutalmaColors> {
       shadow: shadow ?? this.shadow,
       statusInProgress: statusInProgress ?? this.statusInProgress,
       star: star ?? this.star,
+      onFill: onFill ?? this.onFill,
       trustVerifiedText: trustVerifiedText ?? this.trustVerifiedText,
       trustPendingText: trustPendingText ?? this.trustPendingText,
       trustRejectedText: trustRejectedText ?? this.trustRejectedText,
@@ -255,6 +264,7 @@ class OutalmaColors extends ThemeExtension<OutalmaColors> {
         t,
       )!,
       star: Color.lerp(star, other.star, t)!,
+      onFill: Color.lerp(onFill, other.onFill, t)!,
       trustVerifiedText: Color.lerp(
         trustVerifiedText,
         other.trustVerifiedText,
@@ -313,8 +323,13 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: AppColors.background,
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.surface,
+        // Headers sit on the page itself, like the iOS 26 bars around the glass tab bar.
+        backgroundColor: AppColors.background,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
         foregroundColor: AppColors.primaryText,
+        // Transparent app bars would otherwise get white status icons.
+        systemOverlayStyle: SystemUiOverlayStyle.dark,
         elevation: 0,
         centerTitle: true,
         titleTextStyle: GoogleFonts.inter(
@@ -463,8 +478,10 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: oc.background,
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
-        backgroundColor: oc.surface,
+        backgroundColor: oc.background,
+        scrolledUnderElevation: 0,
         foregroundColor: oc.primaryText,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
         elevation: 0,
         centerTitle: true,
         titleTextStyle: GoogleFonts.inter(

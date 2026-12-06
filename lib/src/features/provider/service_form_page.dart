@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -706,12 +706,12 @@ class _ServiceFormPageState extends ConsumerState<ServiceFormPage> {
               child: ElevatedButton(
                 onPressed: canSave ? _save : null,
                 child: _saving
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 20,
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: context.oc.onFill,
                         ),
                       )
                     : Text(
@@ -1135,12 +1135,12 @@ class _AddZoneSheetState extends State<_AddZoneSheet> {
                     child: ElevatedButton(
                       onPressed: _loading ? null : _validate,
                       child: _loading
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: context.oc.onFill,
                               ),
                             )
                           : Text(_isEdit ? l10n.zoneEdit : l10n.zoneValidate),

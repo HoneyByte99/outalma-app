@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -13,13 +13,16 @@ import '../../application/auth/auth_state.dart';
 import '../../application/booking/booking_providers.dart';
 import '../../application/chat/chat_providers.dart';
 import '../../application/provider/provider_providers.dart';
-import '../../application/user/user_providers.dart';
+import '../../application/user/public_profile_providers.dart';
 import '../../core/utils/date_utils.dart' as date_utils;
 import '../../domain/enums/booking_status.dart';
 import '../../domain/models/chat.dart';
 import '../../domain/enums/message_type.dart';
 import '../../domain/models/chat_message.dart';
 import '../shared/user_avatar.dart';
+import '../shared/soft_top_edge.dart';
+import '../shared/large_title_app_bar.dart';
+import '../shared/scroll_fold.dart';
 
 // ---------------------------------------------------------------------------
 // Combined booking-status map: avoids N+1 Firestore reads in the chat list.
@@ -65,50 +68,70 @@ class _ChatsListPageState extends ConsumerState<ChatsListPage>
     final oc = context.oc;
     final chatsAsync = ref.watch(chatsForModeProvider);
 
+    final tabBar = TabBar(
+      controller: _tabController,
+      tabs: [
+        Tab(text: l10n.chatTabActive),
+        Tab(text: l10n.chatTabDone),
+      ],
+    );
     return Scaffold(
       backgroundColor: oc.background,
-      appBar: AppBar(
-        title: Text(l10n.messagesTitle),
-        backgroundColor: oc.surface,
-        surfaceTintColor: Colors.transparent,
-        actions: const [ModeBadge(), BellIconButton(), SizedBox(width: 4)],
-        bottom: TabBar(
-          controller: _tabController,
-          tabs: [
-            Tab(text: l10n.chatTabActive),
-            Tab(text: l10n.chatTabDone),
+      // The tabs fold on scroll down and come back on scroll up, like the tab bar.
+      body: ScrollFold(
+        builder: (context, fold) => NestedScrollView(
+          controller: fold.outer,
+          headerSliverBuilder: (context, _) => [
+            LargeTitleSliverAppBar(
+              title: l10n.messagesTitle,
+              actions: const [
+                ModeBadge(),
+                BellIconButton(),
+                SizedBox(width: 4),
+              ],
+              bottom: tabBar,
+              bottomReveal: fold.reveal,
+            ),
           ],
-        ),
-      ),
-      body: chatsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                l10n.chatLoadError,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
+          body: SoftTopEdge(
+            overlap: fold.cover(
+              LargeTitleSliverAppBar.foldedHeight(
+                context,
+                bottomHeight: tabBar.preferredSize.height * fold.reveal,
               ),
-              TextButton(
-                onPressed: () => ref.invalidate(chatsForModeProvider),
-                child: Text(l10n.retry),
+            ),
+            child: chatsAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (_, __) => Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      l10n.chatLoadError,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
+                    ),
+                    TextButton(
+                      onPressed: () => ref.invalidate(chatsForModeProvider),
+                      child: Text(l10n.retry),
+                    ),
+                  ],
+                ),
               ),
-            ],
+              data: (chats) {
+                if (chats.isEmpty) return const _EmptyChats();
+                return TabBarView(
+                  controller: _tabController,
+                  children: [
+                    _ChatListFiltered(chats: chats, activeOnly: true),
+                    _ChatListFiltered(chats: chats, activeOnly: false),
+                  ],
+                );
+              },
+            ),
           ),
         ),
-        data: (chats) {
-          if (chats.isEmpty) return const _EmptyChats();
-          return TabBarView(
-            controller: _tabController,
-            children: [
-              _ChatListFiltered(chats: chats, activeOnly: true),
-              _ChatListFiltered(chats: chats, activeOnly: false),
-            ],
-          );
-        },
       ),
     );
   }
@@ -153,7 +176,10 @@ class _ChatListFiltered extends ConsumerWidget {
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: EdgeInsets.only(
+        top: 8,
+        bottom: 8 + MediaQuery.paddingOf(context).bottom,
+      ),
       itemCount: filtered.length,
       separatorBuilder: (_, __) =>
           const Divider(height: 1, indent: 80, endIndent: 0),
@@ -192,7 +218,7 @@ class _ChatTile extends ConsumerWidget {
       orElse: () => '',
     );
     final otherUserAsync = otherUid.isNotEmpty
-        ? ref.watch(userByIdProvider(otherUid))
+        ? ref.watch(publicProfileByIdProvider(otherUid))
         : null;
     final otherUser = otherUserAsync?.valueOrNull;
 

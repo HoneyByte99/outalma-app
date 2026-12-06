@@ -21,6 +21,8 @@ class Booking {
     this.audioMessageUrl,
     this.cancelReason,
     this.cancelledBy,
+    this.rejectReason,
+    this.autoClosed = false,
   });
 
   final String id;
@@ -45,6 +47,20 @@ class Booking {
   final String? cancelReason;
   final String? cancelledBy;
 
+  /// The provider's optional word to the client on a refusal.
+  final String? rejectReason;
+
+  /// Closed by the system 48h after the service, without the client's word.
+  final bool autoClosed;
+
+  /// [cancelledBy] of a request the system expired once its slot had passed.
+  static const systemCanceller = 'system';
+  static const expiredReason = 'expired';
+
+  /// Cancelled by the system because the provider never answered in time.
+  bool get expired =>
+      cancelledBy == systemCanceller && cancelReason == expiredReason;
+
   Booking copyWith({
     String? customerId,
     String? providerId,
@@ -64,6 +80,8 @@ class Booking {
     String? audioMessageUrl,
     String? cancelReason,
     String? cancelledBy,
+    String? rejectReason,
+    bool? autoClosed,
   }) {
     return Booking(
       id: id,
@@ -85,6 +103,8 @@ class Booking {
       audioMessageUrl: audioMessageUrl ?? this.audioMessageUrl,
       cancelReason: cancelReason ?? this.cancelReason,
       cancelledBy: cancelledBy ?? this.cancelledBy,
+      rejectReason: rejectReason ?? this.rejectReason,
+      autoClosed: autoClosed ?? this.autoClosed,
     );
   }
 }

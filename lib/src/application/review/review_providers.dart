@@ -10,6 +10,7 @@ import '../../domain/models/review.dart';
 import '../../domain/repositories/provider_rating_repository.dart';
 import '../../domain/repositories/review_repository.dart';
 import '../../domain/review/rating_display.dart';
+import '../../domain/review/review_roles.dart';
 
 final reviewRepositoryProvider = Provider<ReviewRepository>((ref) {
   return FirestoreReviewRepository(ref.watch(firestoreProvider));
@@ -19,6 +20,16 @@ final reviewRepositoryProvider = Provider<ReviewRepository>((ref) {
 final reviewsForUserProvider = StreamProvider.autoDispose
     .family<List<Review>, String>((ref, userId) {
       return ref.watch(reviewRepositoryProvider).watchForUser(userId);
+    });
+
+/// Reviews [uid] received in one role, so a provider's praise never stands
+/// for a client's reputation, nor the reverse.
+final reviewsReceivedAsProvider = StreamProvider.autoDispose
+    .family<List<Review>, ({String uid, bool asProvider})>((ref, key) {
+      return ref
+          .watch(reviewRepositoryProvider)
+          .watchForUser(key.uid)
+          .map((all) => reviewsReceivedAs(all, asProvider: key.asProvider));
     });
 
 /// Watches all reviews for a given booking (at most 2, one per role).
@@ -61,7 +72,9 @@ final clientReputationProvider = StreamProvider.autoDispose
       return ref
           .watch(reviewRepositoryProvider)
           .watchRecentForUser(userId, limit: kClientReputationWindow)
-          .map((reviews) {
+          .map((recent) {
+            // Only what providers wrote about this account as a client.
+            final reviews = reviewsReceivedAs(recent, asProvider: false);
             final sum = reviews.fold<int>(0, (acc, r) => acc + r.rating);
             return ratingDisplay(sum: sum, count: reviews.length);
           });
@@ -125,3 +138,20 @@ final hasReviewedProvider = StreamProvider.autoDispose.family<bool, String>((
       .watchForBooking(bookingId)
       .map((reviews) => reviews.any((r) => r.reviewerId == uid));
 });
+
+/// The current user's own review of [bookingId], so it can be shown back;
+/// null when none yet.
+final myReviewForBookingProvider = StreamProvider.autoDispose
+    .family<Review?, String>((ref, bookingId) {
+      final authState = ref.watch(authNotifierProvider).valueOrNull;
+      if (authState is! AuthAuthenticated) return Stream.value(null);
+      final uid = authState.user.id;
+      return ref.watch(reviewRepositoryProvider).watchForBooking(bookingId).map(
+        (reviews) {
+          for (final r in reviews) {
+            if (r.reviewerId == uid) return r;
+          }
+          return null;
+        },
+      );
+    });

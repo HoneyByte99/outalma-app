@@ -2,7 +2,7 @@
 // Verifies each CategoryId maps to the expected IconData and no two share
 // the same icon.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/src/domain/enums/category_id.dart';
 import 'package:outalma_app/src/features/shared/category_icon.dart';

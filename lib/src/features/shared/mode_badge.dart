@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -32,7 +32,7 @@ class _ModeBadgeState extends ConsumerState<ModeBadge> {
     final activeMode = ref.watch(activeModeProvider);
     final isClient = activeMode == ActiveMode.client;
     final label = isClient ? l10n.modeClient : l10n.modeProvider;
-    final color = _switching ? oc.icons : (isClient ? oc.primary : oc.success);
+    final color = _switching ? oc.icons : oc.primary;
 
     return Semantics(
       button: true,

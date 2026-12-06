@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 
+import '../shared/app_calendar_style.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app/app_spacing.dart';
 import '../../app/app_theme.dart';
@@ -11,12 +12,14 @@ import '../../app/router.dart';
 import '../../application/auth/auth_providers.dart';
 import '../../application/auth/auth_state.dart';
 import '../../application/provider/provider_providers.dart';
+import '../../domain/booking/service_time.dart';
 import '../../domain/enums/booking_status.dart';
 import '../shared/booking_status_label.dart';
 import '../../application/service/service_providers.dart';
 import '../../domain/models/blocked_slot.dart';
 import '../../domain/models/booking.dart';
 import '../shared/app_sheet.dart';
+import '../shared/confirm_sheet.dart';
 
 class ProviderCalendarPage extends ConsumerStatefulWidget {
   const ProviderCalendarPage({super.key});
@@ -55,9 +58,9 @@ class _ProviderCalendarPageState extends ConsumerState<ProviderCalendarPage> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showBlockSlotSheet(context),
         backgroundColor: oc.primary,
-        foregroundColor: Colors.white,
+        foregroundColor: context.oc.onFill,
         icon: const Icon(Icons.block_outlined, size: 20),
-        label: Text(l10n.bookingSchedule),
+        label: Text(l10n.calendarBlockAction),
       ),
       body: CustomScrollView(
         slivers: [
@@ -97,6 +100,7 @@ class _ProviderCalendarPageState extends ConsumerState<ProviderCalendarPage> {
           SliverToBoxAdapter(
             child: TableCalendar<Object>(
               locale: locale,
+              startingDayOfWeek: StartingDayOfWeek.monday,
               calendarFormat: CalendarFormat.month,
               availableCalendarFormats: {
                 CalendarFormat.month: l10n.calendarFormatMonth,
@@ -113,23 +117,8 @@ class _ProviderCalendarPageState extends ConsumerState<ProviderCalendarPage> {
               },
               onPageChanged: (focused) => _focusedDay = focused,
               eventLoader: (day) => _eventsForDay(day, bookings, blockedSlots),
-              calendarStyle: CalendarStyle(
-                todayDecoration: BoxDecoration(
-                  color: oc.primary.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
-                ),
-                todayTextStyle: TextStyle(color: oc.primary),
-                selectedDecoration: BoxDecoration(
-                  color: oc.primary,
-                  shape: BoxShape.circle,
-                ),
-                markerDecoration: BoxDecoration(
-                  color: oc.success,
-                  shape: BoxShape.circle,
-                ),
-                markerSize: 6,
-                markersMaxCount: 3,
-              ),
+              calendarStyle: appCalendarStyle(context, markerColor: oc.primary),
+              daysOfWeekStyle: appDaysOfWeekStyle(context),
               headerStyle: HeaderStyle(
                 formatButtonVisible: false,
                 titleCentered: true,
@@ -273,19 +262,13 @@ class _ProviderCalendarPageState extends ConsumerState<ProviderCalendarPage> {
     final events = <Object>[];
     for (final b in bookings) {
       if (b.scheduledAt != null &&
-          isSameDay(b.scheduledAt!, day) &&
+          isOnServiceDay(b.scheduledAt!, day) &&
           b.status.isActive) {
         events.add(b);
       }
     }
     for (final s in slots) {
-      if (isSameDay(s.date, day)) {
-        events.add(s);
-      } else if (s.endDate != null &&
-          day.isAfter(s.date.subtract(const Duration(days: 1))) &&
-          day.isBefore(s.endDate!.add(const Duration(days: 1)))) {
-        events.add(s);
-      }
+      if (s.coversDay(day)) events.add(s);
     }
     return events;
   }
@@ -293,7 +276,7 @@ class _ProviderCalendarPageState extends ConsumerState<ProviderCalendarPage> {
   Future<void> _showBlockSlotSheet(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final errorColor = context.oc.error;
-    final blockedMsg = AppLocalizations.of(context)!.bookingSchedule;
+    final blockedMsg = AppLocalizations.of(context)!.calendarBlockSaved;
     final errorMsg = AppLocalizations.of(context)!.bookingStartError;
     final result = await showAppSheet<BlockedSlot>(
       context: context,
@@ -343,19 +326,11 @@ class _DayDetailSliver extends ConsumerWidget {
     final oc = context.oc;
     final dayBookings = bookings.where((b) {
       return b.scheduledAt != null &&
-          isSameDay(b.scheduledAt!, day) &&
+          isOnServiceDay(b.scheduledAt!, day) &&
           b.status.isActive;
     }).toList()..sort((a, b) => a.scheduledAt!.compareTo(b.scheduledAt!));
 
-    final daySlots = blockedSlots.where((s) {
-      if (isSameDay(s.date, day)) return true;
-      if (s.endDate != null &&
-          day.isAfter(s.date.subtract(const Duration(days: 1))) &&
-          day.isBefore(s.endDate!.add(const Duration(days: 1)))) {
-        return true;
-      }
-      return false;
-    }).toList();
+    final daySlots = blockedSlots.where((s) => s.coversDay(day)).toList();
 
     if (dayBookings.isEmpty && daySlots.isEmpty) {
       return SliverToBoxAdapter(
@@ -386,24 +361,15 @@ class _DayDetailSliver extends ConsumerWidget {
             final authState = ref.read(authNotifierProvider).valueOrNull;
             if (authState is! AuthAuthenticated) return;
             final l10n = AppLocalizations.of(context)!;
-            final confirmed = await showDialog<bool>(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: Text(l10n.calendarDeleteSlotTitle),
-                content: Text(l10n.calendarDeleteSlotBody),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx, false),
-                    child: Text(l10n.bookingBack),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx, true),
-                    child: Text(l10n.calendarDeleteSlotConfirm),
-                  ),
-                ],
-              ),
+            final confirmed = await showConfirmSheet(
+              context,
+              title: l10n.calendarDeleteSlotTitle,
+              message: l10n.calendarDeleteSlotBody,
+              confirmLabel: l10n.calendarDeleteSlotConfirm,
+              cancelLabel: l10n.bookingBack,
+              destructive: true,
             );
-            if (confirmed == true) {
+            if (confirmed) {
               await ref
                   .read(providerRepositoryProvider)
                   .removeBlockedSlot(authState.user.id, s.id);
@@ -503,8 +469,9 @@ class _UpcomingBookingTile extends ConsumerWidget {
         .valueOrNull;
     final dateFmt = DateFormat('EEE d MMM', locale);
     final timeFmt = DateFormat('HH:mm', locale);
-    final dateStr = dateFmt.format(booking.scheduledAt!);
-    final timeStr = timeFmt.format(booking.scheduledAt!);
+    final slot = toServiceTime(booking.scheduledAt!);
+    final dateStr = dateFmt.format(slot);
+    final timeStr = timeFmt.format(slot);
 
     return GestureDetector(
       onTap: () => context.push(AppRoutes.bookingDeepLink(booking.id)),
@@ -536,7 +503,7 @@ class _UpcomingBookingTile extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    booking.scheduledAt!.day.toString(),
+                    slot.day.toString(),
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       color: oc.primary,
                       fontWeight: FontWeight.w700,
@@ -591,7 +558,7 @@ class _BookingTile extends ConsumerWidget {
         .valueOrNull;
     final timeFmt = DateFormat('HH:mm', locale);
     final timeStr = booking.scheduledAt != null
-        ? timeFmt.format(booking.scheduledAt!)
+        ? timeFmt.format(toServiceTime(booking.scheduledAt!))
         : '-';
 
     return GestureDetector(
@@ -655,9 +622,13 @@ class _BlockedSlotTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
     final timeFmt = DateFormat('HH:mm', locale);
+    final dayFmt = DateFormat('d MMM', locale);
     final label = slot.isFullDay
         ? l10n.calendarFullDay
-        : '${timeFmt.format(slot.date)} - ${timeFmt.format(slot.endDate!)}';
+        : slot.isMultiDay
+        ? '${dayFmt.format(slot.firstDay)} \u2192 ${dayFmt.format(slot.lastDay)}'
+        : '${timeFmt.format(slot.date.toUtc())} - '
+              '${timeFmt.format(slot.endDate!.toUtc())}';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -723,6 +694,9 @@ class _BlockSlotSheet extends StatefulWidget {
 class _BlockSlotSheetState extends State<_BlockSlotSheet> {
   late DateTime _startDate;
   int _durationDays = 1; // 1 = single day, >1 = multi-day
+
+  // Up to a month, so holidays of several weeks fit in one block.
+  static const _blockDurations = [1, 2, 3, 7, 14, 21, 30];
   bool _fullDay = true;
   int _startHour = 8;
   int _endHour = 18;
@@ -779,7 +753,7 @@ class _BlockSlotSheetState extends State<_BlockSlotSheet> {
             ),
             const SizedBox(height: 16),
             Text(
-              l10n.bookingSchedule,
+              l10n.calendarBlockTitle,
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 20),
@@ -823,15 +797,16 @@ class _BlockSlotSheetState extends State<_BlockSlotSheet> {
 
             // Duration
             Text(
-              l10n.zoneRadius,
+              l10n.calendarBlockDuration,
               style: Theme.of(context).textTheme.labelMedium,
             ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
-              children: [1, 2, 3, 5, 7].map((d) {
+              runSpacing: 8,
+              children: _blockDurations.map((d) {
                 final active = _durationDays == d;
-                final label = '$d';
+                final label = l10n.calendarBlockDays(d);
                 return ChoiceChip(
                   label: Text(label),
                   selected: active,
@@ -862,7 +837,7 @@ class _BlockSlotSheetState extends State<_BlockSlotSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      l10n.bookingSchedule,
+                      l10n.calendarFullDay,
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                   ),
@@ -910,7 +885,7 @@ class _BlockSlotSheetState extends State<_BlockSlotSheet> {
             TextField(
               controller: _reasonController,
               textInputAction: TextInputAction.done,
-              decoration: InputDecoration(hintText: l10n.onboardingBio),
+              decoration: InputDecoration(hintText: l10n.calendarBlockReason),
             ),
             const SizedBox(height: 20),
 

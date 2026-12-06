@@ -92,6 +92,13 @@ class FirestoreCollections {
         );
   }
 
+  /// A new message as written by the app: the server sets its time, so a
+  /// wrong phone clock cannot reorder the thread or stretch the edit window.
+  static Map<String, Object?> newMessageData(ChatMessage message) => {
+    ..._messageToFirestore(message),
+    'createdAt': FieldValue.serverTimestamp(),
+  };
+
   static CollectionReference<ChatMessage> chatMessages({
     required FirebaseFirestore db,
     required String chatId,
@@ -405,6 +412,8 @@ class FirestoreCollections {
       audioMessageUrl: data['audioMessageUrl'] as String?,
       cancelReason: data['cancelReason'] as String?,
       cancelledBy: data['cancelledBy'] as String?,
+      rejectReason: data['rejectReason'] as String?,
+      autoClosed: data['autoClosed'] == true,
     );
   }
 
@@ -444,6 +453,8 @@ class FirestoreCollections {
       // bookings today; this keeps the serializer aligned with the model).
       if (booking.cancelReason != null) 'cancelReason': booking.cancelReason,
       if (booking.cancelledBy != null) 'cancelledBy': booking.cancelledBy,
+      if (booking.rejectReason != null) 'rejectReason': booking.rejectReason,
+      if (booking.autoClosed) 'autoClosed': true,
     };
   }
 
@@ -606,6 +617,12 @@ class FirestoreCollections {
       createdAt: dateTimeFromFirestore(data['createdAt']),
     );
   }
+
+  /// A new review as written: the server stamps its time, as the rules ask.
+  static Map<String, Object?> newReviewData(Review review) => {
+    ..._reviewToFirestore(review),
+    'createdAt': FieldValue.serverTimestamp(),
+  };
 
   /// `hidden` IS written here, and always as the literal `false`, never as
   /// `review.hidden`.

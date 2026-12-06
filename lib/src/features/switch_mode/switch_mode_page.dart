@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -96,7 +96,7 @@ class _SwitchModePageState extends ConsumerState<SwitchModePage> {
                       icon: Icons.handyman_rounded,
                       title: l10n.modeProvider,
                       subtitle: l10n.modeProviderSubtitle,
-                      accentColor: oc.success,
+                      accentColor: oc.primary,
                       onTap: () => _selectMode(ActiveMode.provider),
                     ),
 

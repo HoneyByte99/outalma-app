@@ -15,10 +15,11 @@
 // the slot must be EMPTY. Showing "identity not verified" there publishes a
 // false claim about a provider who may well be verified, every time the network
 // coughs.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/l10n/app_localizations.dart';
+import 'package:outalma_app/src/app/app_localizations_delegates.dart';
 import 'package:outalma_app/src/app/app_theme.dart';
 import 'package:outalma_app/src/application/identity/identity_trust_providers.dart';
 import 'package:outalma_app/src/domain/enums/identity_trust_status.dart';
@@ -38,7 +39,7 @@ Widget _wrap(
       // host picks English and the assertions would test nothing.
       locale: const Locale('fr'),
       theme: AppTheme.light(),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: Center(
@@ -68,7 +69,7 @@ Widget wrapAllThree({TrustSignalStyle style = TrustSignalStyle.badge}) {
     child: MaterialApp(
       theme: AppTheme.light(),
       locale: const Locale('fr'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: Column(

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -119,13 +119,13 @@ class _ProviderOnboardingPageState
                   width: double.infinity,
                   height: 160,
                   decoration: BoxDecoration(
-                    color: oc.success.withValues(alpha: 0.08),
+                    color: oc.primary.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Icon(
                     Icons.handyman_rounded,
                     size: 72,
-                    color: oc.success,
+                    color: oc.primary,
                   ),
                 ),
                 const SizedBox(height: 28),
@@ -207,17 +207,17 @@ class _ProviderOnboardingPageState
                   child: ElevatedButton(
                     onPressed: _saving ? null : _activate,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: oc.success,
-                      foregroundColor: Colors.white,
+                      backgroundColor: oc.primary,
+                      foregroundColor: context.oc.onFill,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
                     child: _saving
-                        ? const SizedBox(
+                        ? SizedBox(
                             height: 20,
                             width: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: context.oc.onFill,
                             ),
                           )
                         : Text(

@@ -1,6 +1,6 @@
 // ScrollSafeCenter: a Center that scrolls when its box is too small.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/src/features/shared/scroll_safe_center.dart';
 

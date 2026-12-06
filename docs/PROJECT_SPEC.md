@@ -1,6 +1,7 @@
 # Outalma — Spec MVP
 
 Marketplace de services à domicile (client ↔ provider), une seule app, France + Sénégal.
+Les prestations ont lieu au Sénégal (décision du 6 décembre 2026) : un rendez-vous se donne à l'heure de Dakar, quel que soit le fuseau du téléphone.
 Cibles : Android, iOS, Web — même codebase Flutter.
 Scope MVP : 100-1 000 users. Pas de paiement intégré.
 
@@ -15,14 +16,17 @@ Scope MVP : 100-1 000 users. Pas de paiement intégré.
    requested → accepted    (provider: acceptBooking)
    requested → rejected    (provider: rejectBooking)
    requested → cancelled   (client OU provider: cancelBooking)
-   accepted  → in_progress (provider: markInProgress)
-   in_progress → done      (client: confirmDone)
+   accepted  → in_progress (provider: markInProgress, au plus tôt une heure avant scheduledAt)
+   accepted  → cancelled   (client OU provider: cancelBooking, motif facultatif)
+   in_progress → done      (client: confirmDone ; ou système 48 h après max(startedAt, scheduledAt))
+   in_progress → cancelled (client OU provider: cancelBooking, motif facultatif)
+   requested   → cancelled (système : expireStaleRequests, créneau passé sans réponse)
    ```
-   Pas d'annulation après accept en MVP. Pas d'autre transition directe.
+   Une réservation s'annule par l'un ou l'autre tant qu'elle est active (`requested`, `accepted`, `in_progress`) ; l'annulation enregistre `cancelledBy` et, s'il est donné, `cancelReason`. Une demande dont le créneau est passé ne peut plus être acceptée ; le système l'annule (`cancelledBy: "system"`, `cancelReason: "expired"`) et prévient les deux parties. Un refus peut porter un mot pour le client (`rejectReason`). 24 h après le début d'une prestation non confirmée, le client reçoit un rappel (confirmer ou signaler) ; à 48 h elle est clôturée (`autoClosed`), et les notifications et le suivi le disent. `done`, `rejected` et `cancelled` sont terminaux. Pas d'autre transition directe.
 
-3. **Chat booking-gated.** Pas de messagerie libre. Un chat est créé uniquement par `acceptBooking()`. Inaccessible avant et après annulation/rejet.
+3. **Chat booking-gated.** Pas de messagerie libre. Un chat est créé uniquement par `acceptBooking()` : il n'existe donc pas pour une demande rejetée ou annulée avant acceptation. Après `done` ou une annulation postérieure à l'acceptation, il reste lisible par les participants comme historique, en lecture seule.
 
-4. **Téléphone privé (BlaBlaCar).** Le numéro n'est jamais public. Il devient lisible pour les deux participants dès que le booking est `accepted`, et reste lisible jusqu'à `done`.
+4. **Téléphone privé (BlaBlaCar).** Le numéro n'est jamais public. Une fois le booking `accepted`, chaque participant peut choisir de partager le sien, après confirmation, tant que la prestation n'est pas terminée ; il peut le retirer à tout moment. Un numéro partagé reste lisible par l'autre participant, `done` compris.
 
 5. **Server-authoritative.** Toutes les transitions de statut passent par Cloud Functions. Le client ne peut jamais écrire `status` directement.
 
@@ -49,7 +53,7 @@ Scope MVP : 100-1 000 users. Pas de paiement intégré.
 - Service detail + zones de service (multi-zones avec lat/lng/rayon)
 - Créer une demande de booking (date structurée `scheduledAt` + adresse autocomplete + message libre)
 - Détection de conflits (bookings existants + créneaux bloqués du provider)
-- Suivi booking (timeline de statuts) + annulation si `status=requested`
+- Suivi booking (timeline de statuts) + annulation tant que la réservation est active (motif facultatif après acceptation)
 - Mini calendrier des bookings en cours (TableCalendar 2 semaines)
 - Chat (après accept uniquement) : texte, images (galerie + caméra), messages vocaux
 - Laisser un avis (après done)
@@ -200,8 +204,13 @@ Collection racine (pas de sous-collection).
 | `acceptedAt` | Timestamp? | Défini par `acceptBooking()` |
 | `rejectedAt` | Timestamp? | Défini par `rejectBooking()` |
 | `cancelledAt` | Timestamp? | Défini par `cancelBooking()` |
+| `cancelledBy` | String? | uid de la partie qui a annulé, défini par `cancelBooking()`, ou `"system"` pour une demande expirée |
+| `cancelReason` | String? | Motif facultatif (500 caractères au plus), défini par `cancelBooking()` ; `"expired"` pour une demande expirée |
+| `rejectReason` | String? | Mot facultatif au client (500 caractères au plus), défini par `rejectBooking()` |
 | `startedAt` | Timestamp? | Défini par `markInProgress()` |
-| `doneAt` | Timestamp? | Défini par `confirmDone()` |
+| `doneAt` | Timestamp? | Défini par `confirmDone()` ou par la clôture automatique |
+| `autoClosed` / `closedBy` | bool / String | Posés par `autoCloseStaleBookings` (`closedBy: "system"`) |
+| `doneReminderSentAt` | Timestamp? | Rappel « confirmez ou signalez » envoyé au client, 24 h après le début |
 
 ### `chats/{chatId}`
 Créé exclusivement par `acceptBooking()`. ID dérivé : `chat_{bookingId}`.
@@ -233,10 +242,12 @@ Créé exclusivement par `acceptBooking()`. ID dérivé : `chat_{bookingId}`.
 | `revieweeId` | String | UID de la personne notée |
 | `reviewerRole` | String | "client" ou "provider" |
 | `rating` | int | 1 à 5 |
-| `comment` | String? | Texte libre |
-| `createdAt` | Timestamp | UTC |
+| `comment` | String? | Texte libre, 1000 caractères au plus |
+| `categoryId` | String? | Catégorie du service noté |
+| `hidden` | bool | Toujours `false` à la création ; seul un admin le passe à `true` |
+| `createdAt` | Timestamp | Heure du serveur (la règle exige `request.time`) |
 
-Un booking génère au plus 2 documents review (un par sens).
+Un booking génère au plus 2 documents review (un par sens). La règle n'accepte que ces champs, un `reviewerRole` conforme au côté de l'auteur dans la réservation, et ferme les avis 14 jours après `doneAt`.
 
 ### `bookings/{bookingId}/phoneShares/{uid}`
 | Champ | Type | Notes |
@@ -246,6 +257,7 @@ Un booking génère au plus 2 documents review (un par sens).
 
 L'ID du document est le UID de l'utilisateur dont le numéro est partagé.
 Lisible par les participants dès que `status ∈ {accepted, in_progress, done}`.
+Le partage est volontaire et confirmé : création seulement en `accepted` ou `in_progress`, retrait par son auteur à tout moment.
 
 ### `reports/{reportId}`
 | Champ | Type | Notes |
@@ -285,9 +297,9 @@ Deny-by-default. Règles complètes dans `firebase/firestore.rules`.
 | `service_types` | Lecture publique ; écriture = admin |
 | `bookings` | Lecture = participants ou admin ; **statut non modifiable par le client** — Cloud Functions seulement |
 | `chats` | Lecture/écriture = participants ou admin ; création par Cloud Function uniquement |
-| `chats/messages` | Lecture = participants ; création = participant authentifié (senderId = uid) ; text OU mediaUrl requis |
-| `phoneShares` | Lisible si `status ∈ {accepted, in_progress, done}` et participant |
-| `reviews` | Lecture publique ; création = reviewer authentifié, une fois par sens par booking |
+| `chats/messages` | Lecture = participants ; création = participant authentifié (senderId = uid), réservation ni terminée ni annulée, champs de l'app seulement, type text, image ou voice, `createdAt` = heure serveur, `readBy` vide ; text OU mediaUrl requis ; accusé de lecture = ajout de son seul uid |
+| `phoneShares` | Lisible si `status ∈ {accepted, in_progress, done}` et participant ; création par l'auteur en `accepted` ou `in_progress` ; suppression par l'auteur ; illisible entre deux comptes bloqués (chacun lit le sien) ; liste réservée aux admins, l'app lit chaque partage par son id |
+| `reviews` | Lecture publique ; création = reviewer authentifié, une fois par sens par booking, champs de l'app seuls, heure du serveur, 14 jours après la fin au plus |
 | `reports` | Création = tout utilisateur authentifié ; lecture/modération = admin |
 | `notifications` | Lecture/écriture = owner uniquement |
 
@@ -308,9 +320,9 @@ Deny-by-default. Règles complètes dans `firebase/firestore.rules`.
 | Fonction | Déclencheur | Préconditions | Effet |
 |---|---|---|---|
 | `createBooking(providerId, serviceId, requestMessage, scheduledAt?, schedule?, addressSnapshot?)` | Client | Auth requis, scheduledAt doit être futur si fourni | Crée booking status=requested, stocke `reminded24h=false`, `reminded1h=false` |
-| `acceptBooking(bookingId)` | Provider | status=requested, appelant=provider (ou admin) | status=accepted, crée chat, set chatId + acceptedAt |
-| `rejectBooking(bookingId)` | Provider | status=requested, appelant=provider (ou admin) | status=rejected, set rejectedAt |
-| `cancelBooking(bookingId)` | Client ou Provider | status=requested, appelant=participant (ou admin) | status=cancelled, set cancelledAt |
+| `acceptBooking(bookingId)` | Provider | status=requested, appelant=provider (ou admin), scheduledAt encore à venir | status=accepted, crée chat, set chatId + acceptedAt |
+| `rejectBooking(bookingId, reason?)` | Provider | status=requested, appelant=provider (ou admin) | status=rejected, set rejectedAt, rejectReason si donné |
+| `cancelBooking(bookingId, reason?)` | Client ou Provider | status ∈ {requested, accepted, in_progress}, appelant=participant (ou admin) | status=cancelled, set cancelledAt, cancelledBy, cancelReason si donné |
 | `markInProgress(bookingId)` | Provider | status=accepted, appelant=provider (ou admin) | status=in_progress, set startedAt |
 | `confirmDone(bookingId)` | Client | status=in_progress, appelant=client (ou admin) | status=done, set doneAt |
 | `setAdminClaim(uid, admin)` | Admin | Appelant=admin | Pose ou retire le custom claim admin |

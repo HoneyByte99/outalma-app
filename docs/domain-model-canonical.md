@@ -26,9 +26,18 @@ State machine:
 requested → accepted → in_progress → done
 requested → rejected
 requested → cancelled
+accepted → cancelled
+in_progress → cancelled
 ```
 
-No cancellation after `accepted` in MVP.
+Either party can cancel while the booking is active (`requested`, `accepted`,
+`in_progress`); `cancelBooking()` records `cancelledBy` and an optional
+`cancelReason`. `done`, `rejected` and `cancelled` are terminal. An
+unconfirmed `in_progress` booking is closed to `done` by the system 48h after
+the later of `startedAt` and `scheduledAt` (`autoClosed: true`), with a
+reminder to the client at 24h. A `requested` booking whose `scheduledAt` has
+passed can no longer be accepted and is cancelled by the system
+(`cancelledBy: "system"`, `cancelReason: "expired"`).
 
 These names must match exactly across:
 - Dart enum values
@@ -41,7 +50,7 @@ These names must match exactly across:
 
 ## AppUser
 
-Firestore collection: `users/{uid}`
+Firestore collection: `users/{uid}`, readable by its owner and staff only (it holds the email and phone number). Everyone else reads names and avatars from `public_profiles`.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -49,7 +58,7 @@ Firestore collection: `users/{uid}`
 | `displayName` | String | Public display name |
 | `photoPath` | String? | The HTTPS download URL of the uploaded photo, not a Storage path. The name is a legacy misnomer; corrected here on 2026-09-02 after being wrong since the field shipped. |
 | `email` | String | From Firebase Auth |
-| `phoneE164` | String? | Private : never exposed publicly |
+| `phoneE164` | String? | Private. Written only by Cloud Functions: at phone sign-up, or by `changeMyPhone` after a code sent to the new number. |
 | `country` | String | "FR" or "SN" |
 | `activeMode` | String | "client" or "provider", the current UI switch state |
 | `pushToken` | String? | FCM token for notifications |
@@ -168,7 +177,7 @@ Firestore collection: `bookings/{bookingId}` (top-level, not subcollection)
 | `serviceId` | String | Reference to the service |
 | `status` | String | See BookingStatus above |
 | `requestMessage` | String | Free-text message from client |
-| `scheduledAt` | Timestamp? | Structured date/time for the appointment (preferred) |
+| `scheduledAt` | Timestamp? | Structured date/time for the appointment (preferred). An instant; picked, shown and reminded at the service location's clock, Africa/Dakar (UTC+0, no DST), whatever the device zone (lib/src/domain/booking/service_time.dart). Event times (createdAt, messages, timeline, notifications) show in the device zone. |
 | `schedule` | Map? | Legacy slot info (freeform, kept for backwards compat) |
 | `addressSnapshot` | Map? | Client address at time of booking. Shape: `{address: string, lat?: number, lng?: number}` : coordinates come from Google Places when the user picks an autocomplete suggestion and power the distance estimate + directions button on the booking detail page. |
 | `chatId` | String? | Set by `acceptBooking()` Cloud Function |
@@ -178,7 +187,12 @@ Firestore collection: `bookings/{bookingId}` (top-level, not subcollection)
 | `acceptedAt` | Timestamp? | UTC : set by acceptBooking() |
 | `rejectedAt` | Timestamp? | UTC : set by rejectBooking() |
 | `cancelledAt` | Timestamp? | UTC : set by cancelBooking() |
-| `startedAt` | Timestamp? | UTC : set by markInProgress() |
+| `cancelledBy` | String? | uid of the party who cancelled, set by cancelBooking(); `"system"` for an expired request |
+| `cancelReason` | String? | Optional reason (max 500 chars), set by cancelBooking(); `"expired"` for an expired request |
+| `rejectReason` | String? | Optional word to the client (max 500 chars), set by rejectBooking() |
+| `autoClosed` | bool? | true when autoCloseStaleBookings closed it (with `closedBy: "system"`) |
+| `doneReminderSentAt` | Timestamp? | When the 24h confirm-or-report reminder went to the client |
+| `startedAt` | Timestamp? | UTC : set by markInProgress(), allowed from one hour before `scheduledAt` |
 | `doneAt` | Timestamp? | UTC : set by confirmDone() |
 
 `userId` is NOT used, fields are `customerId` and `providerId`.
@@ -385,3 +399,8 @@ PhoneShare documents are readable by booking participants when:
 booking.status ∈ { accepted, in_progress, done }
 ```
 Not when: `requested`, `rejected`, `cancelled`.
+
+Sharing is voluntary and confirmed: a participant shares their own account
+number after a confirmation sheet, only while `status ∈ { accepted,
+in_progress }`. The sharer can delete their document at any time, after
+`done` too; nobody else but an admin can.

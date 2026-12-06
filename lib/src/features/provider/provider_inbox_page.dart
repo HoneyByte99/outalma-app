@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -6,12 +6,19 @@ import 'package:intl/intl.dart';
 import '../../app/app_theme.dart';
 import '../../app/router.dart';
 import '../../core/utils/date_utils.dart' as date_utils;
+import '../shared/notification_prompt.dart';
+import '../shared/booking_status_pill.dart';
 import '../shared/mode_badge.dart';
+import '../shared/user_avatar.dart';
 import '../../application/provider/provider_providers.dart';
 import '../../application/service/service_providers.dart';
-import '../../domain/enums/booking_status.dart';
+import '../../application/user/public_profile_providers.dart';
+import '../../domain/booking/booking_order.dart';
+import '../../domain/booking/service_time.dart';
 import '../../domain/models/booking.dart';
-import '../shared/booking_status_label.dart';
+import '../shared/soft_top_edge.dart';
+import '../shared/large_title_app_bar.dart';
+import '../shared/scroll_fold.dart';
 import '../review/rating_summary.dart';
 import '../../../l10n/app_localizations.dart';
 
@@ -30,6 +37,15 @@ class _ProviderInboxPageState extends ConsumerState<ProviderInboxPage>
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
+    // Where requests arrive is where being told about them makes sense.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      askForNotificationsInContext(
+        context,
+        ref,
+        message: AppLocalizations.of(context)!.notifPromptProvider,
+      );
+    });
   }
 
   @override
@@ -42,50 +58,58 @@ class _ProviderInboxPageState extends ConsumerState<ProviderInboxPage>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
+    final tabBar = TabBar(
+      controller: _tabController,
+      // Fill the full width: 3 fixed tabs share the bar evenly.
+      tabs: [
+        Tab(
+          icon: const Icon(Icons.inbox_outlined, size: 18),
+          text: l10n.inboxTabRequests,
+        ),
+        Tab(
+          icon: const Icon(Icons.hourglass_empty_outlined, size: 18),
+          text: l10n.inboxTabActive,
+        ),
+        Tab(
+          icon: const Icon(Icons.history_rounded, size: 18),
+          text: l10n.inboxTabCompleted,
+        ),
+      ],
+    );
     return Scaffold(
       backgroundColor: oc.background,
-      body: NestedScrollView(
-        headerSliverBuilder: (context, _) => [
-          SliverAppBar(
-            floating: true,
-            backgroundColor: oc.background,
-            surfaceTintColor: Colors.transparent,
-            title: Text(
-              l10n.inboxTitle,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            actions: [
-              const ModeBadge(),
-              IconButton(
-                onPressed: () => context.push(AppRoutes.providerCalendar),
-                icon: const Icon(Icons.calendar_month_outlined),
-                tooltip: l10n.inboxCalendarTooltip,
-              ),
-              const SizedBox(width: 4),
-            ],
-            bottom: TabBar(
-              controller: _tabController,
-              // Fill the full width: 3 fixed tabs share the bar evenly.
-              tabs: [
-                Tab(
-                  icon: const Icon(Icons.inbox_outlined, size: 18),
-                  text: l10n.inboxTabRequests,
+      // The tabs fold on scroll down and come back on scroll up, like the tab bar.
+      body: ScrollFold(
+        builder: (context, fold) => NestedScrollView(
+          controller: fold.outer,
+          headerSliverBuilder: (context, _) => [
+            LargeTitleSliverAppBar(
+              title: l10n.inboxTitle,
+              actions: [
+                const ModeBadge(),
+                IconButton(
+                  onPressed: () => context.push(AppRoutes.providerCalendar),
+                  icon: const Icon(Icons.calendar_month_outlined),
+                  tooltip: l10n.inboxCalendarTooltip,
                 ),
-                Tab(
-                  icon: const Icon(Icons.hourglass_empty_outlined, size: 18),
-                  text: l10n.inboxTabActive,
-                ),
-                Tab(
-                  icon: const Icon(Icons.history_rounded, size: 18),
-                  text: l10n.inboxTabCompleted,
-                ),
+                const SizedBox(width: 4),
               ],
+              bottom: tabBar,
+              bottomReveal: fold.reveal,
+            ),
+          ],
+          body: SoftTopEdge(
+            overlap: fold.cover(
+              LargeTitleSliverAppBar.foldedHeight(
+                context,
+                bottomHeight: tabBar.preferredSize.height * fold.reveal,
+              ),
+            ),
+            child: TabBarView(
+              controller: _tabController,
+              children: const [_RequestsTab(), _ActiveTab(), _CompletedTab()],
             ),
           ),
-        ],
-        body: TabBarView(
-          controller: _tabController,
-          children: const [_RequestsTab(), _ActiveTab(), _CompletedTab()],
         ),
       ),
     );
@@ -111,10 +135,14 @@ class _RequestsTab extends ConsumerWidget {
         if (bookings.isEmpty) {
           return const _EmptyState(kind: _InboxEmptyKind.requests);
         }
-        final sorted = [...bookings]
-          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        final sorted = [...bookings]..sort(byAppointment);
         return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            32 + MediaQuery.paddingOf(context).bottom,
+          ),
           itemCount: sorted.length,
           separatorBuilder: (_, __) => const SizedBox(height: 12),
           itemBuilder: (context, i) => _InboxCard(booking: sorted[i]),
@@ -147,7 +175,12 @@ class _ActiveTab extends ConsumerWidget {
         final sorted = [...bookings]
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
         return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            32 + MediaQuery.paddingOf(context).bottom,
+          ),
           itemCount: sorted.length,
           separatorBuilder: (_, __) => const SizedBox(height: 12),
           itemBuilder: (context, i) => _InboxCard(booking: sorted[i]),
@@ -182,7 +215,12 @@ class _CompletedTab extends ConsumerWidget {
         final sorted = [...bookings]
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
         return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            32 + MediaQuery.paddingOf(context).bottom,
+          ),
           itemCount: sorted.length,
           separatorBuilder: (_, __) => const SizedBox(height: 12),
           itemBuilder: (context, i) => _InboxCard(booking: sorted[i]),
@@ -207,6 +245,11 @@ class _InboxCard extends ConsumerWidget {
     final oc = context.oc;
     final serviceAsync = ref.watch(serviceDetailProvider(booking.serviceId));
     final serviceTitle = serviceAsync.valueOrNull?.title ?? '---';
+    // Who is asking comes first: a provider answers a person, not a listing.
+    final client = ref
+        .watch(publicProfileByIdProvider(booking.customerId))
+        .valueOrNull;
+    final clientName = client?.displayName.trim() ?? '';
 
     return GestureDetector(
       onTap: () => context.push(AppRoutes.providerBookingDetail(booking.id)),
@@ -222,29 +265,35 @@ class _InboxCard extends ConsumerWidget {
           children: [
             Row(
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: oc.primary.withValues(alpha: 0.08),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.person_outline,
-                    size: 20,
-                    color: oc.primary,
-                  ),
+                UserAvatar(
+                  displayName: clientName,
+                  photoPath: client?.photoPath,
+                  avatarId: client?.avatarId,
+                  radius: 20,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (clientName.isNotEmpty)
+                        Text(
+                          clientName,
+                          key: const Key('inbox-card-client'),
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(fontWeight: FontWeight.w600),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       Text(
                         serviceTitle,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: clientName.isNotEmpty
+                            ? Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: oc.primaryText,
+                              )
+                            : Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -260,7 +309,7 @@ class _InboxCard extends ConsumerWidget {
                             DateFormat(
                               'd MMM à HH:mm',
                               'fr_FR',
-                            ).format(booking.scheduledAt!),
+                            ).format(toServiceTime(booking.scheduledAt!)),
                           ),
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
@@ -278,7 +327,10 @@ class _InboxCard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Flexible(flex: 0, child: _StatusChip(status: booking.status)),
+                Flexible(
+                  flex: 0,
+                  child: BookingStatusPill(status: booking.status),
+                ),
                 Icon(Icons.chevron_right_rounded, color: oc.icons, size: 20),
               ],
             ),
@@ -322,47 +374,6 @@ class _InboxCard extends ConsumerWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Status chip
-// ---------------------------------------------------------------------------
-
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.status});
-
-  final BookingStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final oc = context.oc;
-    final color = switch (status) {
-      BookingStatus.requested => oc.warning,
-      BookingStatus.accepted => oc.primary,
-      BookingStatus.inProgress => oc.statusInProgress,
-      BookingStatus.done => oc.success,
-      BookingStatus.rejected => oc.secondaryText,
-      BookingStatus.cancelled => oc.secondaryText,
-      BookingStatus.unknown => oc.secondaryText,
-    };
-    final label = status.labelOf(l10n);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: color,
-          fontWeight: FontWeight.w600,
         ),
       ),
     );

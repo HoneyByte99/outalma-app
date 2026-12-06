@@ -4,7 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +14,7 @@ import 'firebase_options.dart';
 import 'src/app/app.dart';
 import 'src/application/onboarding/onboarding_provider.dart';
 import 'src/core/utils/crash_reporting.dart';
+import 'src/data/firebase_emulators.dart';
 
 /// Background / terminated FCM handler. The notification itself is displayed by
 /// the OS (our pushes carry a `notification` block), so this is a no-op beyond
@@ -22,7 +23,9 @@ import 'src/core/utils/crash_reporting.dart';
 /// data-only handling.
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await Firebase.initializeApp(
+    options: firebaseOptionsFor(DefaultFirebaseOptions.currentPlatform),
+  );
 }
 
 Future<void> main() async {
@@ -44,10 +47,14 @@ Future<void> main() async {
       svg.cache.maximumSize = 150;
 
       final results = await Future.wait([
-        Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform),
+        Firebase.initializeApp(
+          options: firebaseOptionsFor(DefaultFirebaseOptions.currentPlatform),
+        ),
         initializeDateFormatting('fr_FR'),
         readOnboardingDone(),
       ]);
+
+      await connectFirebaseEmulators();
 
       // Register the background message handler once Firebase is ready.
       FirebaseMessaging.onBackgroundMessage(

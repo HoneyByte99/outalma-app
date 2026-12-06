@@ -11,7 +11,7 @@
 // scroll-into-view, which EditableText drives from the raw view metrics, not
 // from MediaQuery. That part is checked on the simulator during the smoke.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Reference device of the keyboard audit: 375x667 logical, keyboard 291 px.

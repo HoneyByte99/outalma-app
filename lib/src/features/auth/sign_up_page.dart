@@ -1,11 +1,12 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/app_theme.dart';
 import '../../app/router.dart';
+import '../../application/onboarding/onboarding_provider.dart';
 import '../../application/auth/auth_notifier.dart';
 import '../../application/auth/auth_providers.dart';
 import '../../application/theme/theme_provider.dart';
@@ -70,8 +71,11 @@ class _SignUpPageState extends ConsumerState<SignUpPage>
 
   /// Consent must precede account creation (legal/RGPD). Returns false (and
   /// shows an error) when the user hasn't accepted the terms.
+  /// The onboarding already collected the consent on this device.
+  bool get _consentGivenAtOpening => ref.read(onboardingDoneProvider);
+
   bool _ensureTermsAccepted() {
-    if (_termsAccepted) return true;
+    if (_termsAccepted || _consentGivenAtOpening) return true;
     _showError(AppLocalizations.of(context)!.introTermsRequired);
     return false;
   }
@@ -572,7 +576,19 @@ class _SignUpPageState extends ConsumerState<SignUpPage>
                 ],
 
                 // ---- Consent (must precede account creation) ----
-                if (_mode == _AuthMode.mail ||
+                // Given once: at the opening of the app on this device.
+                if ((_mode == _AuthMode.mail ||
+                        _phoneStep == _PhoneStep.enterDetails) &&
+                    _consentGivenAtOpening) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    l10n.signUpTermsAlreadyAccepted,
+                    key: const Key('sign-up-terms-already-accepted'),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
+                  ),
+                ] else if (_mode == _AuthMode.mail ||
                     _phoneStep == _PhoneStep.enterDetails) ...[
                   const SizedBox(height: 16),
                   Row(
@@ -773,7 +789,7 @@ class GenderSelector extends StatelessWidget {
                 Icon(
                   icon,
                   size: 18,
-                  color: isActive ? Colors.white : oc.secondaryText,
+                  color: isActive ? context.oc.onFill : oc.secondaryText,
                 ),
                 const SizedBox(width: 8),
                 // The word IS printed here, unlike on the catalogue card: this
@@ -783,7 +799,7 @@ class GenderSelector extends StatelessWidget {
                   label,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: isActive ? Colors.white : oc.secondaryText,
+                    color: isActive ? context.oc.onFill : oc.secondaryText,
                   ),
                 ),
               ],
@@ -864,14 +880,14 @@ class _AuthModeToggle extends StatelessWidget {
               Icon(
                 icon,
                 size: 18,
-                color: isActive ? Colors.white : oc.secondaryText,
+                color: isActive ? context.oc.onFill : oc.secondaryText,
               ),
               const SizedBox(width: 8),
               Text(
                 label,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: isActive ? Colors.white : oc.secondaryText,
+                  color: isActive ? context.oc.onFill : oc.secondaryText,
                 ),
               ),
             ],

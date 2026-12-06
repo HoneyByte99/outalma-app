@@ -1,8 +1,11 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:uikit_tab_bar/uikit_tab_bar.dart';
 
 import '../application/auth/auth_providers.dart';
 import '../application/auth/auth_state.dart';
@@ -12,6 +15,7 @@ import '../application/provider/provider_providers.dart';
 import '../application/user/user_providers.dart';
 import '../domain/enums/active_mode.dart';
 import '../features/auth/auth_prompt.dart';
+import '../features/shared/app_sheet.dart';
 import '../features/shared/open_settings.dart';
 import '../../l10n/app_localizations.dart';
 import 'app_theme.dart';
@@ -45,15 +49,37 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell>
     with WidgetsBindingObserver {
+  final _barController = UIKitTabBarController();
+  final _expandPulse = ValueNotifier(false);
+  bool _barInWindow = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _barController.geometry.addListener(_onBarGeometry);
+  }
+
+  void _onBarGeometry() {
+    if (_barInWindow || !_barController.geometry.value.isNative) return;
+    setState(() => _barInWindow = true);
+  }
+
+  /// UIKit expands the bar again only at the top. Leaving the minimize behavior for one frame expands it, and keeps the next scroll down able to shrink it.
+  void _expandOnScrollUp(ScrollDirection direction) {
+    if (direction != ScrollDirection.forward || _expandPulse.value) return;
+    _expandPulse.value = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _expandPulse.value = false;
+    });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _barController.geometry.removeListener(_onBarGeometry);
+    _expandPulse.dispose();
+    _barController.dispose();
     super.dispose();
   }
 
@@ -118,7 +144,7 @@ class _AppShellState extends ConsumerState<AppShell>
         : _clientDestinations(l10n, clientActiveCount);
 
     final oc = context.oc;
-    final accent = isProvider ? oc.success : oc.primary;
+    final accent = oc.primary;
 
     // Material 3 NavigationBar (A.7): cleaner active state via a pill
     // indicator behind the selected icon, smoother transitions, better
@@ -131,14 +157,47 @@ class _AppShellState extends ConsumerState<AppShell>
     // the OS prompt, so a banner then would be premature and misleading.
     final showNotifBanner = notifStatus == AuthorizationStatus.denied;
 
+    final body = Column(
+      children: [
+        if (showNotifBanner)
+          SafeArea(bottom: false, child: _NotifDisabledBanner(l10n: l10n)),
+        Expanded(child: shell),
+      ],
+    );
+
+    // iOS 26+: system glass bar, kept outside the Scaffold that resizes for the keyboard.
+    if (UIKitTabBar.isNativeSupported) {
+      // UIKit measures the labels set before the bar has its width, and cuts them: they are sent again once it is laid out.
+      final remeasure = _barInWindow ? nativeLabelRemeasure : '';
+      return ListenableBuilder(
+        listenable: Listenable.merge([openAppSheets, _expandPulse]),
+        builder: (context, _) => UIKitTabScaffold(
+          controller: _barController,
+          tabBar: UIKitTabBar(
+            tabs: isProvider
+                ? nativeProviderTabs(l10n, providerInboxCount, remeasure)
+                : nativeClientTabs(l10n, clientActiveCount, remeasure),
+            selectedId: '$currentLogical',
+            // A guest tap leaves selectedId unchanged, so the bar snaps back.
+            onSelected: (id) => onTap(int.parse(id)),
+            onReselect: (id) => onTap(int.parse(id)),
+            // A sheet's drag must not shrink the bar; a one-frame pulse expands it on scroll up.
+            minimizeBehavior: openAppSheets.value > 0 || _expandPulse.value
+                ? UIKitTabBarMinimizeBehavior.never
+                : UIKitTabBarMinimizeBehavior.onScrollDown,
+            style: UIKitTabBarStyle(tintColor: accent, selectedColor: accent),
+          ),
+          body: NestedScrollForwarder(
+            controller: _barController,
+            onUserScroll: _expandOnScrollUp,
+            child: BarInsetYieldsToKeyboard(child: Scaffold(body: body)),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
-      body: Column(
-        children: [
-          if (showNotifBanner)
-            SafeArea(bottom: false, child: _NotifDisabledBanner(l10n: l10n)),
-          Expanded(child: shell),
-        ],
-      ),
+      body: body,
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: oc.border, width: 1)),
@@ -268,6 +327,130 @@ List<NavigationDestination> _providerDestinations(
   ];
 }
 
+/// Tabs of the native bar in client mode, ids being the logical indexes.
+@visibleForTesting
+List<UIKitTab> nativeClientTabs(
+  AppLocalizations l10n,
+  int activeCount, [
+  String remeasure = '',
+]) => [
+  UIKitTab(
+    id: '0',
+    label: l10n.navHome + remeasure,
+    icon: const UIKitTabIcon.symbol('house'),
+    selectedIcon: const UIKitTabIcon.symbol('house.fill'),
+  ),
+  UIKitTab(
+    id: '1',
+    label: l10n.navBookings + remeasure,
+    icon: const UIKitTabIcon.symbol('calendar'),
+    badge: _badge(activeCount),
+  ),
+  ..._sharedNativeTabs(l10n, remeasure),
+];
+
+/// Tabs of the native bar in provider mode, ids being the logical indexes.
+@visibleForTesting
+List<UIKitTab> nativeProviderTabs(
+  AppLocalizations l10n,
+  int inboxCount, [
+  String remeasure = '',
+]) => [
+  UIKitTab(
+    id: '0',
+    label: l10n.navDashboard + remeasure,
+    icon: const UIKitTabIcon.symbol('square.grid.2x2'),
+    selectedIcon: const UIKitTabIcon.symbol('square.grid.2x2.fill'),
+  ),
+  UIKitTab(
+    id: '1',
+    label: l10n.navMissions + remeasure,
+    icon: const UIKitTabIcon.symbol('tray'),
+    selectedIcon: const UIKitTabIcon.symbol('tray.fill'),
+    badge: _badge(inboxCount),
+  ),
+  ..._sharedNativeTabs(l10n, remeasure),
+];
+
+/// Invisible mark appended to the labels to make UIKit lay them out again.
+const nativeLabelRemeasure = '\u200B';
+
+List<UIKitTab> _sharedNativeTabs(AppLocalizations l10n, String remeasure) => [
+  UIKitTab(
+    id: '2',
+    label: l10n.navChats + remeasure,
+    icon: const UIKitTabIcon.symbol('bubble.left.and.bubble.right'),
+    selectedIcon: const UIKitTabIcon.symbol(
+      'bubble.left.and.bubble.right.fill',
+    ),
+  ),
+  UIKitTab(
+    id: '3',
+    label: l10n.navProfile + remeasure,
+    icon: const UIKitTabIcon.symbol('person'),
+    selectedIcon: const UIKitTabIcon.symbol('person.fill'),
+  ),
+];
+
+String? _badge(int count) => count > 0 ? '$count' : null;
+
+/// Hands the bar the lists nested in a TabBarView or NestedScrollView, which the package skips.
+class NestedScrollForwarder extends StatelessWidget {
+  const NestedScrollForwarder({
+    super.key,
+    required this.controller,
+    required this.child,
+    this.onUserScroll,
+  });
+
+  final UIKitTabBarController controller;
+  final Widget child;
+
+  /// Direction of each vertical drag or fling the user starts, at any depth.
+  final ValueChanged<ScrollDirection>? onUserScroll;
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        if (n is UserScrollNotification &&
+            n.metrics.axis == Axis.vertical &&
+            n.direction != ScrollDirection.idle) {
+          onUserScroll?.call(n.direction);
+        }
+        final context = n.context;
+        if (n.depth > 0 &&
+            n.metrics.axis == Axis.vertical &&
+            context != null &&
+            context.mounted) {
+          controller.handleScrollNotification(
+            ScrollUpdateNotification(metrics: n.metrics, context: context),
+          );
+        }
+        return false;
+      },
+      child: child,
+    );
+  }
+}
+
+/// Drops the bar's bottom inset while the keyboard covers the bar.
+class BarInsetYieldsToKeyboard extends StatelessWidget {
+  const BarInsetYieldsToKeyboard({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.viewInsetsOf(context).bottom <= 0) return child;
+    return MediaQuery.removePadding(
+      context: context,
+      removeBottom: true,
+      child: child,
+    );
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Notifications-disabled banner → deep-link to iOS Settings
 // ---------------------------------------------------------------------------
@@ -329,7 +512,7 @@ class _NotifDisabledBanner extends StatelessWidget {
                   child: Text(
                     l10n.notifEnableAction,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: Colors.white,
+                      color: context.oc.onFill,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

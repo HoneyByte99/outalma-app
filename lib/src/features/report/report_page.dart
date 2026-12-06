@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/app_theme.dart';
@@ -92,7 +92,6 @@ class _ReportPageState extends ConsumerState<ReportPage> {
       backgroundColor: oc.background,
       appBar: AppBar(
         title: Text(l10n.reportTitle),
-        backgroundColor: oc.surface,
         surfaceTintColor: Colors.transparent,
       ),
       // The footer is part of the body, which the Scaffold shrinks with the

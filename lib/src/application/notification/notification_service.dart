@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Handles FCM token registration and foreground message display.
 ///
@@ -36,7 +36,9 @@ class NotificationService {
     return settings.authorizationStatus;
   }
 
-  Future<void> initialize() async {
+  /// Registers the token. With [prompt] false, a user never asked keeps
+  /// their single iOS prompt for a moment that explains it.
+  Future<void> initialize({bool prompt = true}) async {
     // FCM on Flutter Web requires a VAPID key, skip until configured.
     if (kIsWeb) return;
 
@@ -51,6 +53,12 @@ class NotificationService {
     //    no-op). On iOS the OS prompt only ever shows once; a later call just
     //    returns the current status, which is how the resume-time re-init heals
     //    a user who toggled notifications on in Settings.
+    if (!prompt) {
+      final current = await _messaging.getNotificationSettings();
+      if (current.authorizationStatus == AuthorizationStatus.notDetermined) {
+        return;
+      }
+    }
     final settings = await _messaging.requestPermission(
       alert: true,
       badge: true,
