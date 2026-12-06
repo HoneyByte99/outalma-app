@@ -1704,6 +1704,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get chatSubtitle => 'Coordonnez les détails du service ici.';
 
   @override
+  String get chatBookingCardLabel => 'Réservation';
+
+  @override
+  String get chatBookingSeeDetails => 'Voir la réservation';
+
+  @override
+  String get chatBookingVoiceAttached => 'Message vocal joint à la demande';
+
+  @override
   String get chatMicError => 'Impossible d\'activer le micro.';
 
   @override

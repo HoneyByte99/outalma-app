@@ -1683,6 +1683,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatSubtitle => 'Coordinate the service details here.';
 
   @override
+  String get chatBookingCardLabel => 'Booking';
+
+  @override
+  String get chatBookingSeeDetails => 'See booking';
+
+  @override
+  String get chatBookingVoiceAttached => 'Voice note attached to the request';
+
+  @override
   String get chatMicError => 'Could not activate microphone.';
 
   @override

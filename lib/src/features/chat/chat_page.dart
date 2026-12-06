@@ -32,7 +32,10 @@ import '../../data/services/chat_media_service.dart';
 import '../../domain/enums/booking_status.dart';
 import '../../domain/enums/message_type.dart';
 import '../../domain/models/chat_message.dart';
+import '../../application/service/service_providers.dart';
 import '../shared/gender_icon.dart';
+import '../shared/schedule_label.dart';
+import 'chat_booking_card.dart';
 import '../shared/user_avatar.dart';
 import '../shared/app_sheet.dart';
 
@@ -820,6 +823,21 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         ? ref.watch(bookingDetailProvider(bookingId)).valueOrNull
         : null;
     final isMissionDone = booking?.status == BookingStatus.done;
+    final serviceTitle = booking == null
+        ? null
+        : ref
+              .watch(serviceDetailProvider(booking.serviceId))
+              .valueOrNull
+              ?.title;
+    // The slot first: a long service title would push it out of view.
+    final headerSubtitle = [
+      if (booking?.scheduledAt != null)
+        formatScheduleShort(
+          booking!.scheduledAt!,
+          Localizations.localeOf(context).toString(),
+        ),
+      ?serviceTitle,
+    ].join(' \u00b7 ');
 
     // The other participant is the provider when their uid matches the chat's
     // providerId : only then is their public profile reachable on tap.
@@ -859,7 +877,10 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                     ),
                     const SizedBox(width: 10),
                     Flexible(
-                      child: Text(chatTitle, overflow: TextOverflow.ellipsis),
+                      child: _ChatHeaderTitle(
+                        title: chatTitle,
+                        subtitle: headerSubtitle,
+                      ),
                     ),
                     const SizedBox(width: 4),
                     // Same pictogram as the catalogue card and the service
@@ -873,7 +894,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                   ],
                 ),
               )
-            : Text(chatTitle),
+            : _ChatHeaderTitle(title: chatTitle, subtitle: headerSubtitle),
         backgroundColor: oc.surface,
         surfaceTintColor: Colors.transparent,
         actions: [
@@ -944,7 +965,14 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                           .toList();
                 if (messages.isEmpty) {
                   _forgetViewportHeight();
-                  return _EmptyChat();
+                  if (booking == null) return const _EmptyChat();
+                  return ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    children: [
+                      ChatBookingCard(booking: booking),
+                      const _EmptyChat(compact: true),
+                    ],
+                  );
                 }
                 // Auto-scroll only when the newest message changes (a real new
                 // message or first load) : never when older messages are
@@ -967,7 +995,10 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                   chatMessageLimitProvider(widget.chatId),
                 );
                 final hasOlder = allMessages.length >= currentLimit;
-                final headerCount = hasOlder ? 1 : 0;
+                // The booking recap opens the thread, so it only shows once
+                // the oldest message is loaded.
+                final showBookingCard = !hasOlder && booking != null;
+                final headerCount = (hasOlder || showBookingCard) ? 1 : 0;
 
                 return NotificationListener<ScrollNotification>(
                   onNotification: _trackUserDrag,
@@ -981,6 +1012,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                         itemCount: messages.length + headerCount,
                         itemBuilder: (context, rawIndex) {
+                          if (showBookingCard && rawIndex == 0) {
+                            return ChatBookingCard(booking: booking);
+                          }
                           if (hasOlder && rawIndex == 0) {
                             return _LoadOlderButton(
                               onPressed: () =>
@@ -2571,6 +2605,11 @@ class _InputBarState extends State<_InputBar> {
 // ---------------------------------------------------------------------------
 
 class _EmptyChat extends StatelessWidget {
+  const _EmptyChat({this.compact = false});
+
+  /// Under the booking recap: the text alone, without the large icon.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -2581,21 +2620,21 @@ class _EmptyChat extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Icon wrapped in a soft circle
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: oc.primary.withValues(alpha: 0.07),
-                shape: BoxShape.circle,
+            if (!compact)
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  color: oc.primary.withValues(alpha: 0.07),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.chat_bubble_outline_rounded,
+                  size: 36,
+                  color: oc.primary.withValues(alpha: 0.5),
+                ),
               ),
-              child: Icon(
-                Icons.chat_bubble_outline_rounded,
-                size: 36,
-                color: oc.primary.withValues(alpha: 0.5),
-              ),
-            ),
-            const SizedBox(height: 20),
+            if (!compact) const SizedBox(height: 20),
             Text(
               l10n.chatStartConversation,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
@@ -2616,6 +2655,37 @@ class _EmptyChat extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The other person's name, with the booking's service and slot under it.
+class _ChatHeaderTitle extends StatelessWidget {
+  const _ChatHeaderTitle({required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    if (subtitle.isEmpty) {
+      return Text(title, overflow: TextOverflow.ellipsis);
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        Text(
+          subtitle,
+          key: const Key('chatHeaderSubtitle'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: context.oc.secondaryText),
+        ),
+      ],
     );
   }
 }

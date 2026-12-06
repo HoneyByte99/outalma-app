@@ -3146,6 +3146,24 @@ abstract class AppLocalizations {
   /// **'Coordinate the service details here.'**
   String get chatSubtitle;
 
+  /// No description provided for @chatBookingCardLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking'**
+  String get chatBookingCardLabel;
+
+  /// No description provided for @chatBookingSeeDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'See booking'**
+  String get chatBookingSeeDetails;
+
+  /// No description provided for @chatBookingVoiceAttached.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice note attached to the request'**
+  String get chatBookingVoiceAttached;
+
   /// No description provided for @chatMicError.
   ///
   /// In en, this message translates to:
