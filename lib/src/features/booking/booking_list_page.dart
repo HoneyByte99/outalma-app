@@ -13,6 +13,7 @@ import '../../app/router.dart';
 import '../shared/mode_badge.dart';
 import '../shared/soft_top_edge.dart';
 import '../shared/large_title_app_bar.dart';
+import '../shared/scroll_fold.dart';
 import '../../application/booking/booking_providers.dart';
 import '../../application/provider/provider_providers.dart';
 import '../../application/service/service_providers.dart';
@@ -58,25 +59,36 @@ class _BookingListPageState extends ConsumerState<BookingListPage>
     );
     return Scaffold(
       backgroundColor: oc.background,
-      body: NestedScrollView(
-        headerSliverBuilder: (context, _) => [
-          LargeTitleSliverAppBar(
-            title: l10n.bookingsTitle,
-            actions: const [ModeBadge(), BellIconButton(), SizedBox(width: 4)],
-            bottom: tabBar,
-          ),
-        ],
-        body: SoftTopEdge(
-          overlap: LargeTitleSliverAppBar.foldedHeight(
-            context,
-            bottomHeight: tabBar.preferredSize.height,
-          ),
-          child: TabBarView(
-            controller: _tabController,
-            children: const [
-              _BookingTab(isActive: true),
-              _BookingTab(isActive: false),
-            ],
+      // The tabs fold on scroll down and come back on scroll up, like the tab bar.
+      body: ScrollFold(
+        builder: (context, fold) => NestedScrollView(
+          controller: fold.outer,
+          headerSliverBuilder: (context, _) => [
+            LargeTitleSliverAppBar(
+              title: l10n.bookingsTitle,
+              actions: const [
+                ModeBadge(),
+                BellIconButton(),
+                SizedBox(width: 4),
+              ],
+              bottom: tabBar,
+              bottomReveal: fold.reveal,
+            ),
+          ],
+          body: SoftTopEdge(
+            overlap: fold.cover(
+              LargeTitleSliverAppBar.foldedHeight(
+                context,
+                bottomHeight: tabBar.preferredSize.height * fold.reveal,
+              ),
+            ),
+            child: TabBarView(
+              controller: _tabController,
+              children: const [
+                _BookingTab(isActive: true),
+                _BookingTab(isActive: false),
+              ],
+            ),
           ),
         ),
       ),

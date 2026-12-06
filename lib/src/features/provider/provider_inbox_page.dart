@@ -14,6 +14,7 @@ import '../../domain/models/booking.dart';
 import '../shared/booking_status_label.dart';
 import '../shared/soft_top_edge.dart';
 import '../shared/large_title_app_bar.dart';
+import '../shared/scroll_fold.dart';
 import '../review/rating_summary.dart';
 import '../../../l10n/app_localizations.dart';
 
@@ -64,30 +65,37 @@ class _ProviderInboxPageState extends ConsumerState<ProviderInboxPage>
     );
     return Scaffold(
       backgroundColor: oc.background,
-      body: NestedScrollView(
-        headerSliverBuilder: (context, _) => [
-          LargeTitleSliverAppBar(
-            title: l10n.inboxTitle,
-            actions: [
-              const ModeBadge(),
-              IconButton(
-                onPressed: () => context.push(AppRoutes.providerCalendar),
-                icon: const Icon(Icons.calendar_month_outlined),
-                tooltip: l10n.inboxCalendarTooltip,
+      // The tabs fold on scroll down and come back on scroll up, like the tab bar.
+      body: ScrollFold(
+        builder: (context, fold) => NestedScrollView(
+          controller: fold.outer,
+          headerSliverBuilder: (context, _) => [
+            LargeTitleSliverAppBar(
+              title: l10n.inboxTitle,
+              actions: [
+                const ModeBadge(),
+                IconButton(
+                  onPressed: () => context.push(AppRoutes.providerCalendar),
+                  icon: const Icon(Icons.calendar_month_outlined),
+                  tooltip: l10n.inboxCalendarTooltip,
+                ),
+                const SizedBox(width: 4),
+              ],
+              bottom: tabBar,
+              bottomReveal: fold.reveal,
+            ),
+          ],
+          body: SoftTopEdge(
+            overlap: fold.cover(
+              LargeTitleSliverAppBar.foldedHeight(
+                context,
+                bottomHeight: tabBar.preferredSize.height * fold.reveal,
               ),
-              const SizedBox(width: 4),
-            ],
-            bottom: tabBar,
-          ),
-        ],
-        body: SoftTopEdge(
-          overlap: LargeTitleSliverAppBar.foldedHeight(
-            context,
-            bottomHeight: tabBar.preferredSize.height,
-          ),
-          child: TabBarView(
-            controller: _tabController,
-            children: const [_RequestsTab(), _ActiveTab(), _CompletedTab()],
+            ),
+            child: TabBarView(
+              controller: _tabController,
+              children: const [_RequestsTab(), _ActiveTab(), _CompletedTab()],
+            ),
           ),
         ),
       ),

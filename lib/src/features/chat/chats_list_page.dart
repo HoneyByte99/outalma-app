@@ -22,6 +22,7 @@ import '../../domain/models/chat_message.dart';
 import '../shared/user_avatar.dart';
 import '../shared/soft_top_edge.dart';
 import '../shared/large_title_app_bar.dart';
+import '../shared/scroll_fold.dart';
 
 // ---------------------------------------------------------------------------
 // Combined booking-status map: avoids N+1 Firestore reads in the chat list.
@@ -76,48 +77,59 @@ class _ChatsListPageState extends ConsumerState<ChatsListPage>
     );
     return Scaffold(
       backgroundColor: oc.background,
-      body: NestedScrollView(
-        headerSliverBuilder: (context, _) => [
-          LargeTitleSliverAppBar(
-            title: l10n.messagesTitle,
-            actions: const [ModeBadge(), BellIconButton(), SizedBox(width: 4)],
-            bottom: tabBar,
-          ),
-        ],
-        body: SoftTopEdge(
-          overlap: LargeTitleSliverAppBar.foldedHeight(
-            context,
-            bottomHeight: tabBar.preferredSize.height,
-          ),
-          child: chatsAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, __) => Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    l10n.chatLoadError,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
-                  ),
-                  TextButton(
-                    onPressed: () => ref.invalidate(chatsForModeProvider),
-                    child: Text(l10n.retry),
-                  ),
-                ],
+      // The tabs fold on scroll down and come back on scroll up, like the tab bar.
+      body: ScrollFold(
+        builder: (context, fold) => NestedScrollView(
+          controller: fold.outer,
+          headerSliverBuilder: (context, _) => [
+            LargeTitleSliverAppBar(
+              title: l10n.messagesTitle,
+              actions: const [
+                ModeBadge(),
+                BellIconButton(),
+                SizedBox(width: 4),
+              ],
+              bottom: tabBar,
+              bottomReveal: fold.reveal,
+            ),
+          ],
+          body: SoftTopEdge(
+            overlap: fold.cover(
+              LargeTitleSliverAppBar.foldedHeight(
+                context,
+                bottomHeight: tabBar.preferredSize.height * fold.reveal,
               ),
             ),
-            data: (chats) {
-              if (chats.isEmpty) return const _EmptyChats();
-              return TabBarView(
-                controller: _tabController,
-                children: [
-                  _ChatListFiltered(chats: chats, activeOnly: true),
-                  _ChatListFiltered(chats: chats, activeOnly: false),
-                ],
-              );
-            },
+            child: chatsAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (_, __) => Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      l10n.chatLoadError,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
+                    ),
+                    TextButton(
+                      onPressed: () => ref.invalidate(chatsForModeProvider),
+                      child: Text(l10n.retry),
+                    ),
+                  ],
+                ),
+              ),
+              data: (chats) {
+                if (chats.isEmpty) return const _EmptyChats();
+                return TabBarView(
+                  controller: _tabController,
+                  children: [
+                    _ChatListFiltered(chats: chats, activeOnly: true),
+                    _ChatListFiltered(chats: chats, activeOnly: false),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),

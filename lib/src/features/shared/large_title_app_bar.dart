@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../app/app_theme.dart';
+import 'scroll_fold.dart';
 
 /// Header of a tab's root page, as on iOS 26: a large title on the page
 /// background that folds into the bar while the content scrolls, so the
@@ -12,11 +13,15 @@ class LargeTitleSliverAppBar extends StatelessWidget {
     required this.title,
     this.actions,
     this.bottom,
+    this.bottomReveal = 1,
   });
 
   final String title;
   final List<Widget>? actions;
   final PreferredSizeWidget? bottom;
+
+  /// How much of [bottom] shows, from 0 to 1: see ScrollFold.
+  final double bottomReveal;
 
   static const double _toolbar = kToolbarHeight;
 
@@ -31,7 +36,10 @@ class LargeTitleSliverAppBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final oc = context.oc;
     final theme = Theme.of(context);
-    final bottomHeight = bottom?.preferredSize.height ?? 0;
+    final shownBottom = bottom == null || bottomReveal >= 1
+        ? bottom
+        : FoldedPreferredSize(reveal: bottomReveal, child: bottom!);
+    final bottomHeight = shownBottom?.preferredSize.height ?? 0;
     final bar = theme.appBarTheme;
     // The theme's title style would win over the large one, so it moves to titleLarge, which the folded title reads.
     return Theme(
@@ -58,7 +66,7 @@ class LargeTitleSliverAppBar extends StatelessWidget {
       child: SliverAppBar.large(
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: actions,
-        bottom: bottom,
+        bottom: shownBottom,
         toolbarHeight: _toolbar,
         // Material counts the status bar and the tab bar in this one, not in expandedHeight.
         collapsedHeight: foldedHeight(context, bottomHeight: bottomHeight),

@@ -16,6 +16,7 @@ import '../../application/review/review_providers.dart';
 import '../../application/service/service_providers.dart';
 import '../../application/user/public_profile_providers.dart';
 import '../../application/user/user_providers.dart';
+import '../shared/scroll_fold.dart';
 import '../shared/soft_top_edge.dart';
 import '../shared/current_position_messages.dart';
 import '../shared/service_location_label.dart';
@@ -74,8 +75,7 @@ class HomePage extends ConsumerStatefulWidget {
   ConsumerState<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends ConsumerState<HomePage>
-    with SingleTickerProviderStateMixin {
+class _HomePageState extends ConsumerState<HomePage> {
   /// Focus of the search field. While it has focus the greeting and the email
   /// banner fold away to give the results grid room: the keyboard squeezes
   /// the grid to ~130 px on a small phone. Focus rather than the keyboard
@@ -89,78 +89,19 @@ class _HomePageState extends ConsumerState<HomePage>
   /// squeezed for a beat and then jump.
   static const _greetingFoldDuration = Duration(milliseconds: 150);
 
-  /// How much of the search bar shows above the categories: like the tab bar, it leaves on scroll down and comes back on scroll up.
-  late final _searchReveal = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 200),
-    value: 1,
-  );
-
   /// Height of the search bar, measured once laid out.
   double _searchHeight = 62;
 
-  final _outer = ScrollController();
-
-  @override
-  void initState() {
-    super.initState();
-    _searchFocus.addListener(_keepSearchWhileFocused);
-    _searchReveal.addStatusListener(_settleFade);
-  }
-
   @override
   void dispose() {
-    _searchFocus.removeListener(_keepSearchWhileFocused);
     _searchFocus.dispose();
-    _searchReveal.dispose();
-    _outer.dispose();
     super.dispose();
-  }
-
-  void _keepSearchWhileFocused() {
-    if (_searchFocus.hasFocus) _searchReveal.forward();
-  }
-
-  /// The fade reads the scroll extent of the frame before: once more after the search settles.
-  void _settleFade(AnimationStatus status) {
-    if (status.isAnimating) return;
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  /// How much of the grid the pinned header covers. Once folded the header
-  /// covers it all; when the search comes back the grid is pushed down instead.
-  double _headerCover(double extent) {
-    if (!_outer.hasClients) return extent;
-    final p = _outer.position;
-    if (!p.hasContentDimensions) return extent;
-    return (extent - (p.maxScrollExtent - p.pixels)).clamp(0.0, extent);
   }
 
   void _onSearchHeight(double height) {
     if (mounted && height != _searchHeight) {
       setState(() => _searchHeight = height);
     }
-  }
-
-  bool _onScroll(ScrollUpdateNotification n) {
-    final delta = n.scrollDelta ?? 0;
-    // Only the finger counts: a bounce back from the bottom must not bring the bar.
-    if (n.dragDetails == null ||
-        delta == 0 ||
-        n.metrics.axis != Axis.vertical ||
-        n.metrics.outOfRange ||
-        _searchFocus.hasFocus) {
-      return false;
-    }
-    // The grid moves down only once the greeting is gone.
-    if (delta > 0 && n.depth == 1 && n.metrics.pixels > 0) {
-      _searchReveal.reverse();
-    } else if (delta < 0) {
-      _searchReveal.forward();
-    }
-    return false;
   }
 
   @override
@@ -184,22 +125,22 @@ class _HomePageState extends ConsumerState<HomePage>
             : const [_GuestSignInAction(), SizedBox(width: 4)],
       ),
       // The greeting scrolls away with the grid, as under an iOS large title; search and categories stay pinned.
-      body: NotificationListener<ScrollUpdateNotification>(
-        onNotification: _onScroll,
-        child: ListenableBuilder(
-          listenable: Listenable.merge([_searchReveal, _outer]),
-          builder: (context, _) => _scrollView(
-            context,
-            isAuthenticated: isAuthenticated,
-            displayName: displayName,
-          ),
+      // Like the tab bar, the search leaves on scroll down and comes back on scroll up.
+      body: ScrollFold(
+        holdOpen: _searchFocus,
+        builder: (context, fold) => _scrollView(
+          context,
+          fold,
+          isAuthenticated: isAuthenticated,
+          displayName: displayName,
         ),
       ),
     );
   }
 
   Widget _scrollView(
-    BuildContext context, {
+    BuildContext context,
+    ScrollFoldState fold, {
     required bool isAuthenticated,
     required String displayName,
   }) {
@@ -208,14 +149,14 @@ class _HomePageState extends ConsumerState<HomePage>
     final header = _PinnedSearchAndCategories(
       background: oc.background,
       searchHeight: _searchHeight,
-      reveal: Curves.easeOut.transform(_searchReveal.value),
+      reveal: fold.reveal,
       search: _ReportHeight(
         onHeight: _onSearchHeight,
         child: _SearchBar(focusNode: _searchFocus),
       ),
     );
     return NestedScrollView(
-      controller: _outer,
+      controller: fold.outer,
       headerSliverBuilder: (context, _) => [
         SliverToBoxAdapter(
           child: Column(
@@ -274,7 +215,7 @@ class _HomePageState extends ConsumerState<HomePage>
         SliverPersistentHeader(pinned: true, delegate: header),
       ],
       body: SoftTopEdge(
-        overlap: _headerCover(header.extent),
+        overlap: fold.cover(header.extent),
         child: const _ServiceGrid(),
       ),
     );
