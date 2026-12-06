@@ -22,6 +22,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   int _page = 0;
   bool _termsAccepted = false;
   bool _showTermsError = false;
+  final _termsErrorKey = GlobalKey();
 
   static const _totalPages = 4;
 
@@ -68,7 +69,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   /// gate, one consent, then free browsing.
   Future<void> _finish() async {
     if (!_termsAccepted) {
-      setState(() => _showTermsError = true);
+      _revealTermsError();
       return;
     }
     await _persistConsent();
@@ -79,11 +80,26 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   /// must still pass the gate: this is the first launch on THIS device.
   Future<void> _goToSignIn() async {
     if (!_termsAccepted) {
-      setState(() => _showTermsError = true);
+      _revealTermsError();
       return;
     }
     await _persistConsent();
     if (mounted) context.go(AppRoutes.signIn);
+  }
+
+  // The error sits under the checkbox; scroll it into view on a short screen.
+  void _revealTermsError() {
+    setState(() => _showTermsError = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _termsErrorKey.currentContext;
+      if (target != null) {
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 250),
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        );
+      }
+    });
   }
 
   Future<void> _persistConsent() async {
@@ -139,97 +155,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
               current: _page,
               color: oc.primary,
             ),
-            const SizedBox(height: 24),
-
-            // Terms checkbox on last slide
-            AnimatedSize(
-              duration: const Duration(milliseconds: 250),
-              child: isLast
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: Column(
-                        children: [
-                          // How the marketplace works + the user's
-                          // responsibility, shown before consent.
-                          const MarketplaceDisclaimer(),
-                          const SizedBox(height: 16),
-                          // Read first, then decide: in-app links above the
-                          // acceptance checkbox (no remote URL).
-                          Wrap(
-                            alignment: WrapAlignment.center,
-                            spacing: 16,
-                            children: [
-                              _LegalLink(
-                                label: l10n.legalReadTerms,
-                                onTap: () => context.push('/legal/terms'),
-                                color: oc.primary,
-                              ),
-                              _LegalLink(
-                                label: l10n.legalReadPrivacy,
-                                onTap: () => context.push('/legal/privacy'),
-                                color: oc.primary,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          InkWell(
-                            onTap: () => setState(() {
-                              _termsAccepted = !_termsAccepted;
-                              if (_termsAccepted) _showTermsError = false;
-                            }),
-                            borderRadius: BorderRadius.circular(8),
-                            child: Row(
-                              children: [
-                                Checkbox(
-                                  value: _termsAccepted,
-                                  onChanged: (v) => setState(() {
-                                    _termsAccepted = v ?? false;
-                                    if (_termsAccepted) _showTermsError = false;
-                                  }),
-                                  activeColor: oc.primary,
-                                ),
-                                const SizedBox(width: 4),
-                                Expanded(
-                                  child: Text(
-                                    l10n.introTermsAccept,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyMedium
-                                        ?.copyWith(color: oc.primaryText),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (_showTermsError) ...[
-                            const SizedBox(height: 4),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.warning_amber_rounded,
-                                  color: oc.error,
-                                  size: 18,
-                                ),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    l10n.introTermsRequired,
-                                    style: TextStyle(
-                                      color: oc.error,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                          const SizedBox(height: 8),
-                        ],
-                      ),
-                    )
-                  : const SizedBox.shrink(),
-            ),
+            const SizedBox(height: 16),
 
             // Action button
             Padding(
@@ -277,6 +203,84 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     );
   }
 
+  /// Consent block of the last slide. It scrolls with the slide, so the error
+  /// line can never push the slide under the dots.
+  Widget _consentBlock(AppLocalizations l10n, OutalmaColors oc) {
+    return Column(
+      children: [
+        // How the marketplace works + the user's
+        // responsibility, shown before consent.
+        const MarketplaceDisclaimer(),
+        const SizedBox(height: 16),
+        // Read first, then decide: in-app links above the
+        // acceptance checkbox (no remote URL).
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 16,
+          children: [
+            _LegalLink(
+              label: l10n.legalReadTerms,
+              onTap: () => context.push('/legal/terms'),
+              color: oc.primary,
+            ),
+            _LegalLink(
+              label: l10n.legalReadPrivacy,
+              onTap: () => context.push('/legal/privacy'),
+              color: oc.primary,
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        InkWell(
+          onTap: () => setState(() {
+            _termsAccepted = !_termsAccepted;
+            if (_termsAccepted) _showTermsError = false;
+          }),
+          borderRadius: BorderRadius.circular(8),
+          child: Row(
+            children: [
+              Checkbox(
+                value: _termsAccepted,
+                onChanged: (v) => setState(() {
+                  _termsAccepted = v ?? false;
+                  if (_termsAccepted) _showTermsError = false;
+                }),
+                activeColor: oc.primary,
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  l10n.introTermsAccept,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(color: oc.primaryText),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (_showTermsError) ...[
+          const SizedBox(height: 4),
+          Row(
+            key: _termsErrorKey,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.warning_amber_rounded, color: oc.error, size: 18),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  l10n.introTermsRequired,
+                  style: TextStyle(color: oc.error, fontSize: 14),
+                ),
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
   List<Widget> _buildSlides(AppLocalizations l10n, OutalmaColors oc) {
     final slides = [
       _Slide(
@@ -302,6 +306,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         iconColor: oc.primary,
         title: l10n.introSlide4Title,
         body: l10n.introSlide4Body,
+        footer: _consentBlock(l10n, oc),
       ),
     ];
     return slides;
@@ -364,6 +369,7 @@ class _Slide extends StatelessWidget {
     required this.iconColor,
     required this.title,
     required this.body,
+    this.footer,
   });
 
   final IconData icon;
@@ -371,17 +377,22 @@ class _Slide extends StatelessWidget {
   final String title;
   final String body;
 
+  /// Extra content under the body, scrolled with it. A slide with a footer
+  /// uses a compact header so the footer is in view on a small phone.
+  final Widget? footer;
+
   @override
   Widget build(BuildContext context) {
     final oc = context.oc;
-    // The last slide shrinks the PageView viewport (it also renders the
-    // consent block below), so the slide content must stay scroll-safe:
-    // centre when it fits, scroll instead of overflowing when the viewport
-    // is short (~50px overflow reported on iPhone 15 Pro).
+    final compact = footer != null;
+    // Centre when it fits, scroll instead of overflowing when it does not.
     return LayoutBuilder(
       builder: (context, constraints) {
         return SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 24 : 32,
+            vertical: 8,
+          ),
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight - 16),
             child: IntrinsicHeight(
@@ -389,18 +400,22 @@ class _Slide extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   // Logo at top of every slide
-                  const AppLogo(height: 72),
-                  const SizedBox(height: 40),
+                  AppLogo(height: compact ? 48 : 72),
+                  SizedBox(height: compact ? 20 : 40),
                   Container(
-                    width: 96,
-                    height: 96,
+                    width: compact ? 72 : 96,
+                    height: compact ? 72 : 96,
                     decoration: BoxDecoration(
                       color: iconColor.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(icon, color: iconColor, size: 48),
+                    child: Icon(
+                      icon,
+                      color: iconColor,
+                      size: compact ? 36 : 48,
+                    ),
                   ),
-                  const SizedBox(height: 32),
+                  SizedBox(height: compact ? 20 : 32),
                   Text(
                     title,
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
@@ -417,6 +432,7 @@ class _Slide extends StatelessWidget {
                     ),
                     textAlign: TextAlign.center,
                   ),
+                  if (footer != null) ...[const SizedBox(height: 20), footer!],
                 ],
               ),
             ),

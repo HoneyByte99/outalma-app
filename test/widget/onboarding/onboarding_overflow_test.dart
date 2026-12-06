@@ -67,4 +67,36 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+
+  // Regression 2026-12-06: tapping the CTA without the checkbox showed an
+  // error line that pushed the slide title under the dots and clipped the
+  // body. The consent block now scrolls with the slide, so the error stays
+  // inside the slide's scroll view, in view, on the smallest supported phone.
+  testWidgets('terms error stays inside the slide on an iPhone SE', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(750, 1334);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_wrap(AppTheme.light()));
+    await tester.pumpAndSettle();
+
+    final l10n = await AppLocalizations.delegate.load(const Locale('fr'));
+    await tester.tap(find.text(l10n.introSkip));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.introContinueAsGuest));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    final error = find.text(l10n.introTermsRequired);
+    expect(error, findsOneWidget);
+    expect(
+      find.ancestor(of: error, matching: find.byType(PageView)),
+      findsOneWidget,
+    );
+    final cta = tester.getRect(find.text(l10n.introContinueAsGuest));
+    expect(tester.getRect(error).bottom, lessThanOrEqualTo(cta.top));
+  });
 }
