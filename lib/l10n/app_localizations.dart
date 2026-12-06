@@ -1610,6 +1610,18 @@ abstract class AppLocalizations {
   /// **'Start service'**
   String get bookingStartService;
 
+  /// No description provided for @bookingStartOpensAt.
+  ///
+  /// In en, this message translates to:
+  /// **'You can start one hour before the appointment: {datetime} ({zone}).'**
+  String bookingStartOpensAt(String datetime, String zone);
+
+  /// No description provided for @bookingStartTooEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'Too early to start: you can start one hour before the appointment.'**
+  String get bookingStartTooEarly;
+
   /// No description provided for @bookingServiceStarted.
   ///
   /// In en, this message translates to:

@@ -808,6 +808,10 @@ export const cancelBooking = onCall(async (request) => {
   return result;
 });
 
+/// How early before the appointment the provider may start the service.
+/// Mirrored in lib/src/domain/booking/start_window.dart.
+const START_WINDOW_MS = 60 * 60 * 1000;
+
 export const markInProgress = onCall(async (request) => {
   const uid = request.auth?.uid;
   assertAuthenticated(uid);
@@ -822,6 +826,7 @@ export const markInProgress = onCall(async (request) => {
     const booking = snap.data() as {
       providerId?: string;
       status?: BookingStatus;
+      scheduledAt?: Timestamp | null;
     };
 
     if (!booking.providerId) {
@@ -838,6 +843,18 @@ export const markInProgress = onCall(async (request) => {
     const isAdmin = request.auth?.token?.admin === true;
     if (!isAdmin && booking.providerId !== uid) {
       throw new HttpsError('permission-denied', 'Only the provider can mark a booking in progress.');
+    }
+
+    // An early start would let the auto-close end the booking before the service.
+    if (booking.scheduledAt) {
+      const opensAt = booking.scheduledAt.toMillis() - START_WINDOW_MS;
+      if (Date.now() < opensAt) {
+        throw new HttpsError(
+          'failed-precondition',
+          'Too early to start: the service opens one hour before the appointment.',
+          { reason: 'too_early', opensAt: new Date(opensAt).toISOString() }
+        );
+      }
     }
 
     tx.update(bookingRef, {
@@ -1383,7 +1400,8 @@ export const sendBookingReminders = onSchedule(
 // A booking the provider started (`in_progress`) but the client never confirms
 // would otherwise stay open forever, and the bilateral review is gated on
 // `done`, so it would never unlock. This closes such a booking automatically
-// 48h after `startedAt`, exactly as `confirmDone` would, but system-driven.
+// 48h after the later of `startedAt` and `scheduledAt`, exactly as
+// `confirmDone` would, but system-driven.
 //
 // `confirmDone` (the manual path) is untouched: it still transitions the same
 // `in_progress -> done` and remains the normal way to close a booking early.
@@ -1424,9 +1442,14 @@ export const autoCloseStaleBookings = onSchedule(
         const b = fresh.data() as {
           status?: BookingStatus;
           startedAt?: Timestamp | null;
+          scheduledAt?: Timestamp | null;
         };
         if (b.status !== 'in_progress') return false;
         if (!b.startedAt || b.startedAt.toMillis() > cutoff.toMillis()) {
+          return false;
+        }
+        // A booking started ahead of its appointment waits 48h after the appointment.
+        if (b.scheduledAt && b.scheduledAt.toMillis() > cutoff.toMillis()) {
           return false;
         }
         tx.update(doc.ref, {

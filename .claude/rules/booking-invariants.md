@@ -33,7 +33,8 @@ and `cancelled` are terminal.
 - Client creates booking requests via `createBooking()`.
 - Provider accepts or rejects via `acceptBooking()` / `rejectBooking()`.
 - Either party can cancel via `cancelBooking()` while status ∈ {requested, accepted, in_progress}; an optional reason is stored.
-- Provider triggers `in_progress` via `markInProgress()`.
+- Provider triggers `in_progress` via `markInProgress()`, at the earliest one hour before `scheduledAt` (any time when the booking has none).
+- An unconfirmed `in_progress` booking is closed by the system 48h after the later of `startedAt` and `scheduledAt` (`autoCloseStaleBookings`).
 - Client confirms completion via `confirmDone()`.
 - Chat is created only by `acceptBooking()` (never exists for a booking cancelled/rejected while still `requested`). If a booking is cancelled AFTER acceptance, the chat remains readable to participants as history.
 - Phone number (PhoneShare) is readable by participants when `status ∈ {accepted, in_progress, done}`.

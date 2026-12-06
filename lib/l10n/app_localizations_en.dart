@@ -831,6 +831,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingStartService => 'Start service';
 
   @override
+  String bookingStartOpensAt(String datetime, String zone) {
+    return 'You can start one hour before the appointment: $datetime ($zone).';
+  }
+
+  @override
+  String get bookingStartTooEarly =>
+      'Too early to start: you can start one hour before the appointment.';
+
+  @override
   String get bookingServiceStarted => 'Service started';
 
   @override

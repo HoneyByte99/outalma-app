@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -18,6 +20,7 @@ import '../../application/review/review_providers.dart';
 import '../../application/service/service_providers.dart';
 import '../../application/user/public_profile_providers.dart';
 import '../../domain/booking/service_time.dart';
+import '../../domain/booking/start_window.dart';
 import '../../domain/enums/booking_status.dart';
 import '../../domain/models/booking.dart';
 import '../../domain/models/service.dart';
@@ -1268,10 +1271,45 @@ class _MarkInProgressBar extends ConsumerStatefulWidget {
 
 class _MarkInProgressBarState extends ConsumerState<_MarkInProgressBar> {
   bool _loading = false;
+  Timer? _opensTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleOpening();
+  }
+
+  @override
+  void didUpdateWidget(_MarkInProgressBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.booking.scheduledAt != widget.booking.scheduledAt) {
+      _scheduleOpening();
+    }
+  }
+
+  @override
+  void dispose() {
+    _opensTimer?.cancel();
+    super.dispose();
+  }
+
+  /// Enables the button by itself once the start window opens.
+  void _scheduleOpening() {
+    _opensTimer?.cancel();
+    final opens = startOpensAt(widget.booking.scheduledAt);
+    if (opens == null) return;
+    final wait = opens.difference(DateTime.now());
+    if (wait.isNegative || wait > const Duration(days: 1)) return;
+    _opensTimer = Timer(wait, () {
+      if (mounted) setState(() {});
+    });
+  }
 
   Future<void> _markInProgress() async {
-    final startedMsg = AppLocalizations.of(context)!.bookingServiceStarted;
-    final startErrMsg = AppLocalizations.of(context)!.bookingStartError;
+    final l10n = AppLocalizations.of(context)!;
+    final startedMsg = l10n.bookingServiceStarted;
+    final startErrMsg = l10n.bookingStartError;
+    final tooEarlyMsg = l10n.bookingStartTooEarly;
     setState(() => _loading = true);
     try {
       await ref.read(markInProgressUseCaseProvider).call(widget.booking.id);
@@ -1281,10 +1319,12 @@ class _MarkInProgressBarState extends ConsumerState<_MarkInProgressBar> {
         ).showSnackBar(SnackBar(content: Text(startedMsg)));
       }
     } on FirebaseFunctionsException catch (e) {
+      final details = e.details;
+      final tooEarly = details is Map && details['reason'] == 'too_early';
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.message ?? startErrMsg),
+            content: Text(tooEarly ? tooEarlyMsg : (e.message ?? startErrMsg)),
             backgroundColor: context.oc.error,
           ),
         );
@@ -1308,24 +1348,49 @@ class _MarkInProgressBarState extends ConsumerState<_MarkInProgressBar> {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
     final bottomPadding = MediaQuery.of(context).padding.bottom;
+    final scheduledAt = widget.booking.scheduledAt;
+    final canStart = canStartService(scheduledAt, DateTime.now());
+    final locale = Localizations.localeOf(context).toString();
     return Container(
       padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + bottomPadding),
       decoration: BoxDecoration(
         color: oc.cardSurface,
         border: Border(top: BorderSide(color: oc.border)),
       ),
-      child: ElevatedButton(
-        onPressed: _loading ? null : _markInProgress,
-        child: _loading
-            ? SizedBox(
-                height: 20,
-                width: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: oc.cardSurface,
-                ),
-              )
-            : Text(l10n.bookingStartService),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!canStart) ...[
+            Text(
+              l10n.bookingStartOpensAt(
+                DateFormat(
+                  'EEE d MMM, HH:mm',
+                  locale,
+                ).format(toServiceTime(startOpensAt(scheduledAt)!)),
+                l10n.serviceTimeZoneHint,
+              ),
+              textAlign: TextAlign.center,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
+            ),
+            const SizedBox(height: 8),
+          ],
+          ElevatedButton(
+            onPressed: _loading || !canStart ? null : _markInProgress,
+            child: _loading
+                ? SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: oc.cardSurface,
+                    ),
+                  )
+                : Text(l10n.bookingStartService),
+          ),
+        ],
       ),
     );
   }

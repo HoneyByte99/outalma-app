@@ -68,6 +68,7 @@ live.
 
 ## Verified healthy (no need to re-audit)
 
+- Start tied to the appointment (2026-12-06): markInProgress refuses a start more than one hour before `scheduledAt`, the app greys out Démarrer until then and says when it opens, and the auto-close waits 48h after the later of start and appointment.
 - Appointment times (2026-12-06): picked, shown and reminded at Dakar time, the service location's clock (Senegal only), on any device; event times show in the device zone. Before, a device in Paris stored 10:00 as 09:00 UTC and showed message times in UTC.
 
 - Booking state machine aligned across Dart / TypeScript / rules / docs.

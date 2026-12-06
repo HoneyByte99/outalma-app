@@ -414,6 +414,8 @@
   "bookingAcceptError": "Erreur lors de l'acceptation.",
   "bookingRejectError": "Erreur lors du refus.",
   "bookingStartService": "Démarrer le service",
+  "bookingStartOpensAt": "Vous pourrez démarrer une heure avant le rendez-vous : {datetime} ({zone}).",
+  "bookingStartTooEarly": "Trop tôt pour démarrer : c'est possible une heure avant le rendez-vous.",
   "bookingServiceStarted": "Service démarré",
   "bookingStartError": "Erreur lors du démarrage.",
   "bookingCancelTitle": "Annuler la demande ?",

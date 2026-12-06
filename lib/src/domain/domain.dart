@@ -32,3 +32,4 @@ export 'repositories/user_repository.dart';
 
 export 'booking/bookable_hours.dart';
 export 'booking/service_time.dart';
+export 'booking/start_window.dart';

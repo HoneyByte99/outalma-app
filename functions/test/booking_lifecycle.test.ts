@@ -460,6 +460,38 @@ describe('markInProgress', () => {
       'permission-denied'
     );
   });
+
+  async function seedAcceptedAt(inMs: number): Promise<void> {
+    await seedBooking('b1', { customerId: customer, providerId: provider, status: 'accepted' });
+    await admin
+      .firestore()
+      .collection('bookings')
+      .doc('b1')
+      .update({ scheduledAt: admin.firestore.Timestamp.fromMillis(Date.now() + inMs) });
+  }
+
+  it('refuses a start more than one hour before the appointment', async () => {
+    await seedAcceptedAt(3 * 60 * 60 * 1000);
+    await expect(
+      call(fns.markInProgress, { bookingId: 'b1' }, { uid: provider })
+    ).rejects.toMatchObject({
+      code: expect.stringContaining('failed-precondition'),
+      details: { reason: 'too_early' },
+    });
+    expect((await getBooking('b1'))?.status).toBe('accepted');
+  });
+
+  it('allows a start within the hour before the appointment', async () => {
+    await seedAcceptedAt(30 * 60 * 1000);
+    await call(fns.markInProgress, { bookingId: 'b1' }, { uid: provider });
+    expect((await getBooking('b1'))?.status).toBe('in_progress');
+  });
+
+  it('allows a start after the appointment time', async () => {
+    await seedAcceptedAt(-2 * 60 * 60 * 1000);
+    await call(fns.markInProgress, { bookingId: 'b1' }, { uid: provider });
+    expect((await getBooking('b1'))?.status).toBe('in_progress');
+  });
 });
 
 describe('confirmDone', () => {
@@ -499,7 +531,8 @@ describe('autoCloseStaleBookings', () => {
   async function seedInProgressStartedAt(
     id: string,
     startedMsAgo: number,
-    status = 'in_progress'
+    status = 'in_progress',
+    scheduledMsAgo?: number
   ): Promise<void> {
     await admin.firestore().collection('bookings').doc(id).set({
       customerId: customer,
@@ -508,6 +541,7 @@ describe('autoCloseStaleBookings', () => {
       requestMessage: 'x',
       status,
       startedAt: tsAgo(startedMsAgo),
+      ...(scheduledMsAgo === undefined ? {} : { scheduledAt: tsAgo(scheduledMsAgo) }),
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
   }
@@ -523,6 +557,21 @@ describe('autoCloseStaleBookings', () => {
     expect(b?.autoClosed).toBe(true);
     expect(b?.closedBy).toBe('system');
     expect(b?.doneAt).toBeTruthy();
+  });
+
+  it('waits 48h after the appointment when the start came earlier', async () => {
+    const hour = 60 * 60 * 1000;
+    // Started 49h ago (before the guard existed) for an appointment 10h ago.
+    await seedInProgressStartedAt('early', AUTO_CLOSE_AFTER_MS + hour, 'in_progress', 10 * hour);
+    await run();
+    expect((await getBooking('early'))?.status).toBe('in_progress');
+  });
+
+  it('closes once both the start and the appointment are 48h old', async () => {
+    const hour = 60 * 60 * 1000;
+    await seedInProgressStartedAt('old', AUTO_CLOSE_AFTER_MS + 2 * hour, 'in_progress', AUTO_CLOSE_AFTER_MS + hour);
+    await run();
+    expect((await getBooking('old'))?.status).toBe('done');
   });
 
   it('leaves an in_progress booking younger than 48h intact', async () => {

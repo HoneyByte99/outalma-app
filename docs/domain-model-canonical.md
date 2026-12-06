@@ -178,7 +178,7 @@ Firestore collection: `bookings/{bookingId}` (top-level, not subcollection)
 | `acceptedAt` | Timestamp? | UTC : set by acceptBooking() |
 | `rejectedAt` | Timestamp? | UTC : set by rejectBooking() |
 | `cancelledAt` | Timestamp? | UTC : set by cancelBooking() |
-| `startedAt` | Timestamp? | UTC : set by markInProgress() |
+| `startedAt` | Timestamp? | UTC : set by markInProgress(), allowed from one hour before `scheduledAt` |
 | `doneAt` | Timestamp? | UTC : set by confirmDone() |
 
 `userId` is NOT used, fields are `customerId` and `providerId`.

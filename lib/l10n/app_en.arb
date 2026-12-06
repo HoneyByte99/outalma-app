@@ -414,6 +414,14 @@
   "bookingAcceptError": "Error while accepting.",
   "bookingRejectError": "Error while rejecting.",
   "bookingStartService": "Start service",
+  "bookingStartOpensAt": "You can start one hour before the appointment: {datetime} ({zone}).",
+  "@bookingStartOpensAt": {
+    "placeholders": {
+      "datetime": { "type": "String" },
+      "zone": { "type": "String" }
+    }
+  },
+  "bookingStartTooEarly": "Too early to start: you can start one hour before the appointment.",
   "bookingServiceStarted": "Service started",
   "bookingStartError": "Error while starting.",
   "bookingCancelTitle": "Cancel the request?",
