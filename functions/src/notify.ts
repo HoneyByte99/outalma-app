@@ -16,6 +16,21 @@ import * as logger from 'firebase-functions/logger';
 
 const db = () => admin.firestore();
 
+/// A free-text reason as the end of a sentence, without its own final stop.
+export function reasonClause(reason: string): string {
+  return reason.trim().replace(/[\s.]+$/, '');
+}
+
+/// French spacing: a no-break space before a colon and inside guillemets, a
+/// narrow one before ! ? ;, so a lock screen never wraps the mark alone.
+export function frenchSpacing(text: string): string {
+  return text
+    .replace(/[ \u00a0\u202f]+:/g, '\u00a0:')
+    .replace(/[ \u00a0\u202f]+([!?;])/g, '\u202f$1')
+    .replace(/«[ \u00a0\u202f]*/g, '«\u00a0')
+    .replace(/[ \u00a0\u202f]*»/g, '\u00a0»');
+}
+
 export async function sendPushToUsers(
   uids: string[],
   notification: { title: string; body: string },
@@ -46,8 +61,8 @@ export async function sendPushToUsers(
   const result = await admin.messaging().sendEachForMulticast({
     tokens: entries.map(e => e.token),
     notification: {
-      title: notification.title,
-      body: notification.body,
+      title: frenchSpacing(notification.title),
+      body: frenchSpacing(notification.body),
     },
     ...(data ? { data } : {}),
     android: { priority: 'high' },
@@ -139,8 +154,8 @@ export async function createNotification(
     .collection('items')
     .add({
       type: data.type,
-      title: data.title,
-      body: data.body,
+      title: frenchSpacing(data.title),
+      body: frenchSpacing(data.body),
       bookingId: data.bookingId ?? null,
       chatId: data.chatId ?? null,
       audience: data.audience,

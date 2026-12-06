@@ -19,7 +19,7 @@ import {
   requireString,
 } from './common';
 import { writeAdminLog, writeAdminLogTx } from './audit';
-import { createNotification, sendPushToUsers } from './notify';
+import { createNotification, reasonClause, sendPushToUsers } from './notify';
 import {
   buildObjectPaths,
   normalizeOcrLines,
@@ -264,13 +264,13 @@ export const submitIdentityVerification = onCall(OCR_RUNTIME, async (request) =>
     if (state.pendingId) {
       throw new HttpsError(
         'failed-precondition',
-        'Un dossier est deja en cours de verification.'
+        'Un dossier est déjà en cours de vérification.'
       );
     }
     if (state.verified) {
       throw new HttpsError(
         'failed-precondition',
-        'Votre identite est deja verifiee.'
+        'Votre identité est déjà vérifiée.'
       );
     }
 
@@ -947,17 +947,19 @@ async function decide(
   });
 
   const titles: Record<string, [string, string]> = {
-    approved: ['Identite verifiee', 'Votre identite a bien ete verifiee.'],
+    approved: ['Identité vérifiée', 'Votre identité a bien été vérifiée. Le badge apparaît sur votre profil.'],
     rejected: [
-      'Verification refusee',
-      reason ? `Votre dossier a ete refuse : ${reason}` : 'Votre dossier a ete refuse.',
+      'Vérification refusée',
+      reason
+        ? `Votre dossier a été refusé : ${reasonClause(reason)}. Vous pouvez en envoyer un nouveau.`
+        : 'Votre dossier a été refusé. Vous pouvez en envoyer un nouveau.',
     ],
     revoked: [
-      'Verification retiree',
-      reason ? `Votre verification a ete retiree : ${reason}` : 'Votre verification a ete retiree.',
+      'Vérification retirée',
+      reason ? `Votre vérification a été retirée : ${reasonClause(reason)}.` : 'Votre vérification a été retirée.',
     ],
   };
-  const [title, body] = titles[opts.status] ?? ['Verification', ''];
+  const [title, body] = titles[opts.status] ?? ['Vérification d\'identité', ''];
 
   // After the commit: these can fail without compromising the verdict, which is
   // the state. The push body is truncated to stay well inside the FCM payload.

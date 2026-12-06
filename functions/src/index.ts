@@ -6,7 +6,7 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as logger from 'firebase-functions/logger';
 import { assertAdminClaim, assertAdminOrModeratorClaim, assertMinSupportClaim, assertAuthenticated, requireBoolean, requireString } from './common';
 import { writeAdminLog, writeAdminLogTx } from './audit';
-import { createNotification, sendPushToUsers, resolveDisplayName, titleWithSender } from './notify';
+import { createNotification, sendPushToUsers, resolveDisplayName, titleWithSender, reasonClause } from './notify';
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -530,7 +530,7 @@ export const onMessageCreate = onDocumentCreated(
     // identical (2026-09, notification-sender identity). Falls back to the
     // bare "Nouveau message" when it can't be resolved.
     const senderName = await resolveDisplayName(message.senderId);
-    const notifTitle = senderName ? `Nouveau message de ${senderName}` : 'Nouveau message';
+    const notifTitle = senderName ? titleWithSender('Nouveau message', senderName) : 'Nouveau message';
     const msgType = message.type as string | undefined;
     let notifBody: string;
     if (msgType === 'image') {
@@ -638,7 +638,7 @@ export const onBookingStatusChange = onDocumentUpdated(
             uids: [customerId],
             type: 'booking_accepted',
             title: titleWithSender('Demande acceptée', providerName),
-            body: 'Votre prestataire a accepté votre demande. Vous pouvez maintenant discuter.',
+            body: 'Votre demande est acceptée. Vous pouvez maintenant échanger dans le chat.',
             audience: 'client',
             senderId: providerId,
             senderName: providerName,
@@ -651,7 +651,7 @@ export const onBookingStatusChange = onDocumentUpdated(
             uids: [customerId],
             type: 'booking_rejected',
             title: titleWithSender('Demande refusée', providerName),
-            body: 'Votre demande a été refusée. Vous pouvez en soumettre une nouvelle.',
+            body: 'Le prestataire ne peut pas donner suite. Vous pouvez choisir un autre créneau ou un autre prestataire.',
             audience: 'client',
             senderId: providerId,
             senderName: providerName,
@@ -663,8 +663,8 @@ export const onBookingStatusChange = onDocumentUpdated(
           notifications.push({
             uids: [customerId],
             type: 'booking_in_progress',
-            title: titleWithSender('Service démarré', providerName),
-            body: 'Votre prestataire a démarré le service.',
+            title: titleWithSender('Prestation commencée', providerName),
+            body: 'Votre prestataire a commencé la prestation.',
             audience: 'client',
             senderId: providerId,
             senderName: providerName,
@@ -676,8 +676,8 @@ export const onBookingStatusChange = onDocumentUpdated(
           notifications.push({
             uids: [customerId],
             type: 'booking_done',
-            title: titleWithSender('Service terminé', providerName),
-            body: 'Le service est terminé. Laissez un avis !',
+            title: titleWithSender('Prestation terminée', providerName),
+            body: 'Comment s\'est passée la prestation ? Laissez un avis.',
             audience: 'client',
             senderId: providerId,
             senderName: providerName,
@@ -687,8 +687,8 @@ export const onBookingStatusChange = onDocumentUpdated(
           notifications.push({
             uids: [providerId],
             type: 'booking_done',
-            title: titleWithSender('Service terminé', customerName),
-            body: 'Le service est marqué comme terminé. Laissez un avis au client !',
+            title: titleWithSender('Prestation terminée', customerName),
+            body: 'Le client a confirmé la fin de la prestation. Laissez-lui un avis.',
             audience: 'provider',
             senderId: customerId,
             senderName: customerName,
@@ -699,7 +699,7 @@ export const onBookingStatusChange = onDocumentUpdated(
         // Notify the party who did NOT trigger the cancellation, each in their
         // own role, so they don't show up for a service that's off.
         const canceller = after.cancelledBy;
-        const body = 'Une réservation a été annulée.';
+        const body = 'Cette réservation est annulée. Le créneau est de nouveau libre.';
         if (customerId && customerId !== canceller) {
           notifications.push({
             uids: [customerId],
@@ -1319,7 +1319,7 @@ export const sendBookingReminders = onSchedule(
           const body = `Votre prestation est prévue demain à ${timeStr}.`;
           for (const uid of participants) {
             const senderName = senderFor(uid, customerName, providerName);
-            const title = titleWithSender('Rappel : RDV demain', senderName);
+            const title = titleWithSender('Rappel : prestation demain', senderName);
             await sendPushToUsers(
               [uid],
               { title, body },
@@ -1354,10 +1354,10 @@ export const sendBookingReminders = onSchedule(
             resolveDisplayName(customerId),
             resolveDisplayName(providerId),
           ]);
-          const body = 'Votre prestation commence bientôt !';
+          const body = 'Votre prestation commence dans une heure.';
           for (const uid of participants) {
             const senderName = senderFor(uid, customerName, providerName);
-            const title = titleWithSender('Rappel : RDV dans 1h', senderName);
+            const title = titleWithSender('Rappel : prestation dans 1 h', senderName);
             await sendPushToUsers(
               [uid],
               { title, body },
@@ -1628,8 +1628,8 @@ export const suspendProvider = onCall(async (request) => {
   // offline (audience: provider), with the reason if one was given.
   {
     const body = reason
-      ? `Votre profil prestataire a été suspendu : ${reason}`
-      : 'Votre profil prestataire a été suspendu. Vos services ne sont plus visibles.';
+      ? `Votre profil prestataire a été suspendu : ${reasonClause(reason)}. Vos annonces ne sont plus visibles.`
+      : 'Votre profil prestataire a été suspendu. Vos annonces ne sont plus visibles.';
     await sendPushToUsers(
       [targetUid],
       { title: 'Profil suspendu', body },
@@ -1979,15 +1979,17 @@ export const approveService = onCall(async (request) => {
     await db.collection('services').doc(item.serviceId).get()
   ).data() as { providerId?: string; title?: string } | undefined;
   if (approved?.providerId) {
-    const body = `« ${approved.title ?? 'Votre service'} » est maintenant en ligne.`;
+    const body = approved.title
+      ? `« ${approved.title} » est maintenant en ligne.`
+      : 'Votre annonce est maintenant en ligne.';
     await sendPushToUsers(
       [approved.providerId],
-      { title: 'Service approuvé', body },
+      { title: 'Annonce publiée', body },
       { type: 'service_approved' }
     );
     await createNotification(approved.providerId, {
       type: 'service_approved',
-      title: 'Service approuvé',
+      title: 'Annonce publiée',
       body,
       audience: 'provider',
     });
@@ -2079,15 +2081,15 @@ export const rejectService = onCall(async (request) => {
     await db.collection('services').doc(item.serviceId).get()
   ).data() as { providerId?: string; title?: string } | undefined;
   if (rejected?.providerId) {
-    const body = `« ${rejected.title ?? 'Votre service'} » a été refusé : ${reason}`;
+    const body = `${rejected.title ? `« ${rejected.title} »` : 'Votre annonce'} n'a pas été validée : ${reasonClause(reason)}. Corrigez-la puis renvoyez-la.`;
     await sendPushToUsers(
       [rejected.providerId],
-      { title: 'Service refusé', body },
+      { title: 'Annonce refusée', body },
       { type: 'service_rejected' }
     );
     await createNotification(rejected.providerId, {
       type: 'service_rejected',
-      title: 'Service refusé',
+      title: 'Annonce refusée',
       body,
       audience: 'provider',
     });
@@ -2992,7 +2994,7 @@ export const onBookingCreated = onDocumentCreated('bookings/{bookingId}', async 
     // other notification that names a specific counterparty.
     const customerName = await resolveDisplayName(customerId);
     const title = titleWithSender('Nouvelle demande', customerName);
-    const body = 'Vous avez reçu une nouvelle demande de réservation.';
+    const body = 'Vous avez reçu une demande de réservation. Répondez vite pour ne pas la perdre.';
     await sendPushToUsers(
       [providerId],
       { title, body },
