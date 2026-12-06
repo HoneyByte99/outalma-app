@@ -233,7 +233,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get phoneOtpNoAccount =>
-      'Aucun compte trouvé pour ce numéro. Inscrivez-vous d\'abord.';
+      'Numéro vérifié. Il ne reste qu\'à créer votre compte.';
 
   @override
   String get signUpVerificationNotice =>
@@ -1829,7 +1829,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get introSlide4Body =>
-      'En continuant, vous acceptez nos conditions d\'utilisation et notre politique de confidentialité.';
+      'Découvrez comment fonctionne Outalma, puis acceptez nos conditions pour commencer.';
 
   @override
   String get introTermsAccept => 'J\'accepte les conditions d\'utilisation';

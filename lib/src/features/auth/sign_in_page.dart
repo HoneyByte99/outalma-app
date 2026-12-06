@@ -182,9 +182,19 @@ class _SignInPageState extends ConsumerState<SignInPage>
           .read(authNotifierProvider.notifier)
           .phoneSignInWithOtp(phone, code);
       if (!result.signedIn) {
-        // Account not yet created - send the user to sign-up.
+        // Account not yet created: sign-up picks up the verified number, so
+        // it asks neither for the number nor for a second code.
         if (!mounted) return;
-        _showError(l10n.phoneOtpNoAccount);
+        final ticket = result.signUpTicket;
+        ref.read(pendingVerifiedPhoneProvider.notifier).state = ticket == null
+            ? null
+            : VerifiedPhone(
+                phoneE164: result.phoneE164 ?? phone,
+                signUpTicket: ticket,
+              );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.phoneOtpNoAccount)));
         // Preserve the return-to-intention target across the hop, so a
         // visitor who came here to book still lands on that booking.
         context.go(authRouteWithRedirect(context, AppRoutes.signUp));

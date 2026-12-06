@@ -26,6 +26,8 @@ import {
   setTwilioClient,
   resetTwilioClient,
   TwilioClient,
+  issueSignUpTicket,
+  SIGN_UP_TICKET_TTL_MS,
 } from '../src/auth_phone';
 import {
   DEFAULT_LIMITS,
@@ -259,9 +261,57 @@ describe('the account is found under the canonical form', () => {
     expect((await db().collection('users').doc(uid).get()).data()?.phoneE164).toBe(CLEAN);
   });
 
-  it('refuses a second account for the same subscriber typed another way', async () => {
-    await signUpWith('+330639981234');
-    await expect(signUpWith(CLEAN)).rejects.toMatchObject({ code: 'already-exists' });
+  it('signs in the existing account instead of creating a second one', async () => {
+    const first = await signUpWith('+330639981234');
+    const again = await signUpWith(CLEAN);
+    expect(again).toMatchObject({ uid: first.uid, existing: true });
+    expect(typeof again.customToken).toBe('string');
+    const users = await admin.auth().listUsers();
+    expect(users.users.filter((u) => u.phoneNumber === CLEAN)).toHaveLength(1);
+  });
+});
+
+describe('sign-up ticket from the sign-in screen', () => {
+  const CLEAN = '+33639981235';
+  const signUpWithTicket = (phone: string, signUpTicket: unknown) =>
+    wrap(fns.verifyPhoneOtpAndSignUp)({
+      data: {
+        phone,
+        signUpTicket,
+        displayName: 'Test User',
+        country: 'FR',
+        gender: 'female',
+      },
+    } as never) as Promise<Record<string, unknown>>;
+
+  beforeEach(clearAuthEmulator);
+
+  it('an unknown number gets a ticket that finishes sign-up with no second code', async () => {
+    const res = await signInWith(CLEAN);
+    expect(res).toMatchObject({ newUser: true, phoneE164: CLEAN });
+    const created = await signUpWithTicket(CLEAN, res.signUpTicket);
+    expect((await admin.auth().getUser(created.uid as string)).phoneNumber).toBe(CLEAN);
+    expect(twilio.checked).toHaveLength(1);
+  });
+
+  it('refuses a ticket issued for another number', async () => {
+    await expect(
+      signUpWithTicket(CLEAN, issueSignUpTicket('+33639981236'))
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+
+  it('refuses an expired ticket', async () => {
+    const stale = issueSignUpTicket(CLEAN, Date.now() - SIGN_UP_TICKET_TTL_MS - 1);
+    await expect(signUpWithTicket(CLEAN, stale)).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+  });
+
+  it('refuses a forged ticket', async () => {
+    const [exp] = issueSignUpTicket(CLEAN).split('.');
+    await expect(signUpWithTicket(CLEAN, `${exp}.forged`)).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
   });
 });
 

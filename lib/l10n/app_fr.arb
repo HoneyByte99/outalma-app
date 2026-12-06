@@ -89,7 +89,7 @@
       }
     }
   },
-  "phoneOtpNoAccount": "Aucun compte trouvé pour ce numéro. Inscrivez-vous d'abord.",
+  "phoneOtpNoAccount": "Numéro vérifié. Il ne reste qu'à créer votre compte.",
   "signUpVerificationNotice": "À la création du compte, un email de vérification sera envoyé. Cliquez sur le lien dans votre boîte mail pour confirmer votre adresse.",
   "signUpVerificationResent": "Email de vérification renvoyé.",
   "homeGreeting": "Bonjour {name}",
@@ -855,7 +855,7 @@
   "introSlide3Title": "Suivez en temps réel",
   "introSlide3Body": "Restez informé à chaque étape : confirmation, déplacement et fin de prestation.",
   "introSlide4Title": "Prêt à commencer",
-  "introSlide4Body": "En continuant, vous acceptez nos conditions d'utilisation et notre politique de confidentialité.",
+  "introSlide4Body": "Découvrez comment fonctionne Outalma, puis acceptez nos conditions pour commencer.",
   "introTermsAccept": "J'accepte les conditions d'utilisation",
   "introNext": "Suivant",
   "introGetStarted": "Commencer",

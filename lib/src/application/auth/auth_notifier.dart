@@ -60,14 +60,31 @@ const recentLoginWindow = Duration(minutes: 9);
 
 /// Result of [AuthNotifier.phoneSignInWithOtp].
 class PhoneSignInResult {
-  const PhoneSignInResult({required this.signedIn});
+  const PhoneSignInResult({
+    required this.signedIn,
+    this.phoneE164,
+    this.signUpTicket,
+  });
 
   /// `true` when the OTP matched an existing Outalma account and the client
   /// is now authenticated. `false` when the phone has no account yet - the
   /// caller should redirect to the sign-up flow.
   final bool signedIn;
 
+  /// For a new number: the canonical number and the server's proof that it
+  /// was just verified, so sign-up finishes without a second SMS.
+  final String? phoneE164;
+  final String? signUpTicket;
+
   bool get isNewUser => !signedIn;
+}
+
+/// A number verified on the sign-in screen that has no account yet, handed to
+/// the sign-up screen so it does not ask for the number and a code again.
+class VerifiedPhone {
+  const VerifiedPhone({required this.phoneE164, required this.signUpTicket});
+  final String phoneE164;
+  final String signUpTicket;
 }
 
 class AuthNotifier extends AsyncNotifier<AuthState> {
@@ -229,7 +246,11 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
 
       final newUser = result['newUser'] == true;
       if (newUser) {
-        return const PhoneSignInResult(signedIn: false);
+        return PhoneSignInResult(
+          signedIn: false,
+          phoneE164: result['phoneE164'] as String?,
+          signUpTicket: result['signUpTicket'] as String?,
+        );
       }
 
       final token = result['customToken'] as String?;
@@ -244,14 +265,16 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     }
   }
 
-  /// Verifies [code] and creates a new account for [phoneE164].
+  /// Verifies [code], or the [signUpTicket] from the sign-in screen, and creates
+  /// a new account for [phoneE164]. A number that already has an account is
+  /// signed in to it.
   ///
   /// On success, [authStateChanges] fires and [_resolveState] runs.
-  /// Throws [InvalidOtpException] when the code is wrong/expired.
-  /// Throws [PhoneTakenException] when the number is already registered.
+  /// Throws [InvalidOtpException] when the code or ticket is wrong/expired.
   Future<void> phoneSignUpWithOtp({
     required String phoneE164,
-    required String code,
+    String? code,
+    String? signUpTicket,
     required String displayName,
     required String country,
     required Gender gender,
@@ -263,7 +286,10 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
             'verifyPhoneOtpAndSignUp',
             data: {
               'phone': phoneE164,
-              'code': code,
+              if (signUpTicket != null)
+                'signUpTicket': signUpTicket
+              else
+                'code': code,
               'displayName': displayName,
               'country': country,
               // The account document is written server-side on this path, so the

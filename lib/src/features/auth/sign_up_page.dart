@@ -61,6 +61,10 @@ class _SignUpPageState extends ConsumerState<SignUpPage>
   String? _phoneE164;
   final _otpController = TextEditingController();
 
+  /// Set when the number was verified on the sign-in screen: the account is
+  /// created with this proof, without a second code.
+  String? _signUpTicket;
+
   bool _loading = false;
   bool _termsAccepted = false;
 
@@ -88,6 +92,20 @@ class _SignUpPageState extends ConsumerState<SignUpPage>
     if (_gender != null) return true;
     _showError(AppLocalizations.of(context)!.signUpGenderRequired);
     return false;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final verified = ref.read(pendingVerifiedPhoneProvider);
+    if (verified != null) {
+      _mode = _AuthMode.phone;
+      _phoneE164 = verified.phoneE164;
+      _signUpTicket = verified.signUpTicket;
+      Future.microtask(() {
+        if (mounted) ref.read(pendingVerifiedPhoneProvider.notifier).state = null;
+      });
+    }
   }
 
   @override
@@ -243,6 +261,44 @@ class _SignUpPageState extends ConsumerState<SignUpPage>
     }
   }
 
+  /// Creates the account for the number verified on the sign-in screen.
+  Future<void> _signUpWithTicket() async {
+    final l10n = AppLocalizations.of(context)!;
+    final name = _nameController.text.trim();
+    final phone = _phoneE164;
+    final ticket = _signUpTicket;
+    if (phone == null || ticket == null) return;
+    if (name.isEmpty) {
+      _showError(l10n.signUpErrorEmptyFields);
+      return;
+    }
+    if (!_ensureGenderChosen()) return;
+    if (!_ensureTermsAccepted()) return;
+
+    setState(() => _loading = true);
+    try {
+      await ref
+          .read(authNotifierProvider.notifier)
+          .phoneSignUpWithOtp(
+            phoneE164: phone,
+            signUpTicket: ticket,
+            displayName: name,
+            country: _countryFromPhone(phone),
+            gender: _gender!,
+          );
+    } on InvalidOtpException {
+      // The proof expired: fall back to a fresh code on the same number.
+      setState(() => _signUpTicket = null);
+      _showError(l10n.authErrorInvalidOtp);
+    } on PhoneTakenException {
+      _showError(l10n.authErrorPhoneTaken);
+    } catch (_) {
+      _showError(l10n.errorGeneral);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   void _editDetails() {
     // Back on the details step there is no resend button to gate, and a running
     // timer would keep rebuilding a screen that no longer shows it.
@@ -255,13 +311,16 @@ class _SignUpPageState extends ConsumerState<SignUpPage>
 
   VoidCallback? _ctaAction() {
     if (_mode == _AuthMode.mail) return _signUpEmail;
+    if (_signUpTicket != null) return _signUpWithTicket;
     return _phoneStep == _PhoneStep.enterDetails
         ? _requestOtp
         : _verifyAndSignUp;
   }
 
   String _ctaLabel(AppLocalizations l10n) {
-    if (_mode == _AuthMode.mail) return l10n.signUpButton;
+    if (_mode == _AuthMode.mail || _signUpTicket != null) {
+      return l10n.signUpButton;
+    }
     return _phoneStep == _PhoneStep.enterDetails
         ? l10n.phoneOtpSendCode
         : l10n.signUpButton;
@@ -501,10 +560,46 @@ class _SignUpPageState extends ConsumerState<SignUpPage>
                     onChanged: (g) => setState(() => _gender = g),
                   ),
                   const SizedBox(height: 12),
-                  PhoneField(
-                    initialValue: _phoneE164,
-                    onChanged: (v) => setState(() => _phoneE164 = v),
-                  ),
+                  if (_signUpTicket != null)
+                    Container(
+                      key: const Key('sign-up-verified-phone'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: oc.inputFill,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: oc.border),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.verified_outlined,
+                            size: 18,
+                            color: oc.primary,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              _phoneE164 ?? '',
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _loading
+                                ? null
+                                : () => setState(() => _signUpTicket = null),
+                            child: Text(l10n.phoneOtpEditNumber),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    PhoneField(
+                      initialValue: _phoneE164,
+                      onChanged: (v) => setState(() => _phoneE164 = v),
+                    ),
                 ] else ...[
                   // Step 2: OTP code
                   Container(

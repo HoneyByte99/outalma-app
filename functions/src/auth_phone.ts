@@ -14,19 +14,22 @@
 //
 //   verifyPhoneOtpAndSignIn({ phone, code })
 //     → Confirms the code, returns a Firebase custom token for the existing
-//       user. If no user exists for this phone, returns { newUser: true } so
-//       the client can route to the sign-up screen.
+//       user. If no user exists for this phone, returns { newUser: true } with
+//       a short-lived signUpTicket, so the sign-up screen finishes the account
+//       without a second SMS (the Twilio code is one-shot).
 //
-//   verifyPhoneOtpAndSignUp({ phone, code, displayName, country, gender })
-//     → Confirms the code, asserts the phone is not taken, creates the
-//       Firebase Auth user (phoneNumber-native, no fake email) and the
-//       Firestore user doc, returns a Firebase custom token.
+//   verifyPhoneOtpAndSignUp({ phone, code | signUpTicket, displayName, country, gender })
+//     → Confirms the code (or the ticket), creates the Firebase Auth user
+//       (phoneNumber-native, no fake email) and the Firestore user doc, returns
+//       a Firebase custom token. A number that already has an account is
+//       signed in to that account instead: the code proved it.
 //
 // All three are server-authoritative: client cannot bypass uniqueness or
 // claim a phone without a fresh code. All three first turn the number typed
 // into its canonical E.164 string (phone_canonical.ts), the one string that
 // Twilio, Firebase Auth and the quota ever see.
 
+import { createHmac, timingSafeEqual } from 'crypto';
 import * as admin from 'firebase-admin';
 // The namespace forms are undefined in the Functions emulator runtime.
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
@@ -54,6 +57,43 @@ const TWILIO_VERIFY_SERVICE_SID = defineSecret('TWILIO_VERIFY_SERVICE_SID');
 export const OTP_HASH_KEY = defineSecret('OTP_HASH_KEY');
 
 const db = () => admin.firestore();
+
+// ---------------------------------------------------------------------------
+// Sign-up ticket: proof that a code for this number was checked moments ago
+// ---------------------------------------------------------------------------
+
+export const SIGN_UP_TICKET_TTL_MS = 15 * 60 * 1000;
+
+function ticketMac(phone: string, expMs: number): string {
+  const key = OTP_HASH_KEY.value();
+  if (!key) throw new HttpsError('internal', 'Sign-up ticket key missing');
+  return createHmac('sha256', key)
+    .update(`sign-up|${phone}|${expMs}`)
+    .digest('base64url');
+}
+
+export function issueSignUpTicket(phone: string, nowMs = Date.now()): string {
+  const expMs = nowMs + SIGN_UP_TICKET_TTL_MS;
+  return `${expMs}.${ticketMac(phone, expMs)}`;
+}
+
+/// Throws permission-denied unless [ticket] was issued for [phone] and is fresh.
+export function assertSignUpTicket(
+  phone: string,
+  ticket: unknown,
+  nowMs = Date.now()
+): void {
+  const parts = typeof ticket === 'string' ? ticket.split('.') : [];
+  const expMs = Number(parts[0]);
+  if (parts.length !== 2 || !Number.isSafeInteger(expMs) || expMs < nowMs) {
+    throw new HttpsError('permission-denied', INVALID_OR_EXPIRED_CODE);
+  }
+  const given = Buffer.from(parts[1] ?? '');
+  const expected = Buffer.from(ticketMac(phone, expMs));
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
+    throw new HttpsError('permission-denied', INVALID_OR_EXPIRED_CODE);
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Validation helpers
@@ -380,7 +420,12 @@ export const requestPhoneOtp = onCall(
 
 export const verifyPhoneOtpAndSignIn = onCall(
   {
-    secrets: [TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_VERIFY_SERVICE_SID],
+    secrets: [
+      TWILIO_ACCOUNT_SID,
+      TWILIO_AUTH_TOKEN,
+      TWILIO_VERIFY_SERVICE_SID,
+      OTP_HASH_KEY,
+    ],
     region: 'us-central1',
   },
   async (request) => {
@@ -396,7 +441,11 @@ export const verifyPhoneOtpAndSignIn = onCall(
       // Pad the latency a touch to make timing-based enumeration harder
       // (H2 from security review). The constant-time padding is best-effort.
       await new Promise((r) => setTimeout(r, 50));
-      return { newUser: true, phoneE164: phone };
+      return {
+        newUser: true,
+        phoneE164: phone,
+        signUpTicket: issueSignUpTicket(phone),
+      };
     }
 
     const customToken = await admin.auth().createCustomToken(uid, {
@@ -413,12 +462,18 @@ export const verifyPhoneOtpAndSignIn = onCall(
 
 export const verifyPhoneOtpAndSignUp = onCall(
   {
-    secrets: [TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_VERIFY_SERVICE_SID],
+    secrets: [
+      TWILIO_ACCOUNT_SID,
+      TWILIO_AUTH_TOKEN,
+      TWILIO_VERIFY_SERVICE_SID,
+      OTP_HASH_KEY,
+    ],
     region: 'us-central1',
   },
   async (request) => {
     const phone = canonicalPhone(request.data?.phone);
-    const code = assertCode(request.data?.code);
+    const ticket = request.data?.signUpTicket;
+    const code = (ticket ?? null) === null ? assertCode(request.data?.code) : null;
     const displayName = assertDisplayName(request.data?.displayName);
     const country = assertCountry(request.data?.country);
     // Validated BEFORE the Twilio check, with the other arguments: a malformed
@@ -426,14 +481,20 @@ export const verifyPhoneOtpAndSignUp = onCall(
     // rejected on a field the client could have checked itself.
     const gender = assertGender(request.data?.gender);
 
-    await activeTwilioClient.checkVerification(phone, code);
+    if (code === null) {
+      assertSignUpTicket(phone, ticket);
+    } else {
+      await activeTwilioClient.checkVerification(phone, code);
+    }
 
-    // Auth-side uniqueness check (server-authoritative).
-    if ((await findUserUidByPhone(phone)) !== null) {
-      throw new HttpsError(
-        'already-exists',
-        'Phone number already registered'
-      );
+    // The number is proven: an existing account is simply signed in, rather
+    // than refused after the one-shot code has been spent.
+    const existingUid = await findUserUidByPhone(phone);
+    if (existingUid !== null) {
+      const customToken = await admin.auth().createCustomToken(existingUid, {
+        provider: 'phone-otp',
+      });
+      return { customToken, uid: existingUid, existing: true };
     }
 
     const auth = admin.auth();

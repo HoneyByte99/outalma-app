@@ -89,7 +89,7 @@
       }
     }
   },
-  "phoneOtpNoAccount": "No account found for this number. Please sign up first.",
+  "phoneOtpNoAccount": "Number verified. Just finish creating your account.",
   "signUpVerificationNotice": "After signing up, a verification email will be sent. Tap the link in your inbox to confirm your address.",
   "signUpVerificationResent": "Verification email re-sent.",
   "homeGreeting": "Hello {name}",
@@ -888,7 +888,7 @@
   "introSlide3Title": "Track in real time",
   "introSlide3Body": "Stay informed at every step: confirmation, travel, and service completion.",
   "introSlide4Title": "Ready to start",
-  "introSlide4Body": "By continuing, you accept our terms of use and privacy policy.",
+  "introSlide4Body": "See how Outalma works, then accept our terms to get started.",
   "introTermsAccept": "I accept the terms of use",
   "introNext": "Next",
   "introGetStarted": "Get started",

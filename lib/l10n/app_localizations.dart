@@ -521,7 +521,7 @@ abstract class AppLocalizations {
   /// No description provided for @phoneOtpNoAccount.
   ///
   /// In en, this message translates to:
-  /// **'No account found for this number. Please sign up first.'**
+  /// **'Number verified. Just finish creating your account.'**
   String get phoneOtpNoAccount;
 
   /// No description provided for @signUpVerificationNotice.
@@ -3365,7 +3365,7 @@ abstract class AppLocalizations {
   /// No description provided for @introSlide4Body.
   ///
   /// In en, this message translates to:
-  /// **'By continuing, you accept our terms of use and privacy policy.'**
+  /// **'See how Outalma works, then accept our terms to get started.'**
   String get introSlide4Body;
 
   /// No description provided for @introTermsAccept.

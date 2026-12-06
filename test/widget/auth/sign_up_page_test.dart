@@ -30,6 +30,7 @@ class _FakeAuthNotifier extends AuthNotifier {
   final List<String> otpRequests = [];
   final List<Gender?> phoneSignUps = [];
   final List<String> phoneSignUpNumbers = [];
+  final List<String?> phoneSignUpTickets = [];
 
   @override
   Future<AuthState> build() async => const AuthUnauthenticated();
@@ -62,13 +63,15 @@ class _FakeAuthNotifier extends AuthNotifier {
   @override
   Future<void> phoneSignUpWithOtp({
     required String phoneE164,
-    required String code,
+    String? code,
+    String? signUpTicket,
     required String displayName,
     required String country,
     required Gender gender,
   }) async {
     phoneSignUps.add(gender);
     phoneSignUpNumbers.add(phoneE164);
+    phoneSignUpTickets.add(signUpTicket);
   }
 }
 
@@ -82,9 +85,13 @@ void main() {
 
   setUp(() => auth = _FakeAuthNotifier());
 
+  VerifiedPhone? verified;
+  setUp(() => verified = null);
+
   Widget wrap() => ProviderScope(
     overrides: [
       authNotifierProvider.overrideWith(() => auth),
+      pendingVerifiedPhoneProvider.overrideWith((_) => verified),
       themeModeProvider.overrideWith(_FakeThemeNotifier.new),
     ],
     child: MaterialApp(
@@ -274,6 +281,44 @@ void main() {
       await tester.pump();
 
       expect(auth.phoneSignUps, [Gender.male]);
+    });
+  });
+
+  group('a number already verified on the sign-in screen', () {
+    testWidgets('finishes the account with the ticket, no second code', (
+      tester,
+    ) async {
+      verified = const VerifiedPhone(
+        phoneE164: '+221770000001',
+        signUpTicket: 'ticket',
+      );
+      await pumpForm(tester);
+
+      expect(find.byKey(const Key('sign-up-verified-phone')), findsOneWidget);
+      expect(find.text('+221770000001'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).first, 'Awa Cisse');
+      await tester.tap(find.text('Femme'));
+      await tester.pump();
+      await acceptTerms(tester);
+      await submit(tester);
+
+      expect(auth.otpRequests, isEmpty);
+      expect(auth.phoneSignUpNumbers, ['+221770000001']);
+      expect(auth.phoneSignUpTickets, ['ticket']);
+    });
+
+    testWidgets('editing the number falls back to the code flow', (
+      tester,
+    ) async {
+      verified = const VerifiedPhone(
+        phoneE164: '+221770000001',
+        signUpTicket: 'ticket',
+      );
+      await pumpForm(tester);
+      await tester.tap(find.text('Modifier le numéro'));
+      await tester.pump();
+      expect(find.byKey(const Key('sign-up-verified-phone')), findsNothing);
     });
   });
 

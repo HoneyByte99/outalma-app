@@ -226,7 +226,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get phoneOtpNoAccount =>
-      'No account found for this number. Please sign up first.';
+      'Number verified. Just finish creating your account.';
 
   @override
   String get signUpVerificationNotice =>
@@ -1808,7 +1808,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get introSlide4Body =>
-      'By continuing, you accept our terms of use and privacy policy.';
+      'See how Outalma works, then accept our terms to get started.';
 
   @override
   String get introTermsAccept => 'I accept the terms of use';

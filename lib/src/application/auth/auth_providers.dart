@@ -51,6 +51,10 @@ final authNotifierProvider = AsyncNotifierProvider<AuthNotifier, AuthState>(
 
 /// Set once the user agreed, in the app, to be asked for notifications: only
 /// then may the system prompt show.
+/// Set by the sign-in screen for a verified number with no account yet; read
+/// once by the sign-up screen.
+final pendingVerifiedPhoneProvider = StateProvider<VerifiedPhone?>((_) => null);
+
 final notificationPromptAllowedProvider = StateProvider<bool>((_) => false);
 
 /// Side-effect provider: registers FCM token when user is authenticated.
