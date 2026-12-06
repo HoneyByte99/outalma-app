@@ -19,6 +19,9 @@ import 'package:material_ui/material_ui.dart';
 /// fails the suite when `showModalBottomSheet` or `viewInsets` is used
 /// anywhere else under `lib/`. A legitimate exception is added to that test's
 /// allowlist with a one-line justification, never by bypassing the helper.
+/// Sheets open right now, so the glass tab bar stops shrinking under a sheet's drag.
+final ValueNotifier<int> openAppSheets = ValueNotifier(0);
+
 Future<T?> showAppSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -29,6 +32,7 @@ Future<T?> showAppSheet<T>({
   bool useSafeArea = true,
   double maxHeightFraction = 1.0,
 }) {
+  openAppSheets.value++;
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: isScrollControlled,
@@ -44,7 +48,7 @@ Future<T?> showAppSheet<T>({
       maxHeightFraction: maxHeightFraction,
       child: Builder(builder: builder),
     ),
-  );
+  ).whenComplete(() => openAppSheets.value--);
 }
 
 /// [maxHeightFraction] of a sheet that must leave the page behind it clearly

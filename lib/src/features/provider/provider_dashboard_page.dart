@@ -23,6 +23,7 @@ import '../shared/category_icon.dart';
 import '../shared/user_avatar.dart';
 import '../../domain/models/service.dart';
 import '../shared/app_sheet.dart';
+import '../shared/large_title_app_bar.dart';
 
 class ProviderDashboardPage extends ConsumerWidget {
   const ProviderDashboardPage({super.key});
@@ -56,14 +57,8 @@ class ProviderDashboardPage extends ConsumerWidget {
       backgroundColor: oc.background,
       body: CustomScrollView(
         slivers: [
-          SliverAppBar(
-            floating: true,
-            backgroundColor: oc.background,
-            surfaceTintColor: Colors.transparent,
-            title: Text(
-              l10n.dashboardTitle,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
+          LargeTitleSliverAppBar(
+            title: l10n.dashboardTitle,
             actions: const [ModeBadge(), BellIconButton(), SizedBox(width: 4)],
           ),
 
@@ -131,6 +126,9 @@ class ProviderDashboardPage extends ConsumerWidget {
               ),
             ),
           ],
+          SliverToBoxAdapter(
+            child: SizedBox(height: MediaQuery.paddingOf(context).bottom),
+          ),
         ],
       ),
       floatingActionButton: showFab

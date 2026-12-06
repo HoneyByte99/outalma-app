@@ -13,6 +13,7 @@ import '../application/provider/provider_providers.dart';
 import '../application/user/user_providers.dart';
 import '../domain/enums/active_mode.dart';
 import '../features/auth/auth_prompt.dart';
+import '../features/shared/app_sheet.dart';
 import '../features/shared/open_settings.dart';
 import '../../l10n/app_localizations.dart';
 import 'app_theme.dart';
@@ -46,6 +47,8 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell>
     with WidgetsBindingObserver {
+  final _barController = UIKitTabBarController();
+
   @override
   void initState() {
     super.initState();
@@ -55,6 +58,7 @@ class _AppShellState extends ConsumerState<AppShell>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _barController.dispose();
     super.dispose();
   }
 
@@ -142,20 +146,29 @@ class _AppShellState extends ConsumerState<AppShell>
 
     // iOS 26+: system glass bar, kept outside the Scaffold that resizes for the keyboard.
     if (UIKitTabBar.isNativeSupported) {
-      return UIKitTabScaffold(
-        tabBar: UIKitTabBar(
-          tabs: isProvider
-              ? nativeProviderTabs(l10n, providerInboxCount)
-              : nativeClientTabs(l10n, clientActiveCount),
-          selectedId: '$currentLogical',
-          // A guest tap leaves selectedId unchanged, so the bar snaps back.
-          onSelected: (id) => onTap(int.parse(id)),
-          onReselect: (id) => onTap(int.parse(id)),
-          // Minimizing reads every vertical pan, sheets included.
-          minimizeBehavior: UIKitTabBarMinimizeBehavior.never,
-          style: UIKitTabBarStyle(tintColor: accent, selectedColor: accent),
+      return ValueListenableBuilder<int>(
+        valueListenable: openAppSheets,
+        builder: (context, sheets, _) => UIKitTabScaffold(
+          controller: _barController,
+          tabBar: UIKitTabBar(
+            tabs: isProvider
+                ? nativeProviderTabs(l10n, providerInboxCount)
+                : nativeClientTabs(l10n, clientActiveCount),
+            selectedId: '$currentLogical',
+            // A guest tap leaves selectedId unchanged, so the bar snaps back.
+            onSelected: (id) => onTap(int.parse(id)),
+            onReselect: (id) => onTap(int.parse(id)),
+            // UIKit reads every vertical pan, so a sheet's drag must not shrink the bar.
+            minimizeBehavior: sheets > 0
+                ? UIKitTabBarMinimizeBehavior.never
+                : UIKitTabBarMinimizeBehavior.onScrollDown,
+            style: UIKitTabBarStyle(tintColor: accent, selectedColor: accent),
+          ),
+          body: NestedScrollForwarder(
+            controller: _barController,
+            child: BarInsetYieldsToKeyboard(child: Scaffold(body: body)),
+          ),
         ),
-        body: BarInsetYieldsToKeyboard(child: Scaffold(body: body)),
       );
     }
 
@@ -345,6 +358,37 @@ List<UIKitTab> _sharedNativeTabs(AppLocalizations l10n) => [
 ];
 
 String? _badge(int count) => count > 0 ? '$count' : null;
+
+/// Hands the bar the lists nested in a TabBarView or NestedScrollView, which the package skips.
+class NestedScrollForwarder extends StatelessWidget {
+  const NestedScrollForwarder({
+    super.key,
+    required this.controller,
+    required this.child,
+  });
+
+  final UIKitTabBarController controller;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollNotification>(
+      onNotification: (n) {
+        final context = n.context;
+        if (n.depth > 0 &&
+            n.metrics.axis == Axis.vertical &&
+            context != null &&
+            context.mounted) {
+          controller.handleScrollNotification(
+            ScrollUpdateNotification(metrics: n.metrics, context: context),
+          );
+        }
+        return false;
+      },
+      child: child,
+    );
+  }
+}
 
 /// Drops the bar's bottom inset while the keyboard covers the bar.
 class BarInsetYieldsToKeyboard extends StatelessWidget {

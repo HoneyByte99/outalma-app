@@ -23,7 +23,6 @@ class BlockedUsersPage extends ConsumerWidget {
       backgroundColor: oc.background,
       appBar: AppBar(
         title: Text(l10n.blockedUsersTitle),
-        backgroundColor: oc.surface,
         surfaceTintColor: Colors.transparent,
       ),
       body: blockedAsync.when(

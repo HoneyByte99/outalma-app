@@ -112,64 +112,102 @@ class _HomePageState extends ConsumerState<HomePage> {
             ? const [ModeBadge(), BellIconButton(), SizedBox(width: 4)]
             : const [_GuestSignInAction(), SizedBox(width: 4)],
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Greeting and email nudge fold away while the user searches; the
-          // banner keeps its state (it reloads the user in initState), it is
-          // only taken offstage.
-          ListenableBuilder(
-            listenable: _searchFocus,
-            builder: (context, _) => AnimatedSize(
-              duration: _greetingFoldDuration,
-              alignment: Alignment.topLeft,
-              child: Visibility(
-                visible: !_searchFocus.hasFocus,
-                maintainState: true,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Greeting - compact single line
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.l,
-                        AppSpacing.m,
-                        AppSpacing.l,
-                        AppSpacing.s,
-                      ),
-                      child: Text(
-                        isAuthenticated
-                            ? (displayName.isNotEmpty
-                                  ? l10n.homeGreeting(displayName)
-                                  : l10n.homeGreetingNoName)
-                            // "Bonjour" to nobody in particular reads like a bug. Say
-                            // what the screen is for instead.
-                            : l10n.homeGuestGreeting,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w600),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+      // The greeting and search scroll away with the grid, as under an iOS large title; the categories stay.
+      body: NestedScrollView(
+        headerSliverBuilder: (context, _) => [
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Greeting and email nudge fold away while the user searches.
+                ListenableBuilder(
+                  listenable: _searchFocus,
+                  builder: (context, _) => AnimatedSize(
+                    duration: _greetingFoldDuration,
+                    alignment: Alignment.topLeft,
+                    child: Visibility(
+                      visible: !_searchFocus.hasFocus,
+                      maintainState: true,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Greeting - compact single line
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.l,
+                              AppSpacing.m,
+                              AppSpacing.l,
+                              AppSpacing.s,
+                            ),
+                            child: Text(
+                              isAuthenticated
+                                  ? (displayName.isNotEmpty
+                                        ? l10n.homeGreeting(displayName)
+                                        : l10n.homeGreetingNoName)
+                                  // "Bonjour" to nobody in particular reads like a bug. Say
+                                  // what the screen is for instead.
+                                  : l10n.homeGuestGreeting,
+                              // Same voice as the large titles of the other tabs.
+                              style: Theme.of(context).textTheme.headlineMedium
+                                  ?.copyWith(
+                                    fontSize: 30,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.5,
+                                  ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          // Non-blocking email verification nudge (email accounts only).
+                          const EmailVerificationBanner(),
+                        ],
                       ),
                     ),
-                    // Non-blocking email verification nudge (email accounts only).
-                    const EmailVerificationBanner(),
-                  ],
+                  ),
                 ),
-              ),
+                _SearchBar(focusNode: _searchFocus),
+              ],
             ),
           ),
-          // Search bar - replaces static subtitle
-          _SearchBar(focusNode: _searchFocus),
-          // Category chips
-          const _CategoryChipsRow(),
-          const SizedBox(height: AppSpacing.l),
-          // Service grid
-          const Expanded(child: _ServiceGrid()),
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _PinnedCategories(background: oc.background),
+          ),
         ],
+        body: const _ServiceGrid(),
       ),
     );
   }
+}
+
+/// Category chips pinned under the toolbar while the grid scrolls.
+class _PinnedCategories extends SliverPersistentHeaderDelegate {
+  const _PinnedCategories({required this.background});
+
+  final Color background;
+
+  static const double _extent = AppSpacing.minTouchTarget + AppSpacing.l;
+
+  @override
+  double get minExtent => _extent;
+
+  @override
+  double get maxExtent => _extent;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlaps) {
+    return ColoredBox(
+      color: background,
+      child: const Align(
+        alignment: Alignment.topLeft,
+        child: _CategoryChipsRow(),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_PinnedCategories old) => old.background != background;
 }
 
 // ---------------------------------------------------------------------------
@@ -1044,11 +1082,11 @@ class _ServiceGrid extends ConsumerWidget {
               child: GridView.builder(
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(
+                padding: EdgeInsets.fromLTRB(
                   AppSpacing.l,
                   AppSpacing.s,
                   AppSpacing.l,
-                  AppSpacing.xxl,
+                  AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
                 ),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: columns,

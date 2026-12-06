@@ -57,7 +57,6 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       backgroundColor: oc.background,
       appBar: AppBar(
         title: Text(l10n.notificationsTitle),
-        backgroundColor: oc.surface,
         surfaceTintColor: Colors.transparent,
         actions: [
           notifAsync.maybeWhen(

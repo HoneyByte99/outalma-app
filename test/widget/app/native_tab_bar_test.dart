@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/l10n/app_localizations.dart';
 import 'package:outalma_app/src/app/app_shell.dart';
+import 'package:uikit_tab_bar/uikit_tab_bar.dart';
 
 void main() {
   final l10n = lookupAppLocalizations(const Locale('fr'));
@@ -73,4 +74,50 @@ void main() {
       expect(await paddingSeen(tester, 336), const EdgeInsets.only(top: 47));
     });
   });
+
+  group('NestedScrollForwarder', () {
+    Future<List<int>> depthsSeen(WidgetTester tester, Widget content) async {
+      final controller = _RecordingController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: NestedScrollForwarder(controller: controller, child: content),
+        ),
+      );
+      await tester.drag(find.text('item 3'), const Offset(0, -200));
+      await tester.pump();
+      return controller.depths;
+    }
+
+    testWidgets('hands a list inside a TabBarView to the bar as primary', (
+      tester,
+    ) async {
+      final depths = await depthsSeen(
+        tester,
+        DefaultTabController(length: 1, child: TabBarView(children: [_list()])),
+      );
+      expect(depths, isNotEmpty);
+      expect(depths.toSet(), {0});
+    });
+
+    testWidgets('leaves a top-level list to the package', (tester) async {
+      expect(await depthsSeen(tester, _list()), isEmpty);
+    });
+  });
+}
+
+Widget _list() => ListView(
+  children: [
+    for (var i = 0; i < 40; i++) SizedBox(height: 60, child: Text('item $i')),
+  ],
+);
+
+class _RecordingController extends UIKitTabBarController {
+  final depths = <int>[];
+
+  @override
+  bool handleScrollNotification(ScrollNotification notification) {
+    depths.add(notification.depth);
+    return false;
+  }
 }

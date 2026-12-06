@@ -12,6 +12,7 @@ import '../../application/service/service_providers.dart';
 import '../../domain/enums/booking_status.dart';
 import '../../domain/models/booking.dart';
 import '../shared/booking_status_label.dart';
+import '../shared/large_title_app_bar.dart';
 import '../review/rating_summary.dart';
 import '../../../l10n/app_localizations.dart';
 
@@ -46,14 +47,8 @@ class _ProviderInboxPageState extends ConsumerState<ProviderInboxPage>
       backgroundColor: oc.background,
       body: NestedScrollView(
         headerSliverBuilder: (context, _) => [
-          SliverAppBar(
-            floating: true,
-            backgroundColor: oc.background,
-            surfaceTintColor: Colors.transparent,
-            title: Text(
-              l10n.inboxTitle,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
+          LargeTitleSliverAppBar(
+            title: l10n.inboxTitle,
             actions: [
               const ModeBadge(),
               IconButton(
@@ -114,7 +109,12 @@ class _RequestsTab extends ConsumerWidget {
         final sorted = [...bookings]
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
         return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            32 + MediaQuery.paddingOf(context).bottom,
+          ),
           itemCount: sorted.length,
           separatorBuilder: (_, __) => const SizedBox(height: 12),
           itemBuilder: (context, i) => _InboxCard(booking: sorted[i]),
@@ -147,7 +147,12 @@ class _ActiveTab extends ConsumerWidget {
         final sorted = [...bookings]
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
         return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            32 + MediaQuery.paddingOf(context).bottom,
+          ),
           itemCount: sorted.length,
           separatorBuilder: (_, __) => const SizedBox(height: 12),
           itemBuilder: (context, i) => _InboxCard(booking: sorted[i]),
@@ -182,7 +187,12 @@ class _CompletedTab extends ConsumerWidget {
         final sorted = [...bookings]
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
         return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            32 + MediaQuery.paddingOf(context).bottom,
+          ),
           itemCount: sorted.length,
           separatorBuilder: (_, __) => const SizedBox(height: 12),
           itemBuilder: (context, i) => _InboxCard(booking: sorted[i]),

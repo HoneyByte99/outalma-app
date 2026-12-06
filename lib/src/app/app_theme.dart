@@ -323,7 +323,10 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: AppColors.background,
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.surface,
+        // Headers sit on the page itself, like the iOS 26 bars around the glass tab bar.
+        backgroundColor: AppColors.background,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
         foregroundColor: AppColors.primaryText,
         // Transparent app bars would otherwise get white status icons.
         systemOverlayStyle: SystemUiOverlayStyle.dark,
@@ -475,7 +478,8 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: oc.background,
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
-        backgroundColor: oc.surface,
+        backgroundColor: oc.background,
+        scrolledUnderElevation: 0,
         foregroundColor: oc.primaryText,
         systemOverlayStyle: SystemUiOverlayStyle.light,
         elevation: 0,

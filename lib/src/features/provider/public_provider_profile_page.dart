@@ -41,14 +41,14 @@ class PublicProviderProfilePage extends ConsumerWidget {
     if (userAsync.isLoading && !userAsync.hasValue) {
       return Scaffold(
         backgroundColor: oc.background,
-        appBar: AppBar(backgroundColor: oc.cardSurface),
+        appBar: AppBar(),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (userAsync.valueOrNull == null) {
       return Scaffold(
         backgroundColor: oc.background,
-        appBar: AppBar(backgroundColor: oc.cardSurface),
+        appBar: AppBar(),
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,

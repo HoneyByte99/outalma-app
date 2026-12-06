@@ -11,6 +11,7 @@ import '../../app/app_spacing.dart';
 import '../../app/app_theme.dart';
 import '../../app/router.dart';
 import '../shared/mode_badge.dart';
+import '../shared/large_title_app_bar.dart';
 import '../../application/booking/booking_providers.dart';
 import '../../application/provider/provider_providers.dart';
 import '../../application/service/service_providers.dart';
@@ -49,23 +50,27 @@ class _BookingListPageState extends ConsumerState<BookingListPage>
     final oc = context.oc;
     return Scaffold(
       backgroundColor: oc.background,
-      appBar: AppBar(
-        title: Text(l10n.bookingsTitle),
-        actions: const [ModeBadge(), BellIconButton(), SizedBox(width: 4)],
-        bottom: TabBar(
+      body: NestedScrollView(
+        headerSliverBuilder: (context, _) => [
+          LargeTitleSliverAppBar(
+            title: l10n.bookingsTitle,
+            actions: const [ModeBadge(), BellIconButton(), SizedBox(width: 4)],
+            bottom: TabBar(
+              controller: _tabController,
+              tabs: [
+                Tab(text: l10n.tabActive),
+                Tab(text: l10n.tabDone),
+              ],
+            ),
+          ),
+        ],
+        body: TabBarView(
           controller: _tabController,
-          tabs: [
-            Tab(text: l10n.tabActive),
-            Tab(text: l10n.tabDone),
+          children: const [
+            _BookingTab(isActive: true),
+            _BookingTab(isActive: false),
           ],
         ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: const [
-          _BookingTab(isActive: true),
-          _BookingTab(isActive: false),
-        ],
       ),
     );
   }
@@ -124,7 +129,12 @@ class _BookingTab extends ConsumerWidget {
 
         filtered.sort((a, b) => b.createdAt.compareTo(a.createdAt));
         return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            32 + MediaQuery.paddingOf(context).bottom,
+          ),
           itemCount: filtered.length,
           separatorBuilder: (_, __) => const SizedBox(height: 12),
           itemBuilder: (context, i) => _BookingCard(booking: filtered[i]),
@@ -309,7 +319,12 @@ class _ActiveBookingsWithCalendarState
           )
         else
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              12,
+              16,
+              32 + MediaQuery.paddingOf(context).bottom,
+            ),
             sliver: SliverList.separated(
               itemCount: displayed.length,
               separatorBuilder: (_, __) => const SizedBox(height: 12),
@@ -494,7 +509,12 @@ class _BookingListLoading extends StatelessWidget {
   Widget build(BuildContext context) {
     final oc = context.oc;
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        32 + MediaQuery.paddingOf(context).bottom,
+      ),
       itemCount: 4,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (_, __) => Container(

@@ -93,7 +93,7 @@ class _ServiceDetailContent extends ConsumerWidget {
           SliverAppBar(
             expandedHeight: 240,
             pinned: true,
-            backgroundColor: oc.surface,
+            backgroundColor: oc.background,
             leading: Padding(
               padding: const EdgeInsets.all(AppSpacing.s),
               child: CircleAvatar(

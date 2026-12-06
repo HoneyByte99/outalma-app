@@ -20,6 +20,7 @@ import '../../domain/models/chat.dart';
 import '../../domain/enums/message_type.dart';
 import '../../domain/models/chat_message.dart';
 import '../shared/user_avatar.dart';
+import '../shared/large_title_app_bar.dart';
 
 // ---------------------------------------------------------------------------
 // Combined booking-status map: avoids N+1 Firestore reads in the chat list.
@@ -67,48 +68,50 @@ class _ChatsListPageState extends ConsumerState<ChatsListPage>
 
     return Scaffold(
       backgroundColor: oc.background,
-      appBar: AppBar(
-        title: Text(l10n.messagesTitle),
-        backgroundColor: oc.surface,
-        surfaceTintColor: Colors.transparent,
-        actions: const [ModeBadge(), BellIconButton(), SizedBox(width: 4)],
-        bottom: TabBar(
-          controller: _tabController,
-          tabs: [
-            Tab(text: l10n.chatTabActive),
-            Tab(text: l10n.chatTabDone),
-          ],
-        ),
-      ),
-      body: chatsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                l10n.chatLoadError,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
-              ),
-              TextButton(
-                onPressed: () => ref.invalidate(chatsForModeProvider),
-                child: Text(l10n.retry),
-              ),
-            ],
+      body: NestedScrollView(
+        headerSliverBuilder: (context, _) => [
+          LargeTitleSliverAppBar(
+            title: l10n.messagesTitle,
+            actions: const [ModeBadge(), BellIconButton(), SizedBox(width: 4)],
+            bottom: TabBar(
+              controller: _tabController,
+              tabs: [
+                Tab(text: l10n.chatTabActive),
+                Tab(text: l10n.chatTabDone),
+              ],
+            ),
           ),
+        ],
+        body: chatsAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, __) => Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.chatLoadError,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
+                ),
+                TextButton(
+                  onPressed: () => ref.invalidate(chatsForModeProvider),
+                  child: Text(l10n.retry),
+                ),
+              ],
+            ),
+          ),
+          data: (chats) {
+            if (chats.isEmpty) return const _EmptyChats();
+            return TabBarView(
+              controller: _tabController,
+              children: [
+                _ChatListFiltered(chats: chats, activeOnly: true),
+                _ChatListFiltered(chats: chats, activeOnly: false),
+              ],
+            );
+          },
         ),
-        data: (chats) {
-          if (chats.isEmpty) return const _EmptyChats();
-          return TabBarView(
-            controller: _tabController,
-            children: [
-              _ChatListFiltered(chats: chats, activeOnly: true),
-              _ChatListFiltered(chats: chats, activeOnly: false),
-            ],
-          );
-        },
       ),
     );
   }
@@ -153,7 +156,10 @@ class _ChatListFiltered extends ConsumerWidget {
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: EdgeInsets.only(
+        top: 8,
+        bottom: 8 + MediaQuery.paddingOf(context).bottom,
+      ),
       itemCount: filtered.length,
       separatorBuilder: (_, __) =>
           const Divider(height: 1, indent: 80, endIndent: 0),

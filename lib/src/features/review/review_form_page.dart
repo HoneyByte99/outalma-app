@@ -146,7 +146,6 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
       backgroundColor: oc.background,
       appBar: AppBar(
         title: Text(l10n.reviewTitle),
-        backgroundColor: oc.surface,
         surfaceTintColor: Colors.transparent,
       ),
       body: SingleChildScrollView(

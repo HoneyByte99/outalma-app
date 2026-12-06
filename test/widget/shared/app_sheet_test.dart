@@ -172,4 +172,21 @@ void main() {
       },
     );
   });
+
+  group('openAppSheets', () {
+    testWidgets('counts the sheet while it is open, so the tab bar stops '
+        'shrinking under its drag', (tester) async {
+      final inset = ValueNotifier<double>(0);
+      await tester.pumpWidget(_app(const _Host(), inset));
+      // Earlier tests leave sheets open when they end.
+      final before = openAppSheets.value;
+
+      await _openSheet(tester);
+      expect(openAppSheets.value, before + 1);
+
+      Navigator.of(tester.element(find.byKey(_fieldKey))).pop();
+      await tester.pumpAndSettle();
+      expect(openAppSheets.value, before);
+    });
+  });
 }
