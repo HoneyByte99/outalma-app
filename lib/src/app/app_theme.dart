@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 // ---------------------------------------------------------------------------
@@ -315,6 +316,8 @@ abstract final class AppTheme {
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.surface,
         foregroundColor: AppColors.primaryText,
+        // Transparent app bars would otherwise get white status icons.
+        systemOverlayStyle: SystemUiOverlayStyle.dark,
         elevation: 0,
         centerTitle: true,
         titleTextStyle: GoogleFonts.inter(
@@ -465,6 +468,7 @@ abstract final class AppTheme {
       appBarTheme: AppBarTheme(
         backgroundColor: oc.surface,
         foregroundColor: oc.primaryText,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
         elevation: 0,
         centerTitle: true,
         titleTextStyle: GoogleFonts.inter(

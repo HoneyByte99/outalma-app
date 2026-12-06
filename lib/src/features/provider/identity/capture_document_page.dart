@@ -479,6 +479,7 @@ class _CaptureDocumentPageState extends ConsumerState<CaptureDocumentPage> {
       backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Colors.black,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
         foregroundColor: Colors.white,
         title: Text(title),
       ),
