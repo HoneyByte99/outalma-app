@@ -38,6 +38,8 @@ Future<T?> showAppSheet<T>({
     // With useSafeArea the route keeps the sheet below the status bar by
     // itself, which is why [sheetMaxHeight] does not need the top safe area.
     useSafeArea: useSafeArea,
+    // Above the shell, so the native glass tab bar never covers the sheet.
+    useRootNavigator: true,
     builder: (_) => KeyboardAwareSheet(
       maxHeightFraction: maxHeightFraction,
       child: Builder(builder: builder),
@@ -68,15 +70,10 @@ double sheetMaxHeight({
 
 /// Lifts a sheet's content above the on-screen keyboard and caps its height.
 ///
-/// Two nesting contexts exist in this app, and both work:
-/// - a sheet opened from a root route reads the real keyboard inset: the
-///   padding lifts the content and [sheetMaxHeight] bounds it;
-/// - a sheet opened from a `StatefulShellRoute` branch lives inside the
-///   shell `Scaffold`'s body, whose `MediaQuery` has the bottom inset
-///   removed: the inset reads 0 and the padding is inert, but that body is
-///   already shrunk by the keyboard and the incoming constraint bounds the
-///   sheet instead. Either way the content is fully reachable, provided it
-///   is scrollable.
+/// [showAppSheet] mounts every sheet on the root navigator, where the real
+/// keyboard inset lifts the content and [sheetMaxHeight] bounds it. Inside a
+/// body already shrunk by the keyboard the inset reads 0 and the incoming
+/// constraint bounds the sheet instead, so both nestings stay reachable.
 ///
 /// The content sees no bottom inset at all (`removeViewInsets`), so a sheet
 /// can never pad for the keyboard twice.
@@ -121,7 +118,13 @@ class KeyboardAwareSheet extends StatelessWidget {
             child: MediaQuery.removeViewInsets(
               context: context,
               removeBottom: true,
-              child: child,
+              // On the root navigator the sheet reaches the home indicator.
+              child: SafeArea(
+                top: false,
+                left: false,
+                right: false,
+                child: child,
+              ),
             ),
           ),
         );

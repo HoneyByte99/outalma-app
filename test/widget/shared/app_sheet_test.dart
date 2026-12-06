@@ -1,9 +1,9 @@
 // showAppSheet / KeyboardAwareSheet: a modal sheet stays above the keyboard.
 //
 // Root-route case: the sheet reads the real inset, the wrapper's padding
-// lifts it. Shell-branch case (shellLike): the inset reads 0 inside the shell
-// Scaffold's body, and the shrunk body is what bounds the sheet. Both must
-// leave the content entirely above the keyboard.
+// lifts it. Shell-branch case (shellLike): the sheet still opens on the root
+// navigator, above the shell and its tab bar. Both must leave the content
+// entirely above the keyboard.
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -138,7 +138,7 @@ void main() {
 
   group('showAppSheet from a shell branch', () {
     testWidgets(
-      'the shrunk shell body bounds the sheet, content stays above the keyboard',
+      'the sheet opens above the shell, content stays above the keyboard',
       (tester) async {
         useSurface(tester, kReferenceSurface);
         final inset = ValueNotifier<double>(0);
@@ -148,11 +148,17 @@ void main() {
         inset.value = kReferenceKeyboard;
         await tester.pumpAndSettle();
 
-        // Inside the shell the sheet reads no inset at all...
+        // Regression 2026-12-06: a branch sheet sat under the native glass tab bar.
         final sheetContext = tester.element(find.byKey(_fieldKey));
-        expect(MediaQuery.viewInsetsOf(sheetContext).bottom, 0);
-        // ...and is still entirely above the keyboard, with no overflow
-        // (an overflow would have failed the test as an exception).
+        final hostContext = tester.element(find.byKey(_openKey));
+        expect(
+          Navigator.of(sheetContext),
+          same(Navigator.of(hostContext, rootNavigator: true)),
+        );
+        expect(
+          Navigator.of(hostContext),
+          isNot(same(Navigator.of(sheetContext))),
+        );
         expectAboveKeyboard(
           tester,
           find.byType(SingleChildScrollView),
