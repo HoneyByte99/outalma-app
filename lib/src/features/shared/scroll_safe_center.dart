@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A [Center] that scrolls instead of overflowing when its box is squeezed.
 ///

@@ -1,9 +1,10 @@
 // The consent gate (AC-C03): the first photo is unreachable until the box is
 // ticked. Here that means the "Commencer" button does not fire onStart until
 // consent, which is the only path from the guide into the capture journey.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/l10n/app_localizations.dart';
+import 'package:outalma_app/src/app/app_localizations_delegates.dart';
 import 'package:outalma_app/src/app/app_theme.dart';
 import 'package:outalma_app/src/features/provider/identity/identity_guide_page.dart';
 
@@ -11,7 +12,7 @@ Widget _wrap({required VoidCallback onStart, VoidCallback? onOpenTerms}) {
   return MaterialApp(
     locale: const Locale('fr'),
     theme: AppTheme.light(),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: IdentityGuidePage(onStart: onStart, onOpenTerms: onOpenTerms),
   );

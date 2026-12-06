@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Wraps [child] and drops focus (closing the on-screen keyboard) when the
 /// user taps anywhere that no more specific descendant already claims: empty

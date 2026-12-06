@@ -4,10 +4,11 @@
 // than falling through ambient traversal order, which would land on the
 // (non-focusable) category selector instead.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/l10n/app_localizations.dart';
+import 'package:outalma_app/src/app/app_localizations_delegates.dart';
 import 'package:outalma_app/src/app/app_theme.dart';
 import 'package:outalma_app/src/application/pricing/pricing_providers.dart';
 import 'package:outalma_app/src/domain/enums/category_id.dart';
@@ -73,7 +74,7 @@ Future<void> _pump(
       child: MaterialApp(
         theme: AppTheme.light(),
         locale: const Locale('fr'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         builder: keyboard == null ? null : keyboardInsetBuilder(keyboard),
         home: ServiceFormPage(existing: _existing()),

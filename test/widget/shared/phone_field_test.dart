@@ -1,8 +1,9 @@
 // Tests for PhoneField : validates static validate() logic and widget rendering.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/l10n/app_localizations.dart';
+import 'package:outalma_app/src/app/app_localizations_delegates.dart';
 import 'package:outalma_app/src/app/app_theme.dart';
 import 'package:outalma_app/src/features/shared/phone_field.dart';
 
@@ -10,7 +11,7 @@ import '../../helpers/keyboard.dart';
 
 Widget _wrap(Widget child, {ValueNotifier<double>? keyboard}) => MaterialApp(
   theme: AppTheme.light(),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  localizationsDelegates: appLocalizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   locale: const Locale('fr'),
   builder: keyboard == null ? null : keyboardInsetBuilder(keyboard),

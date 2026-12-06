@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/l10n/app_localizations.dart';
+import 'package:outalma_app/src/app/app_localizations_delegates.dart';
 import 'package:outalma_app/src/app/app_theme.dart';
 import 'package:outalma_app/src/application/identity/document_shutter.dart';
 import 'package:outalma_app/src/features/provider/identity/identity_capture_widgets.dart';
@@ -22,7 +23,7 @@ Widget _wrap(Widget child) {
   return MaterialApp(
     locale: const Locale('fr'),
     theme: AppTheme.light(),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(
       body: Stack(fit: StackFit.expand, children: [child]),

@@ -10,12 +10,13 @@
 import 'dart:convert';
 
 import 'package:cloud_functions/cloud_functions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator_platform_interface/geolocator_platform_interface.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:outalma_app/l10n/app_localizations.dart';
+import 'package:outalma_app/src/app/app_localizations_delegates.dart';
 import 'package:outalma_app/src/app/app_theme.dart';
 import 'package:outalma_app/src/application/booking/booking_providers.dart';
 import 'package:outalma_app/src/application/booking/create_booking_use_case.dart';
@@ -81,7 +82,7 @@ Future<void> _pumpSheet(
       child: MaterialApp(
         locale: const Locale('fr'),
         theme: AppTheme.light(),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: BookingRequestSheet(
@@ -688,7 +689,7 @@ Future<void> _pumpSheetInRoute(
       child: MaterialApp(
         locale: const Locale('fr'),
         theme: AppTheme.light(),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         builder: keyboardInsetBuilder(keyboard),
         home: Scaffold(

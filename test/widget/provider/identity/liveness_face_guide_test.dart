@@ -1,12 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/l10n/app_localizations.dart';
+import 'package:outalma_app/src/app/app_localizations_delegates.dart';
 import 'package:outalma_app/src/domain/identity/liveness_challenge.dart';
 import 'package:outalma_app/src/features/provider/identity/liveness_face_guide.dart';
 
 Widget _wrap(LivenessState state) => MaterialApp(
   locale: const Locale('fr'),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  localizationsDelegates: appLocalizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   home: Scaffold(
     backgroundColor: Colors.black,

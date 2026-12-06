@@ -5,7 +5,7 @@
 // mocking needed for what is asserted here); what IS asserted is the
 // PRECEDENCE, which needs no network: a photo present means no SVG is built.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/src/domain/avatars/avatar_catalog.dart';

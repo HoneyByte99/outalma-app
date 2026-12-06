@@ -11,7 +11,7 @@
 // the caller has to choose which one gives up width. These tests check the
 // split; service_card_location_line_test checks that the card then renders the
 // distance whole at a real column width.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/l10n/app_localizations.dart';
 import 'package:outalma_app/src/domain/enums/category_id.dart';

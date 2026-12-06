@@ -2,7 +2,7 @@
 // white status bar icons, because Flutter guessed a dark background. The theme
 // now sets the overlay style explicitly for both brightnesses.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/src/app/app_theme.dart';

@@ -3,7 +3,7 @@
 // closes the on-screen keyboard, the same way every production form
 // wrapped by this behavior does (sign_in_page, service_form_page, etc).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

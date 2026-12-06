@@ -5,7 +5,7 @@
 // Scaffold's body, and the shrunk body is what bounds the sheet. Both must
 // leave the content entirely above the keyboard.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/src/features/shared/app_sheet.dart';
 

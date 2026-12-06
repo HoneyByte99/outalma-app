@@ -6,10 +6,11 @@
 // ~86 px off the bottom of a 375x667 phone. The button now lives in a footer
 // inside the body, which the Scaffold shrinks with the keyboard.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/l10n/app_localizations.dart';
+import 'package:outalma_app/src/app/app_localizations_delegates.dart';
 import 'package:outalma_app/src/app/app_theme.dart';
 import 'package:outalma_app/src/features/report/report_page.dart';
 
@@ -18,7 +19,7 @@ import '../../helpers/keyboard.dart';
 Widget _wrap(ValueNotifier<double> keyboard) => ProviderScope(
   child: MaterialApp(
     theme: AppTheme.light(),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     locale: const Locale('fr'),
     builder: keyboardInsetBuilder(keyboard),

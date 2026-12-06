@@ -11,9 +11,10 @@
 // asset loader via LegalPage's `@visibleForTesting loadString` so the
 // language-selection logic can be exercised without touching real assets.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/l10n/app_localizations.dart';
+import 'package:outalma_app/src/app/app_localizations_delegates.dart';
 import 'package:outalma_app/src/app/app_theme.dart';
 import 'package:outalma_app/src/features/legal/legal_page.dart';
 
@@ -23,7 +24,7 @@ Widget _wrap(
   Future<String> Function(String key)? loadString,
 }) => MaterialApp(
   theme: AppTheme.light(),
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  localizationsDelegates: appLocalizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   locale: locale,
   home: LegalPage(doc: doc, title: 'Test', loadString: loadString),

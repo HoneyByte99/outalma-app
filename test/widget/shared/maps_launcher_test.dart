@@ -10,7 +10,7 @@
 //   - The bottom-sheet picker widget (_pickMapsApp analogue) renders the
 //     expected options when opened directly.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/src/app/app_theme.dart';
 

@@ -13,10 +13,11 @@
 // height). Both defects are exercised, and both must stay fixed, on this one
 // viewport.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/l10n/app_localizations.dart';
+import 'package:outalma_app/src/app/app_localizations_delegates.dart';
 import 'package:outalma_app/src/app/app_theme.dart';
 import 'package:outalma_app/src/features/onboarding/onboarding_page.dart';
 
@@ -25,7 +26,7 @@ Widget _wrap(ThemeData theme) => ProviderScope(
     theme: theme,
     home: const OnboardingPage(),
     locale: const Locale('fr'),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
   ),
 );

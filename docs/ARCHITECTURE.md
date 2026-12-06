@@ -118,6 +118,19 @@ final bookingRepositoryProvider = Provider<BookingRepository>((ref) {
 
 Application layer notifiers depend on repository providers, not on Firestore directly.
 
+### Material widgets and localizations
+
+Widgets come from `package:material_ui/material_ui.dart`, never from the
+deprecated `package:flutter/material.dart` (the analyzer reports it). Any
+`MaterialApp`, in the app or in a test, takes `appLocalizationsDelegates`
+(`lib/src/app/app_localizations_delegates.dart`) rather than the generated
+`AppLocalizations.localizationsDelegates`, which still carries the legacy
+Material delegates and would leave `material_ui` widgets on default English
+strings. `MaterialUiCompatibilityBridge` in `MaterialApp.builder` passes the
+colour scheme, text theme and localizations to packages still on the legacy
+import (table_calendar); it maps nothing else, so component themes do not reach
+those packages. Remove it once they have migrated.
+
 ---
 
 ## Naming conventions
