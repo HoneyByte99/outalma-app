@@ -894,6 +894,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingCancelContent => 'This action is irreversible.';
 
   @override
+  String get bookingCancelAcceptedTitle => 'Cancel the booking?';
+
+  @override
+  String get bookingCancelAcceptedContent =>
+      'The other party will be notified. This action is irreversible.';
+
+  @override
   String get bookingCancelYes => 'Yes, cancel';
 
   @override

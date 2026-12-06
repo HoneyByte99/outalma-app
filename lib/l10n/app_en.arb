@@ -472,6 +472,8 @@
   "bookingStartError": "Error while starting.",
   "bookingCancelTitle": "Cancel the request?",
   "bookingCancelContent": "This action is irreversible.",
+  "bookingCancelAcceptedTitle": "Cancel the booking?",
+  "bookingCancelAcceptedContent": "The other party will be notified. This action is irreversible.",
   "bookingCancelYes": "Yes, cancel",
   "bookingCancelNo": "No",
   "bookingCancelButton": "Cancel request",

@@ -905,6 +905,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get bookingCancelContent => 'Cette action est irréversible.';
 
   @override
+  String get bookingCancelAcceptedTitle => 'Annuler la réservation ?';
+
+  @override
+  String get bookingCancelAcceptedContent =>
+      'L\'autre partie sera prévenue. Cette action est irréversible.';
+
+  @override
   String get bookingCancelYes => 'Oui, annuler';
 
   @override

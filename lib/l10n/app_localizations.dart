@@ -1712,6 +1712,18 @@ abstract class AppLocalizations {
   /// **'This action is irreversible.'**
   String get bookingCancelContent;
 
+  /// No description provided for @bookingCancelAcceptedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel the booking?'**
+  String get bookingCancelAcceptedTitle;
+
+  /// No description provided for @bookingCancelAcceptedContent.
+  ///
+  /// In en, this message translates to:
+  /// **'The other party will be notified. This action is irreversible.'**
+  String get bookingCancelAcceptedContent;
+
   /// No description provided for @bookingCancelYes.
   ///
   /// In en, this message translates to:

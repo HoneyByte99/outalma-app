@@ -462,6 +462,8 @@
   "bookingStartError": "Erreur lors du démarrage.",
   "bookingCancelTitle": "Annuler la demande ?",
   "bookingCancelContent": "Cette action est irréversible.",
+  "bookingCancelAcceptedTitle": "Annuler la réservation ?",
+  "bookingCancelAcceptedContent": "L'autre partie sera prévenue. Cette action est irréversible.",
   "bookingCancelYes": "Oui, annuler",
   "bookingCancelNo": "Non",
   "bookingCancelButton": "Annuler la demande",

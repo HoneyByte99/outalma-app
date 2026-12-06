@@ -19,6 +19,7 @@ import 'package:outalma_app/src/domain/enums/active_mode.dart';
 import 'package:outalma_app/src/domain/enums/booking_status.dart';
 import 'package:outalma_app/src/domain/models/app_user.dart';
 import 'package:outalma_app/src/features/booking/booking_detail_page.dart';
+import 'package:outalma_app/src/features/shared/glass_footer.dart';
 
 import '../../helpers/factories.dart';
 
@@ -88,6 +89,14 @@ void main() {
     await tester.pumpWidget(_page(start));
     await _settle(tester);
 
+    // The action sits in the glass footer, like every booking action.
+    expect(
+      find.ancestor(
+        of: find.text('Démarrer le service'),
+        matching: find.byType(GlassFooter),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Démarrer le service'));
     await _settle(tester);
     expect(find.text('Démarrer le service ?'), findsOneWidget);
