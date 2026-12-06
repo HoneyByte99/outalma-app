@@ -4,7 +4,7 @@
 // elements. The badge label is body text at 13 px, so 4.5 applies to it.
 //
 // This test exists because the accent colours FAIL that bar as text on their
-// own tinted pill in the light theme: `success` measures 2.73:1 there and
+// own tinted pill in the light theme: `success` measures 2.89:1 there and
 // `warning` 2.25:1. The badge shipped that way. A number in a design document
 // does not stop it from coming back; a red test does.
 import 'dart:math' as math;

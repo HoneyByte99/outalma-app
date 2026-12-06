@@ -115,7 +115,7 @@ class _ProviderCalendarPageState extends ConsumerState<ProviderCalendarPage> {
               },
               onPageChanged: (focused) => _focusedDay = focused,
               eventLoader: (day) => _eventsForDay(day, bookings, blockedSlots),
-              calendarStyle: appCalendarStyle(context, markerColor: oc.success),
+              calendarStyle: appCalendarStyle(context, markerColor: oc.primary),
               daysOfWeekStyle: appDaysOfWeekStyle(context),
               headerStyle: HeaderStyle(
                 formatButtonVisible: false,

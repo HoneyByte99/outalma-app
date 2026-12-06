@@ -897,7 +897,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                 ),
               )
             : _ChatHeaderTitle(title: chatTitle, subtitle: headerSubtitle),
-        backgroundColor: oc.surface,
+        backgroundColor: oc.background,
         surfaceTintColor: Colors.transparent,
         actions: [
           if (otherUid != null && otherUid.isNotEmpty)

@@ -61,10 +61,10 @@ Future<bool?> _confirmStep(
                 width: 56,
                 height: 56,
                 decoration: BoxDecoration(
-                  color: oc.success.withValues(alpha: 0.1),
+                  color: oc.primary.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, color: oc.success, size: 28),
+                child: Icon(icon, color: oc.primary, size: 28),
               ),
               const SizedBox(height: 16),
               Text(
@@ -88,7 +88,7 @@ Future<bool?> _confirmStep(
                 child: ElevatedButton(
                   onPressed: () => Navigator.of(ctx).pop(true),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: oc.success,
+                    backgroundColor: oc.primary,
                     foregroundColor: oc.onFill,
                     minimumSize: const Size(0, 48),
                     shape: RoundedRectangleBorder(
@@ -365,18 +365,23 @@ class _DetailContent extends ConsumerWidget {
             const SizedBox(height: 16),
           ],
 
+          // ---- Review CTA (when done and not yet reviewed) ----
+          if (booking.status == BookingStatus.done) ...[
+            _ReviewSection(bookingId: booking.id, currentUid: uid),
+            const SizedBox(height: 16),
+          ],
+
           // ---- Chat CTA (when chat is unlocked) ----
+          // Secondary whenever the screen has its own next step.
           if (booking.chatId != null &&
               (booking.status == BookingStatus.accepted ||
                   booking.status == BookingStatus.inProgress ||
                   booking.status == BookingStatus.done)) ...[
-            _ChatButton(chatId: booking.chatId!),
-            const SizedBox(height: 16),
-          ],
-
-          // ---- Review CTA (when done and not yet reviewed) ----
-          if (booking.status == BookingStatus.done) ...[
-            _ReviewSection(bookingId: booking.id, currentUid: uid),
+            _ChatButton(
+              chatId: booking.chatId!,
+              dominant:
+                  bottomBar == null && booking.status != BookingStatus.done,
+            ),
             const SizedBox(height: 16),
           ],
 
@@ -847,10 +852,10 @@ class _CallablePhone extends StatelessWidget {
             ),
           ),
         ),
-        IconButton(
+        TextButton(
+          key: const Key('booking-whatsapp'),
           onPressed: () => _whatsapp(context),
-          tooltip: l10n.bookingWhatsappAction,
-          icon: Icon(Icons.chat_outlined, color: oc.success),
+          child: Text(l10n.bookingWhatsappAction),
         ),
       ],
     );
@@ -992,18 +997,30 @@ class _SharePhoneConfirmSheet extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _ChatButton extends StatelessWidget {
-  const _ChatButton({required this.chatId});
+  const _ChatButton({required this.chatId, required this.dominant});
 
   final String chatId;
+  final bool dominant;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return ElevatedButton.icon(
-      onPressed: () => context.push(AppRoutes.chat(chatId)),
-      icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
-      label: Text(l10n.bookingOpenChat),
-    );
+    void open() => context.push(AppRoutes.chat(chatId));
+    const icon = Icon(Icons.chat_bubble_outline_rounded, size: 18);
+    final label = Text(l10n.bookingOpenChat);
+    return dominant
+        ? ElevatedButton.icon(
+            key: const Key('booking-open-chat'),
+            onPressed: open,
+            icon: icon,
+            label: label,
+          )
+        : OutlinedButton.icon(
+            key: const Key('booking-open-chat'),
+            onPressed: open,
+            icon: icon,
+            label: label,
+          );
   }
 }
 
@@ -1055,7 +1072,7 @@ class _ReviewSection extends ConsumerWidget {
           );
         }
 
-        return OutlinedButton.icon(
+        return ElevatedButton.icon(
           onPressed: () => context.push(AppRoutes.review(bookingId)),
           icon: const Icon(Icons.star_outline_rounded, size: 18),
           label: Text(l10n.bookingLeaveReview),
@@ -1835,7 +1852,6 @@ class _ConfirmDoneBarState extends ConsumerState<_ConfirmDoneBar> {
       ),
       child: ElevatedButton(
         onPressed: _loading ? null : _confirmDone,
-        style: ElevatedButton.styleFrom(backgroundColor: oc.success),
         child: _loading
             ? SizedBox(
                 height: 20,

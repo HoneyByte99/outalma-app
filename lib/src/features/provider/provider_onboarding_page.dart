@@ -119,13 +119,13 @@ class _ProviderOnboardingPageState
                   width: double.infinity,
                   height: 160,
                   decoration: BoxDecoration(
-                    color: oc.success.withValues(alpha: 0.08),
+                    color: oc.primary.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Icon(
                     Icons.handyman_rounded,
                     size: 72,
-                    color: oc.success,
+                    color: oc.primary,
                   ),
                 ),
                 const SizedBox(height: 28),
@@ -207,7 +207,7 @@ class _ProviderOnboardingPageState
                   child: ElevatedButton(
                     onPressed: _saving ? null : _activate,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: oc.success,
+                      backgroundColor: oc.primary,
                       foregroundColor: context.oc.onFill,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),

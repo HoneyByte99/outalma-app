@@ -243,7 +243,7 @@ class _ActiveBookingsWithCalendarState
                       b.scheduledAt != null && isSameDay(b.scheduledAt!, day),
                 )
                 .toList(),
-            calendarStyle: appCalendarStyle(context, markerColor: oc.success),
+            calendarStyle: appCalendarStyle(context, markerColor: oc.primary),
             daysOfWeekStyle: appDaysOfWeekStyle(context),
             headerStyle: HeaderStyle(
               formatButtonVisible: true,
@@ -482,7 +482,6 @@ class _StatusChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
       child: Text(
         label,

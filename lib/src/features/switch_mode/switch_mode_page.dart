@@ -96,7 +96,7 @@ class _SwitchModePageState extends ConsumerState<SwitchModePage> {
                       icon: Icons.handyman_rounded,
                       title: l10n.modeProvider,
                       subtitle: l10n.modeProviderSubtitle,
-                      accentColor: oc.success,
+                      accentColor: oc.primary,
                       onTap: () => _selectMode(ActiveMode.provider),
                     ),
 

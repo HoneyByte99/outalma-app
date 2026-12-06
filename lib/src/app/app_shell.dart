@@ -144,7 +144,7 @@ class _AppShellState extends ConsumerState<AppShell>
         : _clientDestinations(l10n, clientActiveCount);
 
     final oc = context.oc;
-    final accent = isProvider ? oc.success : oc.primary;
+    final accent = oc.primary;
 
     // Material 3 NavigationBar (A.7): cleaner active state via a pill
     // indicator behind the selected icon, smoother transitions, better

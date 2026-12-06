@@ -57,7 +57,7 @@ void main() {
     }
   });
 
-  test('onFill keeps the light theme white on its navy primary', () {
+  test('onFill keeps the light theme white on its teal primary', () {
     const oc = OutalmaColors.light;
     expect(oc.onFill, const Color(0xFFFFFFFF));
     expect(_contrast(oc.onFill, oc.primary), greaterThanOrEqualTo(4.5));
