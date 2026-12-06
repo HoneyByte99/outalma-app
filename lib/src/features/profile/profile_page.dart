@@ -1,4 +1,3 @@
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,7 +9,6 @@ import '../../app/app_spacing.dart';
 import '../../app/app_theme.dart';
 import '../shared/mode_badge.dart';
 import '../../app/router.dart';
-import '../../data/services/callable_function_client.dart';
 import '../../application/auth/auth_providers.dart';
 import '../../application/auth/auth_state.dart';
 import '../../application/identity/identity_verification_providers.dart';
@@ -96,14 +94,12 @@ class ProfilePage extends ConsumerWidget {
             const _LanguageSelector(),
             const SizedBox(height: 28),
 
-            // Legal & privacy (export grouped here).
+            // Legal & privacy.
             _SectionLabel(label: l10n.legalSection),
             const SizedBox(height: 12),
             const _LegalLinksSection(),
             const SizedBox(height: 12),
             const _BlockedAccountsTile(),
-            const SizedBox(height: 12),
-            const _ExportDataTile(),
             const SizedBox(height: 28),
 
             // Account actions at the bottom , sign out, then the destructive
@@ -1067,160 +1063,6 @@ class _BlockedAccountsTile extends StatelessWidget {
       ),
     );
   }
-}
-
-// ---------------------------------------------------------------------------
-// Export my data (RGPD portability)
-// ---------------------------------------------------------------------------
-
-class _ExportDataTile extends ConsumerStatefulWidget {
-  const _ExportDataTile();
-
-  @override
-  ConsumerState<_ExportDataTile> createState() => _ExportDataTileState();
-}
-
-class _ExportDataTileState extends ConsumerState<_ExportDataTile> {
-  bool _loading = false;
-
-  /// RGPD: file a data-export REQUEST. The export isn't returned to the device;
-  /// it surfaces on the admin dashboard and an admin emails it. The user can
-  /// confirm or type the destination email (e.g. when signed in by phone).
-  Future<void> _requestExport() async {
-    final l10n = AppLocalizations.of(context)!;
-    final oc = context.oc;
-    final messenger = ScaffoldMessenger.of(context);
-    final authState = ref.read(authNotifierProvider).valueOrNull;
-    final currentEmail = authState is AuthAuthenticated
-        ? authState.user.email
-        : '';
-    final controller = TextEditingController(text: currentEmail);
-
-    final confirmed = await showExportRequestDialog(
-      context: context,
-      controller: controller,
-    );
-
-    final email = controller.text.trim();
-    controller.dispose();
-    if (confirmed != true) return;
-
-    setState(() => _loading = true);
-    try {
-      await const CallableFunctionClient().call(
-        'requestDataExport',
-        data: {'email': email},
-      );
-      if (mounted) {
-        messenger.showSnackBar(SnackBar(content: Text(l10n.exportRequestSent)));
-      }
-    } on FirebaseFunctionsException catch (e) {
-      if (mounted) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(e.message ?? l10n.errorGeneral),
-            backgroundColor: oc.error,
-          ),
-        );
-      }
-    } catch (_) {
-      if (mounted) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(l10n.errorGeneral), backgroundColor: oc.error),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final oc = context.oc;
-    final l10n = AppLocalizations.of(context)!;
-    return Container(
-      decoration: BoxDecoration(
-        color: oc.cardSurface,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLarge),
-        border: Border.all(color: oc.border),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLarge),
-        onTap: _loading ? null : _requestExport,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          child: Row(
-            children: [
-              Icon(Icons.mail_outline_rounded, size: 20, color: oc.icons),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  l10n.accountRequestExport,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-              ),
-              if (_loading)
-                SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: oc.primary,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The export-request dialog: confirm or correct the destination email.
-///
-/// Exposed for tests, and for a reason of its own: this dialog's geometry is
-/// only provable in isolation. At the 200 % text scale it has to survive, the
-/// profile page behind it has row overflows of its own, and driving the whole
-/// page to reach this dialog would report those instead.
-@visibleForTesting
-Future<bool?> showExportRequestDialog({
-  required BuildContext context,
-  required TextEditingController controller,
-}) {
-  final l10n = AppLocalizations.of(context)!;
-  return showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      // A 200 % text scale on a small phone must scroll, not clip the field.
-      scrollable: true,
-      title: Text(l10n.exportRequestTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.exportRequestBody),
-          const SizedBox(height: 12),
-          TextField(
-            controller: controller,
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.done,
-            autofillHints: const [AutofillHints.email],
-            decoration: InputDecoration(labelText: l10n.exportRequestEmail),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: Text(l10n.bookingBack),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          child: Text(l10n.exportRequestSend),
-        ),
-      ],
-    ),
-  );
 }
 
 // ---------------------------------------------------------------------------
