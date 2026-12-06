@@ -16,7 +16,9 @@
 /// bytes and skipping the comparison in CI. A test that never runs in CI is not
 /// a guard, it is a comment.
 ///
-/// To regenerate after an INTENTIONAL visual change, let the runner do it. Do
+/// To regenerate after an INTENTIONAL visual change, let the runner do it: run
+/// the Refresh goldens workflow (gh workflow run goldens.yml) and commit the
+/// PNGs from its goldens artifact after looking at them. Do
 /// not run `flutter test --update-goldens` on a Mac: that replaces the runner's
 /// bytes with local ones, and every golden goes red on the next push.
 library;

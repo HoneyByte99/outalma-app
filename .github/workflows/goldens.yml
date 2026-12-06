@@ -1,0 +1,48 @@
+name: Refresh goldens
+
+# Renders the goldens on the CI runner after an intentional visual change; see test/support/golden_authority.dart.
+on:
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  FLUTTER_VERSION: "3.50.1"
+
+jobs:
+  goldens:
+    name: Render and re-compare goldens
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Inject Firebase config
+        env:
+          FIREBASE_OPTIONS_DART: ${{ secrets.FIREBASE_OPTIONS_DART }}
+        run: echo "$FIREBASE_OPTIONS_DART" | base64 --decode > lib/firebase_options.dart
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Render goldens
+        run: |
+          files=$(grep -rl "goldenSkip" test --include="*_test.dart")
+          echo "$files"
+          flutter test --update-goldens $files
+
+      - name: Re-compare in the same run
+        run: flutter test $(grep -rl "goldenSkip" test --include="*_test.dart")
+
+      - name: Upload goldens
+        uses: actions/upload-artifact@v4
+        with:
+          name: goldens
+          path: test/**/goldens/*.png
+          if-no-files-found: error
