@@ -94,7 +94,8 @@ class _ReviewForm extends ConsumerStatefulWidget {
 }
 
 class _ReviewFormState extends ConsumerState<_ReviewForm> {
-  int _rating = 5;
+  // No preset: a default score would bias every review upwards.
+  int? _rating;
   final _commentController = TextEditingController();
   bool _submitting = false;
 
@@ -105,7 +106,8 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
   }
 
   Future<void> _submit() async {
-    if (_submitting) return;
+    final rating = _rating;
+    if (_submitting || rating == null) return;
     setState(() => _submitting = true);
     try {
       await ref
@@ -115,7 +117,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
             reviewerId: widget.reviewerId,
             revieweeId: widget.revieweeId,
             reviewerRole: widget.reviewerRole,
-            rating: _rating,
+            rating: rating,
             comment: _commentController.text,
             categoryId: widget.categoryId,
           );
@@ -178,9 +180,18 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
             ),
             const SizedBox(height: 12),
             _StarRating(
-              value: _rating,
+              value: _rating ?? 0,
               onChanged: (v) => setState(() => _rating = v),
             ),
+            if (_rating == null) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.reviewRatingHint,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
+              ),
+            ],
             const SizedBox(height: 28),
 
             // Comment
@@ -202,7 +213,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
 
             // Submit
             ElevatedButton(
-              onPressed: _submitting ? null : _submit,
+              onPressed: _submitting || _rating == null ? null : _submit,
               child: _submitting
                   ? SizedBox(
                       height: 22,

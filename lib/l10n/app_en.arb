@@ -587,6 +587,7 @@
   "reviewEvaluateClient": "Rate the client",
   "reviewHelp": "Your review helps the community build trust.",
   "reviewRating": "Rating",
+  "reviewRatingHint": "Tap a star to rate.",
   "reviewComment": "Comment (optional)",
   "reviewCommentHint": "Share your experience…",
   "reviewSubmit": "Submit review",

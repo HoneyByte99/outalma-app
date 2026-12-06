@@ -1231,6 +1231,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get reviewRating => 'Note';
 
   @override
+  String get reviewRatingHint => 'Touchez une étoile pour noter.';
+
+  @override
   String get reviewComment => 'Commentaire (optionnel)';
 
   @override

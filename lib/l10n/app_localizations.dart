@@ -2300,6 +2300,12 @@ abstract class AppLocalizations {
   /// **'Rating'**
   String get reviewRating;
 
+  /// No description provided for @reviewRatingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a star to rate.'**
+  String get reviewRatingHint;
+
   /// No description provided for @reviewComment.
   ///
   /// In en, this message translates to:

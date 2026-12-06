@@ -578,6 +578,7 @@
   "reviewEvaluateClient": "Évaluez le client",
   "reviewHelp": "Votre avis aide la communauté à faire confiance.",
   "reviewRating": "Note",
+  "reviewRatingHint": "Touchez une étoile pour noter.",
   "reviewComment": "Commentaire (optionnel)",
   "reviewCommentHint": "Partagez votre expérience…",
   "reviewSubmit": "Envoyer l'avis",
