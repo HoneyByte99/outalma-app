@@ -63,9 +63,7 @@ void main() {
               ),
             ),
           ),
-        reviewsForUserProvider(
-          'target',
-        ).overrideWith((_) => Stream.value(reviews)),
+        reviewsReceivedAsProvider.overrideWith((_, _) => Stream.value(reviews)),
         providerRatingProvider(
           'target',
         ).overrideWith((_) => Stream.value(rating)),

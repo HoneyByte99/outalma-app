@@ -60,6 +60,8 @@ live.
 
 ## Still open
 
+- **Rating farming between colluding accounts (P1, audit F7).** `provider_ratings` counts every review a client leaves a provider, so two accounts can still stack 5 stars over several real-looking bookings. Since 2026-12-06 it takes more than minutes: a start opens one hour before the slot, the review window needs `done`, an expired request cannot be accepted, and each review carries the server's time. The fix still open: count one review per (client, provider) pair, the latest, in the aggregate and its Python parity cases, then require a verified phone for a review to count.
+
 - **#12 (P2, minor) Cancellation UX.** At `requested` the provider terminates via
   *reject* and the client via *cancel* (both terminal — adequate). After acceptance,
   cancel for either role is an app-bar icon rather than a primary button. Acceptable
@@ -78,6 +80,7 @@ live.
 
 - Unanswered requests (2026-12-06): acceptBooking refuses a request past its slot and expireStaleRequests cancels it on behalf of the system (`cancelledBy: "system"`, `cancelReason: "expired"`), telling both parties. The inbox lists requests by appointment.
 - Auto-close is visible (2026-12-06): a reminder reaches the client 24h after the start, the 48h close says it was automatic in both notifications, and the timeline reads « Clôturée automatiquement ». A refusal asks first and may carry a word to the client (`rejectReason`).
+- Reputations per role (2026-12-06): a client's reputation and a provider's public review list only use reviews written from the other side (`reviewerRole`, now rule-checked), so praise earned as a provider never stands for a client and the provider list matches its aggregate.
 - Reviews (2026-12-06): the create rule allows only the app's fields, the server's time, a comment of 1000 characters at most, the author's real side, and closes 14 days after `doneAt`.
 - Booking state machine aligned across Dart / TypeScript / rules / docs.
 - Phone share correctly gated to `accepted/in_progress/done`; the shared number must be the sharer's own (rules), and `users/{uid}` is no longer readable by other accounts (2026-12-06).

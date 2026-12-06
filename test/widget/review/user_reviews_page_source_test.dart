@@ -19,9 +19,9 @@ void main() {
   Widget wrap(RatingSource source) => ProviderScope(
     overrides: [
       publicProfileByIdProvider('u1').overrideWith((_) => Stream.value(null)),
-      reviewsForUserProvider(
-        'u1',
-      ).overrideWith((_) => Stream.value(<Review>[])),
+      reviewsReceivedAsProvider.overrideWith(
+        (_, _) => Stream.value(<Review>[]),
+      ),
       providerRatingProvider(
         'u1',
       ).overrideWith((_) => Stream.value(ratingDisplay(sum: 48, count: 12))),

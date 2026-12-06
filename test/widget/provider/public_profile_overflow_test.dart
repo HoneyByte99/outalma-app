@@ -74,7 +74,7 @@ void main() {
         // Empty on purpose: the defect comes from the bio and the country row,
         // not from review tiles. It also renders _EmptySection twice, which is
         // the widget whose own horizontal overflow used to mask this one.
-        reviewsForUserProvider('p1').overrideWith((_) => Stream.value(reviews)),
+        reviewsReceivedAsProvider.overrideWith((_, _) => Stream.value(reviews)),
         for (final r in reviews)
           publicProfileByIdProvider(r.reviewerId).overrideWith(
             (_) => Stream.value(
