@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:outalma_app/l10n/app_localizations.dart';
 import 'package:outalma_app/src/app/app_shell.dart';
@@ -102,6 +103,51 @@ void main() {
 
     testWidgets('leaves a top-level list to the package', (tester) async {
       expect(await depthsSeen(tester, _list()), isEmpty);
+    });
+
+    testWidgets('reports the user scrolling down, then back up', (
+      tester,
+    ) async {
+      final controller = _RecordingController();
+      addTearDown(controller.dispose);
+      final directions = <ScrollDirection>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: NestedScrollForwarder(
+            controller: controller,
+            onUserScroll: directions.add,
+            child: DefaultTabController(
+              length: 1,
+              child: TabBarView(children: [_list()]),
+            ),
+          ),
+        ),
+      );
+      await tester.drag(find.text('item 3'), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(directions.last, ScrollDirection.reverse);
+
+      await tester.drag(find.text('item 8'), const Offset(0, 100));
+      await tester.pumpAndSettle();
+      expect(directions.last, ScrollDirection.forward);
+    });
+  });
+
+  group('native tab labels', () {
+    test('the remeasure mark changes every label, invisibly', () {
+      final plain = nativeClientTabs(l10n, 0);
+      final marked = nativeClientTabs(l10n, 0, nativeLabelRemeasure);
+      for (var i = 0; i < plain.length; i++) {
+        expect(marked[i].label, isNot(plain[i].label));
+        expect(
+          marked[i].label.replaceAll(nativeLabelRemeasure, ''),
+          plain[i].label,
+        );
+      }
+      expect(
+        nativeProviderTabs(l10n, 0, nativeLabelRemeasure).map((t) => t.label),
+        everyElement(endsWith(nativeLabelRemeasure)),
+      );
     });
   });
 }
