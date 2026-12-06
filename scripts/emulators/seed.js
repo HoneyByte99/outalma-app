@@ -503,14 +503,14 @@ async function main() {
 
     // Notifications the server would have sent
     const title = service.title;
-    notify(provider.uid, { type: 'booking_requested', title: 'Nouvelle demande', body: `${client.name} vous demande : ${title}`, bookingId: id, audience: 'provider', createdAt: createdAt + 60000 });
-    if (accepted) notify(client.uid, { type: 'booking_accepted', title: 'Demande acceptée', body: `${provider.name} a accepté votre demande.`, bookingId: id, chatId: doc.chatId, audience: 'client', createdAt: acceptedAt });
-    if (status === 'rejected') notify(client.uid, { type: 'booking_rejected', title: 'Demande refusée', body: `${provider.name} n'est pas disponible.`, bookingId: id, audience: 'client', createdAt: acceptedAt });
-    if (status === 'in_progress' || status === 'done') notify(client.uid, { type: 'booking_in_progress', title: 'Prestation commencée', body: `${provider.name} a commencé la prestation.`, bookingId: id, audience: 'client', createdAt: doc.startedAt.toMillis() });
-    if (status === 'done') notify(provider.uid, { type: 'booking_done', title: 'Prestation terminée', body: `${client.name} a confirmé la fin de la prestation.`, bookingId: id, audience: 'provider', createdAt: doc.doneAt.toMillis() });
+    notify(provider.uid, { type: 'booking_requested', title: `Nouvelle demande · ${client.name}`, body: 'Vous avez reçu une demande de réservation. Répondez vite pour ne pas la perdre.', senderId: client.uid, senderName: client.name, bookingId: id, audience: 'provider', createdAt: createdAt + 60000 });
+    if (accepted) notify(client.uid, { type: 'booking_accepted', title: `Demande acceptée · ${provider.name}`, body: 'Votre demande est acceptée. Vous pouvez maintenant échanger dans le chat.', senderId: provider.uid, senderName: provider.name, bookingId: id, chatId: doc.chatId, audience: 'client', createdAt: acceptedAt });
+    if (status === 'rejected') notify(client.uid, { type: 'booking_rejected', title: `Demande refusée · ${provider.name}`, body: 'Le prestataire ne peut pas donner suite. Vous pouvez choisir un autre créneau ou un autre prestataire.', senderId: provider.uid, senderName: provider.name, bookingId: id, audience: 'client', createdAt: acceptedAt });
+    if (status === 'in_progress' || status === 'done') notify(client.uid, { type: 'booking_in_progress', title: `Prestation commencée · ${provider.name}`, body: 'Votre prestataire a commencé la prestation.', senderId: provider.uid, senderName: provider.name, bookingId: id, audience: 'client', createdAt: doc.startedAt.toMillis() });
+    if (status === 'done') notify(provider.uid, { type: 'booking_done', title: `Prestation terminée · ${client.name}`, body: 'Le client a confirmé la fin de la prestation. Laissez-lui un avis.', senderId: client.uid, senderName: client.name, bookingId: id, audience: 'provider', createdAt: doc.doneAt.toMillis() });
     if (status === 'cancelled') {
       const other = doc.cancelledBy === client.uid ? provider : client;
-      notify(other.uid, { type: 'booking_cancelled', title: 'Réservation annulée', body: `La réservation « ${title} » a été annulée.`, bookingId: id, audience: other === provider ? 'provider' : 'client', createdAt: doc.cancelledAt.toMillis() });
+      notify(other.uid, { type: 'booking_cancelled', title: 'Réservation annulée', body: 'Cette réservation est annulée. Le créneau est de nouveau libre.', bookingId: id, audience: other === provider ? 'provider' : 'client', createdAt: doc.cancelledAt.toMillis() });
     }
 
     if (accepted) {
@@ -587,7 +587,7 @@ async function main() {
       await w.set(mref, data);
       messageCount++;
       previous = { id: mref.id, text: data.text || '', senderId: data.senderId };
-      if (isUnread) notify(other.uid, { type: 'new_message', title: m.sender.name, body: data.text || 'Photo', bookingId, chatId, audience: other === client ? 'client' : 'provider', senderId: m.sender.uid, senderName: m.sender.name, createdAt: m.at, read: false });
+      if (isUnread) notify(other.uid, { type: 'new_message', title: `Nouveau message · ${m.sender.name}`, body: data.type === 'image' ? 'A envoyé une image 📷' : 'Vous avez reçu un nouveau message.', bookingId, chatId, audience: other === client ? 'client' : 'provider', senderId: m.sender.uid, senderName: m.sender.name, createdAt: m.at, read: false });
     }
     await w.set(chatRef, {
       bookingId,
@@ -661,17 +661,17 @@ async function main() {
       ratings[r.revieweeId].ratingCount += 1;
     }
     const reviewee = r.reviewerRole === 'client' ? provider : client;
-    notify(reviewee.uid, { type: 'review_received', title: 'Nouvel avis', body: `Vous avez reçu ${r.rating} étoile${r.rating > 1 ? 's' : ''}.`, bookingId: r.bookingId, createdAt: Math.min(createdAt, NOW - 60000) });
+    notify(reviewee.uid, { type: 'review_received', title: 'Nouvel avis', body: 'Vous avez reçu un nouvel avis.', bookingId: r.bookingId, createdAt: Math.min(createdAt, NOW - 60000) });
   }
   for (const [uid, agg] of Object.entries(ratings)) {
     await w.set(db.collection('provider_ratings').doc(uid), { ...agg, updatedAt: ts(NOW - HOUR) });
   }
 
   // Notifications, a few moderation ones, most older ones read
-  notify(moussa.uid, { type: 'service_approved', title: 'Annonce publiée', body: 'Votre annonce a été validée par la modération.', audience: 'provider', createdAt: NOW - 20 * DAY });
-  notify(byKey.prestataireFr.uid, { type: 'service_rejected', title: 'Annonce refusée', body: 'Votre annonce ne respecte pas nos règles : photos floues.', audience: 'provider', createdAt: NOW - 3 * DAY });
-  notify(byKey.suspendu.uid, { type: 'provider_suspended', title: 'Compte prestataire suspendu', body: 'Votre compte prestataire est suspendu. Contactez le support.', audience: 'provider', createdAt: NOW - 5 * DAY });
-  notify(awa.uid, { type: 'booking_reminder', title: 'Rappel', body: 'Votre prestation commence demain.', audience: 'client', createdAt: NOW - 2 * HOUR });
+  notify(moussa.uid, { type: 'service_approved', title: 'Annonce publiée', body: 'Votre annonce est maintenant en ligne.', audience: 'provider', createdAt: NOW - 20 * DAY });
+  notify(byKey.prestataireFr.uid, { type: 'service_rejected', title: 'Annonce refusée', body: 'Votre annonce n\'a pas été validée\u00a0: photos floues. Corrigez-la puis renvoyez-la.', audience: 'provider', createdAt: NOW - 3 * DAY });
+  notify(byKey.suspendu.uid, { type: 'provider_suspended', title: 'Profil suspendu', body: 'Votre profil prestataire a été suspendu. Vos annonces ne sont plus visibles.', audience: 'provider', createdAt: NOW - 5 * DAY });
+  notify(awa.uid, { type: 'booking_reminder', title: 'Rappel\u00a0: prestation demain', body: 'Votre prestation est prévue demain à 10:00.', audience: 'client', createdAt: NOW - 2 * HOUR });
   for (const n of notifications) {
     const { uid, createdAt, read, ...data } = n;
     const isRead = read ?? createdAt < NOW - 2 * DAY;

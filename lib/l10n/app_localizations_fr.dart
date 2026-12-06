@@ -1081,7 +1081,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get notificationsError => 'Impossible de charger les notifications.';
 
   @override
-  String get notificationTimeNow => 'A l\'instant';
+  String get notificationTimeNow => 'À l\'instant';
 
   @override
   String notificationTimeMinutes(int count) {
