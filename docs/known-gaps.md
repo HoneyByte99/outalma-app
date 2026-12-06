@@ -12,8 +12,8 @@ The provider-journey plan (Batches 1–5 below) was implemented and the
 live.
 
 Latest deploy: **2026-12-06**, indexes, Firestore and Storage rules and all
-functions (new: `expireStaleRequests`), after build `1.0.0+37` was uploaded to
-TestFlight. Builds older than 37 can no longer write reviews (the rules now
+functions (new: `expireStaleRequests`). Build `1.0.0+39` went to TestFlight the
+same evening, about an hour after the rules. Builds older than 39 can no longer write reviews (the rules now
 require `reviewerRole` and a server `createdAt`).
 
 - **Batch 1 — Provider journey.** Provider inbox now has a Completed tab
