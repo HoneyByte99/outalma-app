@@ -9,8 +9,10 @@ import '../../core/utils/date_utils.dart' as date_utils;
 import '../shared/notification_prompt.dart';
 import '../shared/booking_status_pill.dart';
 import '../shared/mode_badge.dart';
+import '../shared/user_avatar.dart';
 import '../../application/provider/provider_providers.dart';
 import '../../application/service/service_providers.dart';
+import '../../application/user/public_profile_providers.dart';
 import '../../domain/booking/booking_order.dart';
 import '../../domain/booking/service_time.dart';
 import '../../domain/models/booking.dart';
@@ -243,6 +245,11 @@ class _InboxCard extends ConsumerWidget {
     final oc = context.oc;
     final serviceAsync = ref.watch(serviceDetailProvider(booking.serviceId));
     final serviceTitle = serviceAsync.valueOrNull?.title ?? '---';
+    // Who is asking comes first: a provider answers a person, not a listing.
+    final client = ref
+        .watch(publicProfileByIdProvider(booking.customerId))
+        .valueOrNull;
+    final clientName = client?.displayName.trim() ?? '';
 
     return GestureDetector(
       onTap: () => context.push(AppRoutes.providerBookingDetail(booking.id)),
@@ -258,29 +265,35 @@ class _InboxCard extends ConsumerWidget {
           children: [
             Row(
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: oc.primary.withValues(alpha: 0.08),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.person_outline,
-                    size: 20,
-                    color: oc.primary,
-                  ),
+                UserAvatar(
+                  displayName: clientName,
+                  photoPath: client?.photoPath,
+                  avatarId: client?.avatarId,
+                  radius: 20,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (clientName.isNotEmpty)
+                        Text(
+                          clientName,
+                          key: const Key('inbox-card-client'),
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(fontWeight: FontWeight.w600),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       Text(
                         serviceTitle,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: clientName.isNotEmpty
+                            ? Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: oc.primaryText,
+                              )
+                            : Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),

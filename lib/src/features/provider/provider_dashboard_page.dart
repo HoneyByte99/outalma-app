@@ -52,7 +52,6 @@ class ProviderDashboardPage extends ConsumerWidget {
         .where((s) => s.categoryId.visibleInClientFilter)
         .toList();
     final servicesCount = visibleServices.length;
-    final showFab = servicesCount > 0;
 
     return Scaffold(
       backgroundColor: oc.background,
@@ -106,6 +105,14 @@ class ProviderDashboardPage extends ConsumerWidget {
                           l10n.dashboardMyServices,
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
+                        // In the header rather than a floating button, which
+                        // covered the switch of a service tile.
+                        TextButton.icon(
+                          key: const Key('dashboard-add-service'),
+                          onPressed: () => context.push(AppRoutes.serviceNew),
+                          icon: const Icon(Icons.add_rounded, size: 20),
+                          label: Text(l10n.dashboardAdd),
+                        ),
                       ],
                     ),
                   ),
@@ -138,14 +145,6 @@ class ProviderDashboardPage extends ConsumerWidget {
           ),
         ),
       ),
-      floatingActionButton: showFab
-          ? FloatingActionButton(
-              onPressed: () => context.push(AppRoutes.serviceNew),
-              backgroundColor: oc.primary,
-              tooltip: l10n.dashboardAdd,
-              child: Icon(Icons.add_rounded, color: context.oc.onFill),
-            )
-          : null,
     );
   }
 }

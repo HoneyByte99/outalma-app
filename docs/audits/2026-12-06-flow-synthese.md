@@ -36,6 +36,7 @@ Points relevés par plusieurs rapports et vérifiés dans le code.
 - **Petits défauts.** Le détail d'une réservation s'ouvre sur son statut et l'étape suivante pour celui qui regarde ; l'itinéraire et la distance ne s'affichent plus qu'au prestataire (la prestation a lieu chez le client) ; le chat met une majuscule en début de phrase ; les calendriers commencent le lundi (test d'architecture).
 - **Après l'envoi d'une demande.** Le client arrive sur la demande qu'il vient d'envoyer, au-dessus de la liste de ses réservations ; l'onglet En cours sépare les demandes en attente de réponse des réservations confirmées.
 - **Onboarding (G1, G2).** La boîte système des notifications ne s'ouvre plus à la connexion : l'app explique d'abord pourquoi, au moment où cela sert (demande envoyée côté client, ouverture des demandes côté prestataire), et « Plus tard » est respecté pour la session. Un compte connecté ne revoit plus l'onboarding après une réinstallation. Le consentement n'est demandé qu'une fois : l'inscription le rappelle sans case à recocher quand il a été donné à l'ouverture de l'app. La hiérarchie de l'écran final (explorer sans compte en action principale) est conservée : c'est le choix de navigation libre fait plus tôt.
+- **Prestataire.** Le bouton flottant « + », qui couvrait l'interrupteur d'une prestation, devient « Ajouter » dans l'en-tête « Mes prestations » ; chaque demande reçue montre l'avatar et le nom du client avant le service.
 
 ## Questions pour le propriétaire
 
