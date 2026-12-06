@@ -1393,7 +1393,7 @@ class _CancelBookingBarState extends ConsumerState<_CancelBookingBar> {
                     onPressed: () => Navigator.of(ctx).pop(true),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: oc.error,
-                      foregroundColor: Colors.white,
+                      foregroundColor: context.oc.onFill,
                       minimumSize: const Size(0, 48),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -1540,7 +1540,7 @@ class _ConfirmDoneBarState extends ConsumerState<_ConfirmDoneBar> {
                     onPressed: () => Navigator.of(ctx).pop(true),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: oc.success,
-                      foregroundColor: Colors.white,
+                      foregroundColor: context.oc.onFill,
                       minimumSize: const Size(0, 48),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),

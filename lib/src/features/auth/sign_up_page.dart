@@ -773,7 +773,7 @@ class GenderSelector extends StatelessWidget {
                 Icon(
                   icon,
                   size: 18,
-                  color: isActive ? Colors.white : oc.secondaryText,
+                  color: isActive ? context.oc.onFill : oc.secondaryText,
                 ),
                 const SizedBox(width: 8),
                 // The word IS printed here, unlike on the catalogue card: this
@@ -783,7 +783,7 @@ class GenderSelector extends StatelessWidget {
                   label,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: isActive ? Colors.white : oc.secondaryText,
+                    color: isActive ? context.oc.onFill : oc.secondaryText,
                   ),
                 ),
               ],
@@ -864,14 +864,14 @@ class _AuthModeToggle extends StatelessWidget {
               Icon(
                 icon,
                 size: 18,
-                color: isActive ? Colors.white : oc.secondaryText,
+                color: isActive ? context.oc.onFill : oc.secondaryText,
               ),
               const SizedBox(width: 8),
               Text(
                 label,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: isActive ? Colors.white : oc.secondaryText,
+                  color: isActive ? context.oc.onFill : oc.secondaryText,
                 ),
               ),
             ],

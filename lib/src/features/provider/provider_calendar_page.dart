@@ -56,7 +56,7 @@ class _ProviderCalendarPageState extends ConsumerState<ProviderCalendarPage> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showBlockSlotSheet(context),
         backgroundColor: oc.primary,
-        foregroundColor: Colors.white,
+        foregroundColor: context.oc.onFill,
         icon: const Icon(Icons.block_outlined, size: 20),
         label: Text(l10n.calendarBlockAction),
       ),

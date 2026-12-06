@@ -518,10 +518,10 @@ class _AvatarGrid extends StatelessWidget {
                         shape: BoxShape.circle,
                         border: Border.all(color: oc.surface, width: 2),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.check_rounded,
                         size: 10,
-                        color: Colors.white,
+                        color: context.oc.onFill,
                       ),
                     ),
                   ),

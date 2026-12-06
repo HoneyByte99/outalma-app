@@ -440,12 +440,12 @@ class _SignInPageState extends ConsumerState<SignInPage>
                   child: ElevatedButton(
                     onPressed: _loading ? null : _ctaAction(),
                     child: _loading
-                        ? const SizedBox(
+                        ? SizedBox(
                             height: 20,
                             width: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: context.oc.onFill,
                             ),
                           )
                         : Text(_ctaLabel(l10n)),
@@ -571,14 +571,14 @@ class _AuthModeToggle extends StatelessWidget {
                 Icon(
                   icon,
                   size: 18,
-                  color: isActive ? Colors.white : oc.secondaryText,
+                  color: isActive ? context.oc.onFill : oc.secondaryText,
                 ),
                 const SizedBox(width: 8),
                 Text(
                   label,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: isActive ? Colors.white : oc.secondaryText,
+                    color: isActive ? context.oc.onFill : oc.secondaryText,
                   ),
                 ),
               ],

@@ -208,16 +208,16 @@ class _ProviderOnboardingPageState
                     onPressed: _saving ? null : _activate,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: oc.success,
-                      foregroundColor: Colors.white,
+                      foregroundColor: context.oc.onFill,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
                     child: _saving
-                        ? const SizedBox(
+                        ? SizedBox(
                             height: 20,
                             width: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: context.oc.onFill,
                             ),
                           )
                         : Text(

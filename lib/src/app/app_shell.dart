@@ -424,7 +424,7 @@ class _NotifDisabledBanner extends StatelessWidget {
                   child: Text(
                     l10n.notifEnableAction,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: Colors.white,
+                      color: context.oc.onFill,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

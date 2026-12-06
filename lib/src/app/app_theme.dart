@@ -65,6 +65,7 @@ class OutalmaColors extends ThemeExtension<OutalmaColors> {
     required this.shadow,
     required this.statusInProgress,
     required this.star,
+    required this.onFill,
     required this.trustVerifiedText,
     required this.trustPendingText,
     required this.trustRejectedText,
@@ -99,6 +100,9 @@ class OutalmaColors extends ThemeExtension<OutalmaColors> {
 
   /// Rating star color (amber).
   final Color star;
+
+  /// Text and icons on a saturated fill (primary, success, warning, error), which turn light in the dark theme.
+  final Color onFill;
 
   /// Text and icon colors of the three identity trust states.
   ///
@@ -140,6 +144,7 @@ class OutalmaColors extends ThemeExtension<OutalmaColors> {
     shadow: Color(0x1F1B3A4B),
     statusInProgress: Color(0xFF7B2FBE),
     star: Color(0xFFFBBF24),
+    onFill: Color(0xFFFFFFFF),
   );
 
   /// Dark palette: mint accent on warm-neutral surfaces.
@@ -173,6 +178,7 @@ class OutalmaColors extends ThemeExtension<OutalmaColors> {
     shadow: Color(0x33000000),
     statusInProgress: Color(0xFFC79BF0),
     star: Color(0xFFFBBF24),
+    onFill: Color(0xFF121821),
   );
 
   @override
@@ -197,6 +203,7 @@ class OutalmaColors extends ThemeExtension<OutalmaColors> {
     Color? shadow,
     Color? statusInProgress,
     Color? star,
+    Color? onFill,
     Color? trustVerifiedText,
     Color? trustPendingText,
     Color? trustRejectedText,
@@ -222,6 +229,7 @@ class OutalmaColors extends ThemeExtension<OutalmaColors> {
       shadow: shadow ?? this.shadow,
       statusInProgress: statusInProgress ?? this.statusInProgress,
       star: star ?? this.star,
+      onFill: onFill ?? this.onFill,
       trustVerifiedText: trustVerifiedText ?? this.trustVerifiedText,
       trustPendingText: trustPendingText ?? this.trustPendingText,
       trustRejectedText: trustRejectedText ?? this.trustRejectedText,
@@ -256,6 +264,7 @@ class OutalmaColors extends ThemeExtension<OutalmaColors> {
         t,
       )!,
       star: Color.lerp(star, other.star, t)!,
+      onFill: Color.lerp(onFill, other.onFill, t)!,
       trustVerifiedText: Color.lerp(
         trustVerifiedText,
         other.trustVerifiedText,

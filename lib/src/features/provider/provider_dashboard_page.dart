@@ -138,7 +138,7 @@ class ProviderDashboardPage extends ConsumerWidget {
               onPressed: () => context.push(AppRoutes.serviceNew),
               backgroundColor: oc.primary,
               tooltip: l10n.dashboardAdd,
-              child: const Icon(Icons.add_rounded, color: Colors.white),
+              child: Icon(Icons.add_rounded, color: context.oc.onFill),
             )
           : null,
     );
@@ -460,7 +460,7 @@ class _ProviderHubCardState extends ConsumerState<_ProviderHubCard> {
                     onPressed: () => Navigator.of(ctx).pop(true),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: oc.warning,
-                      foregroundColor: Colors.white,
+                      foregroundColor: context.oc.onFill,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                     child: Text(l10n.hubPauseCta),

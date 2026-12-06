@@ -311,10 +311,10 @@ class _EditableUserHeaderState extends ConsumerState<_EditableUserHeader> {
                         ),
                         // Not a camera any more: the tap opens a CHOICE, and an
                         // affordance that promises the gallery would lie.
-                        child: const Icon(
+                        child: Icon(
                           Icons.edit_rounded,
                           size: 11,
-                          color: Colors.white,
+                          color: context.oc.onFill,
                         ),
                       ),
                     ),
@@ -505,12 +505,12 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
                 ),
               ),
               child: _saving
-                  ? const SizedBox(
+                  ? SizedBox(
                       height: 18,
                       width: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: context.oc.onFill,
                       ),
                     )
                   : Text(
@@ -938,7 +938,7 @@ class _AccountSection extends ConsumerWidget {
                         onPressed: () => Navigator.of(ctx).pop(true),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: oc.error,
-                          foregroundColor: Colors.white,
+                          foregroundColor: context.oc.onFill,
                           minimumSize: const Size(0, 48),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -1194,7 +1194,7 @@ class _DeleteAccountSection extends ConsumerWidget {
                   onPressed: () => Navigator.of(ctx).pop(true),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: oc.error,
-                    foregroundColor: Colors.white,
+                    foregroundColor: context.oc.onFill,
                     minimumSize: const Size(0, 48),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),

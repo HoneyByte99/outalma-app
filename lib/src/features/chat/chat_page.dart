@@ -264,7 +264,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
             backgroundColor: context.oc.error,
             action: SnackBarAction(
               label: AppLocalizations.of(context)!.retry,
-              textColor: Colors.white,
+              textColor: context.oc.onFill,
               onPressed: _send,
             ),
           ),
@@ -564,7 +564,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
             backgroundColor: context.oc.error,
             action: SnackBarAction(
               label: AppLocalizations.of(context)!.retry,
-              textColor: Colors.white,
+              textColor: context.oc.onFill,
               onPressed: () => _sendMedia(type, url, caption: caption),
             ),
           ),
@@ -674,7 +674,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
                 // instead of failing silently (same root cause as notifs).
                 action: SnackBarAction(
                   label: l10n.micEnableAction,
-                  textColor: Colors.white,
+                  textColor: context.oc.onFill,
                   onPressed: openAppSettings,
                 ),
                 duration: const Duration(seconds: 10),
