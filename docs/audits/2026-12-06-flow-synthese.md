@@ -1,0 +1,35 @@
+# Audit du parcours de réservation, synthèse (6 décembre 2026)
+
+Test de bout en bout sur deux simulateurs iOS avec les émulateurs Firebase : un client (iPhone 17 Pro, thème sombre) et un prestataire (iPhone 17, thème clair). Parcours joué : demande, acceptation, chat dans les deux sens, partage du numéro, démarrage, fin confirmée, avis des deux côtés. Le parcours passe en entier ; le temps réel (statuts, messages) fonctionne.
+
+Chaque étape a été relue par un lead UI/UX et un lead BA :
+
+| Étape | UI/UX | BA |
+|---|---|---|
+| 1. Demande et acceptation | [etape1-ux](2026-12-06-flow-etape1-ux.md) | [etape1-ba](2026-12-06-flow-etape1-ba.md) |
+| 2. Chat et contact | [etape2-ux](2026-12-06-flow-etape2-ux.md) | [etape2-ba](2026-12-06-flow-etape2-ba.md) |
+| 3. Démarrage, fin, avis | [etape3-ux](2026-12-06-flow-etape3-ux.md) | [etape3-ba](2026-12-06-flow-etape3-ba.md) |
+
+## Priorités croisées
+
+Points relevés par plusieurs rapports et vérifiés dans le code.
+
+1. **Heures affichées en UTC.** Créneau choisi à 10:00, affiché 09:00 partout ; messages et suivi décalés d'une heure. Les dates sont lues en UTC (lib/src/data/firestore/firestore_serialization.dart) et formatées sans conversion. Invisible au Sénégal, faux en France. Décision produit à prendre : heure du lieu de la prestation ou heure du téléphone.
+2. **Cycle de vie sans lien avec la date.** markInProgress et confirmDone ne lisent pas scheduledAt (functions/src/index.ts) ; autoCloseStaleBookings clôt 48 h après startedAt. Un démarrage anticipé peut donc clore la réservation avant la prestation. Correctif minimal côté Cloud Function : démarrage au plus tôt peu avant scheduledAt, clôture calée sur max(startedAt, scheduledAt).
+3. **Démarrer le service sans confirmation**, irréversible, alors que Confirmer la fin en a une.
+4. **Avis à 5 étoiles présélectionnées** (review_form_page.dart, _rating = 5) des deux côtés.
+5. **Feuille de réservation fragile** : tap hors de la feuille qui perd le brouillon, pied de page caché par le clavier (contraire à design-bar.md), jours sans créneau sélectionnables, créneau dit optionnel.
+6. **Chat sans contexte** : il s'ouvre vide, sans rappel de la réservation ni du message de demande.
+7. **Partage du numéro** en un tap, sans confirmation ni retrait, encore proposé après la fin.
+8. **Règles Firestore des messages** trop permissives (type, champs, createdAt non contrôlés) et blocage sans effet côté serveur (rapport BA étape 2, à confirmer par des tests de règles).
+9. **Identité visuelle instable** : couleur primaire marine en clair et menthe en sombre, un vert succès en plus, composants Material mêlés au verre natif, photos de banque d'images peu adaptées au marché.
+10. **Docs en retard** : PROJECT_SPEC, domain-model-canonical et testing-bar interdisent encore l'annulation après acceptation, que le code et booking-invariants autorisent.
+
+## Questions pour le propriétaire
+
+- Périmètre géographique : Sénégal seul (ce qu'impose le serveur) ou aussi la France (ce que dit la spec) ? Conditionne la correction des heures.
+- Fuseau d'affichage d'un rendez-vous : lieu de la prestation ou téléphone ?
+- Durée des prestations : une offre vendue à la journée se réserve aujourd'hui par créneau d'une heure.
+- Partage du numéro : automatique à l'acceptation (spec) ou volontaire (code) ?
+
+Captures du test : conservées hors dépôt (dossier temporaire de la session).
