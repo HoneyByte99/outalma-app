@@ -30,6 +30,7 @@ import '../../domain/models/service_zone.dart';
 import '../../domain/utils/current_position.dart';
 import '../../domain/utils/service_zone_check.dart';
 import '../shared/confirm_sheet.dart';
+import '../shared/notification_prompt.dart';
 import '../shared/current_position_messages.dart';
 import '../shared/marketplace_disclaimer.dart';
 
@@ -433,8 +434,20 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(successMsg)));
+        // The root context outlives this sheet, which the navigation closes.
+        final root = Navigator.of(context, rootNavigator: true).context;
         // Lands on the request just sent, over the bookings list.
         context.go(AppRoutes.bookingDetail(bookingId));
+        // The moment a notification obviously helps: the answer is coming.
+        if (root.mounted) {
+          unawaited(
+            askForNotificationsInContext(
+              root,
+              ref,
+              message: l10n.notifPromptClient,
+            ),
+          );
+        }
       }
     } on FirebaseFunctionsException catch (e) {
       if (mounted) {

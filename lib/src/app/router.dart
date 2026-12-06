@@ -44,6 +44,13 @@ import 'app_shell.dart';
 // Route path constants
 // ---------------------------------------------------------------------------
 
+/// Whether the first-launch onboarding (and its consent) must show. A
+/// signed-in account accepted the terms at sign-up: the device flag is lost on
+/// reinstall while the session survives in the keychain, so the account alone
+/// is enough.
+bool needsOnboarding({required bool onboardingDone, required AuthState auth}) =>
+    !onboardingDone && auth is! AuthAuthenticated;
+
 abstract final class AppRoutes {
   static const onboarding = '/onboarding';
   static const signIn = '/sign-in';
@@ -143,8 +150,10 @@ class RouterNotifier extends ChangeNotifier {
         // First launch: the onboarding screen (which carries the CGU consent
         // gate) must be shown BEFORE anything else - including sign-in - so
         // consent is collected at app opening, not after authentication.
-        final onboardingDone = _ref.read(onboardingDoneProvider);
-        if (!onboardingDone) {
+        if (needsOnboarding(
+          onboardingDone: _ref.read(onboardingDoneProvider),
+          auth: authState,
+        )) {
           return isOnboardingRoute ? null : AppRoutes.onboarding;
         }
 

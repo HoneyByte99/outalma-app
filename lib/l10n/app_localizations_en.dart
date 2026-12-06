@@ -2629,4 +2629,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookingSectionConfirmed => 'Confirmed';
+
+  @override
+  String get notifPromptTitle => 'Get notified?';
+
+  @override
+  String get notifPromptAllow => 'Turn on notifications';
+
+  @override
+  String get notifPromptLater => 'Later';
+
+  @override
+  String get notifPromptClient =>
+      'Get the provider\'s answer as soon as it comes, then your booking\'s messages and reminders.';
+
+  @override
+  String get notifPromptProvider =>
+      'Know as soon as a client sends you a request: unanswered before the slot, it expires.';
+
+  @override
+  String get signUpTermsAlreadyAccepted =>
+      'You accepted the terms of use and the privacy policy when you opened the app.';
 }

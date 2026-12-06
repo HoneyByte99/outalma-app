@@ -4831,6 +4831,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Confirmed'**
   String get bookingSectionConfirmed;
+
+  /// No description provided for @notifPromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get notified?'**
+  String get notifPromptTitle;
+
+  /// No description provided for @notifPromptAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on notifications'**
+  String get notifPromptAllow;
+
+  /// No description provided for @notifPromptLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get notifPromptLater;
+
+  /// No description provided for @notifPromptClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Get the provider\'s answer as soon as it comes, then your booking\'s messages and reminders.'**
+  String get notifPromptClient;
+
+  /// No description provided for @notifPromptProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Know as soon as a client sends you a request: unanswered before the slot, it expires.'**
+  String get notifPromptProvider;
+
+  /// No description provided for @signUpTermsAlreadyAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'You accepted the terms of use and the privacy policy when you opened the app.'**
+  String get signUpTermsAlreadyAccepted;
 }
 
 class _AppLocalizationsDelegate

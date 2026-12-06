@@ -1177,5 +1177,11 @@
   "statusLineCancelled": "Cette réservation est annulée.",
   "statusLineExpired": "Le créneau est passé sans réponse : la demande est annulée.",
   "bookingSectionPending": "En attente de réponse",
-  "bookingSectionConfirmed": "Confirmées"
+  "bookingSectionConfirmed": "Confirmées",
+  "notifPromptTitle": "Être prévenu ?",
+  "notifPromptAllow": "Activer les notifications",
+  "notifPromptLater": "Plus tard",
+  "notifPromptClient": "Recevez la réponse du prestataire dès qu'elle arrive, puis les messages et les rappels de votre réservation.",
+  "notifPromptProvider": "Soyez prévenu dès qu'un client vous envoie une demande : sans réponse avant le créneau, elle expire.",
+  "signUpTermsAlreadyAccepted": "Vous avez accepté les conditions d'utilisation et la politique de confidentialité à l'ouverture de l'app."
 }

@@ -82,6 +82,43 @@ void main() {
     expect(await savedToken(), isNull);
   });
 
+  test(
+    'without prompt, a user never asked is not shown the OS prompt',
+    () async {
+      final current = _MockSettings();
+      when(
+        () => current.authorizationStatus,
+      ).thenReturn(AuthorizationStatus.notDetermined);
+      when(
+        () => messaging.getNotificationSettings(),
+      ).thenAnswer((_) async => current);
+      stubPermission(AuthorizationStatus.authorized);
+      await service().initialize(prompt: false);
+      verifyNever(
+        () => messaging.requestPermission(
+          alert: any(named: 'alert'),
+          badge: any(named: 'badge'),
+          sound: any(named: 'sound'),
+        ),
+      );
+      expect(await savedToken(), isNull);
+    },
+  );
+
+  test('without prompt, an authorized user still registers', () async {
+    final current = _MockSettings();
+    when(
+      () => current.authorizationStatus,
+    ).thenReturn(AuthorizationStatus.authorized);
+    when(
+      () => messaging.getNotificationSettings(),
+    ).thenAnswer((_) async => current);
+    stubPermission(AuthorizationStatus.authorized);
+    when(() => messaging.getToken()).thenAnswer((_) async => 'tok-ok');
+    await service().initialize(prompt: false);
+    expect(await savedToken(), 'tok-ok');
+  });
+
   test('saves a late token delivered via onTokenRefresh', () async {
     stubPermission(AuthorizationStatus.authorized);
     // getToken returns null at init (APNS not ready), token arrives later.

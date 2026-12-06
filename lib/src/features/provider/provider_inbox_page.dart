@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../app/app_theme.dart';
 import '../../app/router.dart';
 import '../../core/utils/date_utils.dart' as date_utils;
+import '../shared/notification_prompt.dart';
 import '../shared/booking_status_pill.dart';
 import '../shared/mode_badge.dart';
 import '../../application/provider/provider_providers.dart';
@@ -34,6 +35,15 @@ class _ProviderInboxPageState extends ConsumerState<ProviderInboxPage>
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
+    // Where requests arrive is where being told about them makes sense.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      askForNotificationsInContext(
+        context,
+        ref,
+        message: AppLocalizations.of(context)!.notifPromptProvider,
+      );
+    });
   }
 
   @override

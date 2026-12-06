@@ -2661,4 +2661,25 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get bookingSectionConfirmed => 'Confirmées';
+
+  @override
+  String get notifPromptTitle => 'Être prévenu ?';
+
+  @override
+  String get notifPromptAllow => 'Activer les notifications';
+
+  @override
+  String get notifPromptLater => 'Plus tard';
+
+  @override
+  String get notifPromptClient =>
+      'Recevez la réponse du prestataire dès qu\'elle arrive, puis les messages et les rappels de votre réservation.';
+
+  @override
+  String get notifPromptProvider =>
+      'Soyez prévenu dès qu\'un client vous envoie une demande : sans réponse avant le créneau, elle expire.';
+
+  @override
+  String get signUpTermsAlreadyAccepted =>
+      'Vous avez accepté les conditions d\'utilisation et la politique de confidentialité à l\'ouverture de l\'app.';
 }

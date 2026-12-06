@@ -1238,5 +1238,11 @@
   "statusLineCancelled": "This booking is cancelled.",
   "statusLineExpired": "The slot passed without an answer: the request is cancelled.",
   "bookingSectionPending": "Waiting for an answer",
-  "bookingSectionConfirmed": "Confirmed"
+  "bookingSectionConfirmed": "Confirmed",
+  "notifPromptTitle": "Get notified?",
+  "notifPromptAllow": "Turn on notifications",
+  "notifPromptLater": "Later",
+  "notifPromptClient": "Get the provider's answer as soon as it comes, then your booking's messages and reminders.",
+  "notifPromptProvider": "Know as soon as a client sends you a request: unanswered before the slot, it expires.",
+  "signUpTermsAlreadyAccepted": "You accepted the terms of use and the privacy policy when you opened the app."
 }
