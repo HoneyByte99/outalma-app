@@ -272,7 +272,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "OBJC_FW=\"${BUILT_PRODUCTS_DIR}/${FRAMEWORKS_FOLDER_PATH}/objective_c.framework\"\nOBJC_BIN=\"$OBJC_FW/objective_c\"\nif [ -f \"$OBJC_BIN\" ]; then\n  plat=$(vtool -show \"$OBJC_BIN\" 2>/dev/null | grep ' platform ' | awk '{print $2}')\n  if [ \"$plat\" = \"IOSSIMULATOR\" ]; then\n    SDK_VER=$(xcrun --sdk iphoneos --show-sdk-version 2>/dev/null || echo \"17.0\")\n    vtool -set-build-version ios 13.0 \"$SDK_VER\" -replace -output \"$OBJC_BIN\" \"$OBJC_BIN\" 2>/dev/null || true\n    plutil -replace MinimumOSVersion -string \"13.0\" \"$OBJC_FW/Info.plist\" 2>/dev/null || true\n  fi\nfi\n";
+			shellScript = "OBJC_FW=\"${BUILT_PRODUCTS_DIR}/${FRAMEWORKS_FOLDER_PATH}/objective_c.framework\"\nOBJC_BIN=\"$OBJC_FW/objective_c\"\nif [ \"$PLATFORM_NAME\" = \"iphoneos\" ] && [ -f \"$OBJC_BIN\" ]; then\n  plat=$(vtool -show \"$OBJC_BIN\" 2>/dev/null | grep ' platform ' | awk '{print $2}')\n  if [ \"$plat\" = \"IOSSIMULATOR\" ]; then\n    SDK_VER=$(xcrun --sdk iphoneos --show-sdk-version 2>/dev/null || echo \"17.0\")\n    vtool -set-build-version ios 13.0 \"$SDK_VER\" -replace -output \"$OBJC_BIN\" \"$OBJC_BIN\" 2>/dev/null || true\n    plutil -replace MinimumOSVersion -string \"13.0\" \"$OBJC_FW/Info.plist\" 2>/dev/null || true\n  fi\nfi\n";
 		};
 		02216A53902F4B4143F7EE87 /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
