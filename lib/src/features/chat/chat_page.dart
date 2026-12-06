@@ -2072,6 +2072,7 @@ class _ImagePreviewBar extends StatelessWidget {
                   controller: captionController,
                   minLines: 1,
                   maxLines: 3,
+                  textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(
                     hintText: l10n.chatAddCaption,
                     contentPadding: const EdgeInsets.symmetric(
@@ -2383,6 +2384,7 @@ class _InputBarState extends State<_InputBar> {
                 minLines: 1,
                 maxLines: 4,
                 textInputAction: TextInputAction.newline,
+                textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
                   hintText: l10n.chatTyping,
                   contentPadding: const EdgeInsets.symmetric(

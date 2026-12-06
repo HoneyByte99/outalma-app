@@ -4759,6 +4759,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Expired without a reply'**
   String get timelineExpired;
+
+  /// No description provided for @statusLineRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request is waiting for the provider\'s answer.'**
+  String get statusLineRequested;
+
+  /// No description provided for @statusLineRequestedProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer before the slot, or the request expires.'**
+  String get statusLineRequestedProvider;
+
+  /// No description provided for @statusLineAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking confirmed. The provider will start on the day.'**
+  String get statusLineAccepted;
+
+  /// No description provided for @statusLineAcceptedProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking confirmed. Start the service on the day.'**
+  String get statusLineAcceptedProvider;
+
+  /// No description provided for @statusLineInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Service under way. Confirm the end once the work is done.'**
+  String get statusLineInProgress;
+
+  /// No description provided for @statusLineInProgressProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Service under way. The client will confirm the end.'**
+  String get statusLineInProgressProvider;
+
+  /// No description provided for @statusLineDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Service completed.'**
+  String get statusLineDone;
+
+  /// No description provided for @statusLineRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The provider could not take this request.'**
+  String get statusLineRejected;
+
+  /// No description provided for @statusLineCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'This booking is cancelled.'**
+  String get statusLineCancelled;
+
+  /// No description provided for @statusLineExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The slot passed without an answer: the request is cancelled.'**
+  String get statusLineExpired;
 }
 
 class _AppLocalizationsDelegate

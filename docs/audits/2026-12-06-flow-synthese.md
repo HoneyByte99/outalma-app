@@ -33,6 +33,7 @@ Points relevés par plusieurs rapports et vérifiés dans le code.
 - **Demandes sans réponse (F2).** Une demande dont le créneau est passé ne peut plus être acceptée (serveur et bouton grisé) ; une tâche horaire l'annule au nom du système et prévient les deux parties (« Demande expirée »). La boîte du prestataire trie les demandes par date de rendez-vous.
 - **Clôture automatique visible (F3).** Le client reçoit un rappel 24 h après le début (« confirmez ou signalez »), la clôture à 48 h n'affirme plus que le client a confirmé, et le suivi affiche « Clôturée automatiquement ».
 - **Refus.** Refuser demande confirmation et propose un mot facultatif au client, affiché dans le suivi, comme le motif d'une annulation.
+- **Petits défauts.** Le détail d'une réservation s'ouvre sur son statut et l'étape suivante pour celui qui regarde ; l'itinéraire et la distance ne s'affichent plus qu'au prestataire (la prestation a lieu chez le client) ; le chat met une majuscule en début de phrase ; les calendriers commencent le lundi (test d'architecture).
 
 ## Questions pour le propriétaire
 

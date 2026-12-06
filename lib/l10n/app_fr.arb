@@ -1165,5 +1165,15 @@
   "bookingRejectReasonHint": "Un mot pour le client (facultatif)",
   "bookingAcceptExpired": "Le créneau est passé : cette demande ne peut plus être acceptée.",
   "timelineAutoClosed": "Clôturée automatiquement",
-  "timelineExpired": "Expirée sans réponse"
+  "timelineExpired": "Expirée sans réponse",
+  "statusLineRequested": "Votre demande attend la réponse du prestataire.",
+  "statusLineRequestedProvider": "Répondez avant le créneau, sinon la demande expire.",
+  "statusLineAccepted": "Réservation confirmée. Le prestataire démarrera le jour du rendez-vous.",
+  "statusLineAcceptedProvider": "Réservation confirmée. Démarrez le service le jour du rendez-vous.",
+  "statusLineInProgress": "Prestation en cours. Confirmez la fin une fois le travail fait.",
+  "statusLineInProgressProvider": "Prestation en cours. Le client confirmera la fin.",
+  "statusLineDone": "Prestation terminée.",
+  "statusLineRejected": "Le prestataire n'a pas pu donner suite à cette demande.",
+  "statusLineCancelled": "Cette réservation est annulée.",
+  "statusLineExpired": "Le créneau est passé sans réponse : la demande est annulée."
 }

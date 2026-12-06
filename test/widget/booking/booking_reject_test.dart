@@ -144,20 +144,53 @@ void main() {
     expect(find.text('Clôturée automatiquement'), findsOneWidget);
   });
 
-  testWidgets('an expired request says so, a refusal shows its reason', (
-    tester,
-  ) async {
+  testWidgets('an expired request says so at the top', (tester) async {
     final expired = makeTestBooking(
       status: BookingStatus.cancelled,
       cancelledAt: DateTime.now(),
     ).copyWith(cancelledBy: 'system', cancelReason: 'expired');
     await tester.pumpWidget(_page(expired, reject));
     await _settle(tester);
+    expect(
+      find.text('Le créneau est passé sans réponse : la demande est annulée.'),
+      findsOneWidget,
+    );
+    expect(find.text('Expirée sans réponse'), findsWidgets);
+  });
+
+  testWidgets('the header says where the request stands for the provider', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_page(upcoming, reject));
+    await _settle(tester);
+    expect(find.byKey(const Key('booking-status-header')), findsOneWidget);
+    expect(
+      find.text('Répondez avant le créneau, sinon la demande expire.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the provider gets the way to an accepted booking', (
+    tester,
+  ) async {
+    final accepted =
+        makeTestBooking(
+          status: BookingStatus.accepted,
+          scheduledAt: DateTime.now().add(const Duration(days: 1)),
+        ).copyWith(
+          addressSnapshot: {
+            'address': 'Mermoz, Dakar',
+            'lat': 14.7,
+            'lng': -17.47,
+          },
+        );
+    await tester.pumpWidget(_page(accepted, reject));
+    await _settle(tester);
     await tester.scrollUntilVisible(
-      find.text('Expirée sans réponse'),
+      find.text('Mermoz, Dakar'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Expirée sans réponse'), findsOneWidget);
+    expect(find.byIcon(Icons.directions_outlined), findsOneWidget);
   });
 }

@@ -2586,4 +2586,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get timelineExpired => 'Expired without a reply';
+
+  @override
+  String get statusLineRequested =>
+      'Your request is waiting for the provider\'s answer.';
+
+  @override
+  String get statusLineRequestedProvider =>
+      'Answer before the slot, or the request expires.';
+
+  @override
+  String get statusLineAccepted =>
+      'Booking confirmed. The provider will start on the day.';
+
+  @override
+  String get statusLineAcceptedProvider =>
+      'Booking confirmed. Start the service on the day.';
+
+  @override
+  String get statusLineInProgress =>
+      'Service under way. Confirm the end once the work is done.';
+
+  @override
+  String get statusLineInProgressProvider =>
+      'Service under way. The client will confirm the end.';
+
+  @override
+  String get statusLineDone => 'Service completed.';
+
+  @override
+  String get statusLineRejected => 'The provider could not take this request.';
+
+  @override
+  String get statusLineCancelled => 'This booking is cancelled.';
+
+  @override
+  String get statusLineExpired =>
+      'The slot passed without an answer: the request is cancelled.';
 }

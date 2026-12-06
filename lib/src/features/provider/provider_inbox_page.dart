@@ -6,14 +6,13 @@ import 'package:intl/intl.dart';
 import '../../app/app_theme.dart';
 import '../../app/router.dart';
 import '../../core/utils/date_utils.dart' as date_utils;
+import '../shared/booking_status_pill.dart';
 import '../shared/mode_badge.dart';
 import '../../application/provider/provider_providers.dart';
 import '../../application/service/service_providers.dart';
 import '../../domain/booking/booking_order.dart';
 import '../../domain/booking/service_time.dart';
-import '../../domain/enums/booking_status.dart';
 import '../../domain/models/booking.dart';
-import '../shared/booking_status_label.dart';
 import '../shared/soft_top_edge.dart';
 import '../shared/large_title_app_bar.dart';
 import '../shared/scroll_fold.dart';
@@ -305,7 +304,10 @@ class _InboxCard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Flexible(flex: 0, child: _StatusChip(status: booking.status)),
+                Flexible(
+                  flex: 0,
+                  child: BookingStatusPill(status: booking.status),
+                ),
                 Icon(Icons.chevron_right_rounded, color: oc.icons, size: 20),
               ],
             ),
@@ -349,46 +351,6 @@ class _InboxCard extends ConsumerWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Status chip
-// ---------------------------------------------------------------------------
-
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.status});
-
-  final BookingStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final oc = context.oc;
-    final color = switch (status) {
-      BookingStatus.requested => oc.warning,
-      BookingStatus.accepted => oc.primary,
-      BookingStatus.inProgress => oc.statusInProgress,
-      BookingStatus.done => oc.success,
-      BookingStatus.rejected => oc.secondaryText,
-      BookingStatus.cancelled => oc.secondaryText,
-      BookingStatus.unknown => oc.secondaryText,
-    };
-    final label = status.labelOf(l10n);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: color,
-          fontWeight: FontWeight.w600,
         ),
       ),
     );

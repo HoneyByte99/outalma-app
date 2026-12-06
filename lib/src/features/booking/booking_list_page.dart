@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 
+import '../shared/booking_status_pill.dart';
 import '../shared/app_calendar_style.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app/app_shell.dart';
@@ -214,6 +215,7 @@ class _ActiveBookingsWithCalendarState
         SliverToBoxAdapter(
           child: TableCalendar<Booking>(
             locale: locale,
+            startingDayOfWeek: StartingDayOfWeek.monday,
             // The format button only works with onFormatChanged wired back.
             calendarFormat: _format,
             onFormatChanged: (format) => setState(() => _format = format),
@@ -411,7 +413,7 @@ class _BookingCard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.s),
-                _StatusChip(status: booking.status),
+                BookingStatusPill(status: booking.status),
               ],
             ),
             if (booking.scheduledAt != null) ...[
@@ -461,60 +463,6 @@ class _BookingCard extends ConsumerWidget {
         ),
       ),
     );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Status chip
-// ---------------------------------------------------------------------------
-
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.status});
-
-  final BookingStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final oc = context.oc;
-    final (label, color) = _statusStyle(context, status, oc);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: color,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-
-  (String, Color) _statusStyle(
-    BuildContext context,
-    BookingStatus s,
-    OutalmaColors oc,
-  ) {
-    final l10n = AppLocalizations.of(context)!;
-    switch (s) {
-      case BookingStatus.requested:
-        return (l10n.statusPending, oc.warning);
-      case BookingStatus.accepted:
-        return (l10n.statusAccepted, oc.primary);
-      case BookingStatus.inProgress:
-        return (l10n.statusInProgress, oc.statusInProgress);
-      case BookingStatus.done:
-        return (l10n.statusDone, oc.success);
-      case BookingStatus.rejected:
-        return (l10n.statusRejected, oc.secondaryText);
-      case BookingStatus.cancelled:
-        return (l10n.statusCancelled, oc.secondaryText);
-      case BookingStatus.unknown:
-        return ('-', oc.secondaryText);
-    }
   }
 }
 

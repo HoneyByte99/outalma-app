@@ -2617,4 +2617,42 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get timelineExpired => 'Expirée sans réponse';
+
+  @override
+  String get statusLineRequested =>
+      'Votre demande attend la réponse du prestataire.';
+
+  @override
+  String get statusLineRequestedProvider =>
+      'Répondez avant le créneau, sinon la demande expire.';
+
+  @override
+  String get statusLineAccepted =>
+      'Réservation confirmée. Le prestataire démarrera le jour du rendez-vous.';
+
+  @override
+  String get statusLineAcceptedProvider =>
+      'Réservation confirmée. Démarrez le service le jour du rendez-vous.';
+
+  @override
+  String get statusLineInProgress =>
+      'Prestation en cours. Confirmez la fin une fois le travail fait.';
+
+  @override
+  String get statusLineInProgressProvider =>
+      'Prestation en cours. Le client confirmera la fin.';
+
+  @override
+  String get statusLineDone => 'Prestation terminée.';
+
+  @override
+  String get statusLineRejected =>
+      'Le prestataire n\'a pas pu donner suite à cette demande.';
+
+  @override
+  String get statusLineCancelled => 'Cette réservation est annulée.';
+
+  @override
+  String get statusLineExpired =>
+      'Le créneau est passé sans réponse : la demande est annulée.';
 }

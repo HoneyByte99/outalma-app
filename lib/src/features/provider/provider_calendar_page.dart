@@ -100,6 +100,7 @@ class _ProviderCalendarPageState extends ConsumerState<ProviderCalendarPage> {
           SliverToBoxAdapter(
             child: TableCalendar<Object>(
               locale: locale,
+              startingDayOfWeek: StartingDayOfWeek.monday,
               calendarFormat: CalendarFormat.month,
               availableCalendarFormats: {
                 CalendarFormat.month: l10n.calendarFormatMonth,

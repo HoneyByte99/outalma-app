@@ -32,6 +32,7 @@ import '../../domain/utils/distance.dart';
 import '../review/rating_summary.dart';
 import '../review/review_form_page.dart';
 import '../profile/change_phone_sheet.dart';
+import '../shared/booking_status_pill.dart';
 import '../shared/gender_icon.dart';
 import '../shared/maps_launcher.dart';
 import '../shared/confirm_sheet.dart';
@@ -174,6 +175,13 @@ class _DetailContent extends ConsumerWidget {
             32 + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
+            // ---- Where the booking stands, and what comes next ----
+            _StatusHeader(
+              booking: booking,
+              asProvider: uid == booking.providerId,
+            ),
+            const SizedBox(height: 16),
+
             // ---- Provider link (client viewing their provider) ----
             if (uid == booking.customerId) ...[
               _ProviderLink(providerId: booking.providerId),
@@ -253,6 +261,7 @@ class _DetailContent extends ConsumerWidget {
               _AddressSection(
                 booking: booking,
                 service: serviceAsync.valueOrNull,
+                asProvider: uid == booking.providerId,
               ),
               const SizedBox(height: 16),
             ],
@@ -1201,14 +1210,77 @@ class _InfoRow extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
+// Status header: the status pill and the next step, for this viewer
+// ---------------------------------------------------------------------------
+
+class _StatusHeader extends StatelessWidget {
+  const _StatusHeader({required this.booking, required this.asProvider});
+
+  final Booking booking;
+  final bool asProvider;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final oc = context.oc;
+    final line = switch (booking.status) {
+      BookingStatus.requested =>
+        asProvider
+            ? l10n.statusLineRequestedProvider
+            : l10n.statusLineRequested,
+      BookingStatus.accepted =>
+        asProvider ? l10n.statusLineAcceptedProvider : l10n.statusLineAccepted,
+      BookingStatus.inProgress =>
+        asProvider
+            ? l10n.statusLineInProgressProvider
+            : l10n.statusLineInProgress,
+      BookingStatus.done =>
+        booking.autoClosed ? l10n.timelineAutoClosed : l10n.statusLineDone,
+      BookingStatus.rejected => l10n.statusLineRejected,
+      BookingStatus.cancelled =>
+        booking.expired ? l10n.statusLineExpired : l10n.statusLineCancelled,
+      BookingStatus.unknown => null,
+    };
+    return Column(
+      key: const Key('booking-status-header'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        BookingStatusPill(
+          status: booking.status,
+          label: booking.expired ? l10n.timelineExpired : null,
+        ),
+        if (line != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            line,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: oc.primaryText,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Address section (with optional distance + directions)
 // ---------------------------------------------------------------------------
 
 class _AddressSection extends StatelessWidget {
-  const _AddressSection({required this.booking, required this.service});
+  const _AddressSection({
+    required this.booking,
+    required this.service,
+    required this.asProvider,
+  });
 
   final Booking booking;
   final Service? service;
+
+  /// The service happens at the client's address: the distance and the way
+  /// there only mean something to the provider.
+  final bool asProvider;
 
   @override
   Widget build(BuildContext context) {
@@ -1222,13 +1294,17 @@ class _AddressSection extends StatelessWidget {
     final hasCoords = lat != null && lng != null;
 
     final canShowDirections =
+        asProvider &&
         hasCoords &&
         (booking.status == BookingStatus.accepted ||
             booking.status == BookingStatus.inProgress ||
             booking.status == BookingStatus.done);
 
     String? distanceLabel;
-    if (hasCoords && service != null && service!.serviceZones.isNotEmpty) {
+    if (asProvider &&
+        hasCoords &&
+        service != null &&
+        service!.serviceZones.isNotEmpty) {
       final closest = closestZoneKm(service!.serviceZones, lat, lng);
       if (closest != null) {
         // Rounded by the shared helper, so this screen and the service card

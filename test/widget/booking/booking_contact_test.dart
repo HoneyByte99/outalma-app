@@ -75,8 +75,11 @@ Widget _page({
   required BookingStatus status,
   required _Shares shares,
   required PhoneShareRepository repo,
+  Map<String, Object?>? address,
 }) {
-  final booking = makeTestBooking(status: status);
+  final booking = makeTestBooking(
+    status: status,
+  ).copyWith(addressSnapshot: address);
   return ProviderScope(
     overrides: [
       authNotifierProvider.overrideWith(() => _ClientAuth()),
@@ -241,5 +244,26 @@ void main() {
     ]);
     await _settle(tester);
     expect(find.byKey(const Key('booking-stop-sharing-phone')), findsOneWidget);
+  });
+
+  testWidgets('the client sees the address without a way or a distance', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _page(
+        status: BookingStatus.accepted,
+        shares: _Shares(),
+        repo: repo,
+        address: {'address': 'Mermoz, Dakar', 'lat': 14.7, 'lng': -17.47},
+      ),
+    );
+    await _settle(tester);
+    await tester.scrollUntilVisible(
+      find.text('Mermoz, Dakar'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byIcon(Icons.directions_outlined), findsNothing);
+    expect(find.byIcon(Icons.straighten_outlined), findsNothing);
   });
 }

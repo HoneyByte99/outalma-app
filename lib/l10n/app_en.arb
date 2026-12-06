@@ -1226,5 +1226,15 @@
   "bookingRejectReasonHint": "A word for the client (optional)",
   "bookingAcceptExpired": "The slot has passed: this request can no longer be accepted.",
   "timelineAutoClosed": "Closed automatically",
-  "timelineExpired": "Expired without a reply"
+  "timelineExpired": "Expired without a reply",
+  "statusLineRequested": "Your request is waiting for the provider's answer.",
+  "statusLineRequestedProvider": "Answer before the slot, or the request expires.",
+  "statusLineAccepted": "Booking confirmed. The provider will start on the day.",
+  "statusLineAcceptedProvider": "Booking confirmed. Start the service on the day.",
+  "statusLineInProgress": "Service under way. Confirm the end once the work is done.",
+  "statusLineInProgressProvider": "Service under way. The client will confirm the end.",
+  "statusLineDone": "Service completed.",
+  "statusLineRejected": "The provider could not take this request.",
+  "statusLineCancelled": "This booking is cancelled.",
+  "statusLineExpired": "The slot passed without an answer: the request is cancelled."
 }
