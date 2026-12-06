@@ -46,11 +46,10 @@ void main() {
       final recent = await repo.watchRecentForUser('target', limit: 2).first;
 
       expect(recent, hasLength(2), reason: 'the bound must actually bind');
-      expect(
-        recent.map((r) => r.id),
-        ['c', 'b'],
-        reason: 'newest first, so the window is the RECENT one',
-      );
+      expect(recent.map((r) => r.id), [
+        'c',
+        'b',
+      ], reason: 'newest first, so the window is the RECENT one');
     });
 
     test('a limit larger than the corpus returns everything', () async {

@@ -169,11 +169,9 @@ void main() {
         target,
         '${AppRoutes.signIn}?redirect=%2Fservice%2Fsvc_1%3Fbook%3D1',
       );
-      expect(
-        Uri.parse(target).queryParameters.keys,
-        ['redirect'],
-        reason: 'the nested query must not become a sibling parameter',
-      );
+      expect(Uri.parse(target).queryParameters.keys, [
+        'redirect',
+      ], reason: 'the nested query must not become a sibling parameter');
     });
 
     test('home needs no return trip and yields a bare sign-in', () {

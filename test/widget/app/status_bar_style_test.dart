@@ -14,9 +14,7 @@ Future<SystemUiOverlayStyle> _styleUnder(
   await tester.pumpWidget(
     MaterialApp(
       theme: theme,
-      home: Scaffold(
-        appBar: AppBar(backgroundColor: Colors.transparent),
-      ),
+      home: Scaffold(appBar: AppBar(backgroundColor: Colors.transparent)),
     ),
   );
   final region = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
