@@ -26,6 +26,7 @@ Aim for extremely high confidence in critical flows. The aspirational target is 
 - Mark in progress (provider only, status must be accepted)
 - Confirm done (client only, status must be in_progress)
 - Access chat only after acceptance — not before, not after cancel/reject
+- No new message once the booking is done or cancelled; a client cannot forge type, createdAt or readBy
 - PhoneShare readable when status ∈ {accepted, in_progress, done} — not before
 - Client leaves review on provider after done
 - Provider leaves review on client after done

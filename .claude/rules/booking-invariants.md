@@ -36,8 +36,8 @@ and `cancelled` are terminal.
 - Provider triggers `in_progress` via `markInProgress()`, at the earliest one hour before `scheduledAt` (any time when the booking has none).
 - An unconfirmed `in_progress` booking is closed by the system 48h after the later of `startedAt` and `scheduledAt` (`autoCloseStaleBookings`).
 - Client confirms completion via `confirmDone()`.
-- Chat is created only by `acceptBooking()` (never exists for a booking cancelled/rejected while still `requested`). If a booking is cancelled AFTER acceptance, the chat remains readable to participants as history.
-- Phone number (PhoneShare) is readable by participants when `status ∈ {accepted, in_progress, done}`. Sharing is voluntary, confirmed, and only while `accepted` or `in_progress`; the sharer can withdraw it at any time.
+- Chat is created only by `acceptBooking()` (never exists for a booking cancelled/rejected while still `requested`). If a booking is cancelled AFTER acceptance, the chat remains readable to participants as history and becomes read-only (no new message, rules-enforced), as after `done`.
+- Phone number (PhoneShare) is readable by participants when `status ∈ {accepted, in_progress, done}`. Sharing is voluntary, confirmed, and only while `accepted` or `in_progress`; the sharer can withdraw it at any time. A blocked pair (either direction) cannot read each other's share.
 - Reviews are bilateral: after `done`, both client and provider can leave a review.
 - All status transitions are server-authoritative (Cloud Functions only).
 - Dart, Firestore documents, Firestore rules, and TypeScript must use identical status strings.

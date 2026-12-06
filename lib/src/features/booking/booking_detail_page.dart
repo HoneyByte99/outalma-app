@@ -23,6 +23,7 @@ import '../../domain/booking/service_time.dart';
 import '../../domain/booking/start_window.dart';
 import '../../domain/enums/booking_status.dart';
 import '../../domain/models/booking.dart';
+import '../../domain/models/phone_share.dart';
 import '../../domain/models/service.dart';
 import '../../core/utils/date_utils.dart' as date_utils;
 import '../../core/utils/format_utils.dart';
@@ -564,7 +565,14 @@ class _ContactSection extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
     final text = Theme.of(context).textTheme;
-    final sharesAsync = ref.watch(phoneSharesProvider(bookingId));
+    final otherShareAsync = ref.watch(
+      phoneShareProvider((bookingId: bookingId, uid: otherParticipantId)),
+    );
+    final myShareAsync = currentUid == null
+        ? const AsyncValue<PhoneShare?>.data(null)
+        : ref.watch(
+            phoneShareProvider((bookingId: bookingId, uid: currentUid!)),
+          );
 
     // Current user's phone from auth state
     final authState = ref.watch(authNotifierProvider).valueOrNull;
@@ -588,15 +596,14 @@ class _ContactSection extends ConsumerWidget {
     final canShare =
         status == BookingStatus.accepted || status == BookingStatus.inProgress;
 
-    return sharesAsync.when(
-      loading: () => const SizedBox.shrink(),
-      error: (_, __) => const SizedBox.shrink(),
-      data: (shares) {
-        final otherShare = shares
-            .where((s) => s.uid == otherParticipantId)
-            .firstOrNull;
-        final hasShared = shares.any((s) => s.uid == currentUid);
-
+    // Wait for both lines so the card does not jump once loaded.
+    if (otherShareAsync.isLoading || myShareAsync.isLoading) {
+      return const SizedBox.shrink();
+    }
+    final otherShare = otherShareAsync.valueOrNull;
+    final hasShared = myShareAsync.valueOrNull != null;
+    return Builder(
+      builder: (context) {
         return Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(

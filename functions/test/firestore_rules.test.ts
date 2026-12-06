@@ -256,12 +256,22 @@ describe('message create gating', () => {
     );
   });
 
-  function newMessage(db: Firestore, id: string) {
-    return setDoc(doc(db, `chats/c1/messages/${id}`), {
-      senderId: 'alice',
-      text: 'hi',
-      createdAt: serverTimestamp(),
-    });
+  // The exact shape the app writes (FirestoreCollections.newMessageData).
+  const appMessage = (extra: Record<string, unknown> = {}) => ({
+    chatId: 'c1',
+    senderId: 'alice',
+    type: 'text',
+    createdAt: serverTimestamp(),
+    text: 'hi',
+    mediaUrl: null,
+    readBy: [],
+    deleted: false,
+    edited: false,
+    ...extra,
+  });
+
+  function newMessage(db: Firestore, id: string, extra: Record<string, unknown> = {}) {
+    return setDoc(doc(db, `chats/c1/messages/${id}`), appMessage(extra));
   }
 
   test('participant CAN send when not blocked', async () => {
@@ -270,12 +280,55 @@ describe('message create gating', () => {
 
   test('sender CANNOT spoof another senderId', async () => {
     await assertFails(
-      setDoc(doc(asUser('alice'), 'chats/c1/messages/spoof'), {
-        senderId: 'bob',
-        text: 'hi',
-        createdAt: serverTimestamp(),
-      })
+      setDoc(doc(asUser('alice'), 'chats/c1/messages/spoof'), appMessage({ senderId: 'bob' }))
     );
+  });
+
+  // Regression 2026-12-06 (audit E2-03): a modified client could forge an
+  // official-looking system message, a read receipt or a date.
+  test('a participant CANNOT write a system message', async () => {
+    await assertFails(newMessage(asUser('alice'), 'sys', { type: 'system', text: 'Outalma : payez un acompte' }));
+  });
+
+  test('a participant CANNOT pick the message time', async () => {
+    await assertFails(newMessage(asUser('alice'), 'past', { createdAt: Timestamp.fromDate(new Date('2020-01-01')) }));
+    await assertFails(newMessage(asUser('alice'), 'future', { createdAt: Timestamp.fromDate(new Date('2099-01-01')) }));
+  });
+
+  test('a new message CANNOT arrive already read, edited or deleted', async () => {
+    await assertFails(newMessage(asUser('alice'), 'read', { readBy: ['bob'] }));
+    await assertFails(newMessage(asUser('alice'), 'edited', { edited: true }));
+    await assertFails(newMessage(asUser('alice'), 'deleted', { deleted: true }));
+  });
+
+  test('a new message CANNOT carry fields outside the schema', async () => {
+    await assertFails(newMessage(asUser('alice'), 'extra', { official: true }));
+    await assertFails(newMessage(asUser('alice'), 'other-chat', { chatId: 'c2' }));
+  });
+
+  test('a reply keeps its quote fields', async () => {
+    await assertSucceeds(
+      newMessage(asUser('alice'), 'reply', { replyToId: 'm0', replyToText: 'ok', replyToSenderId: 'bob' })
+    );
+  });
+
+  test('a cancelled booking keeps its chat readable but closed to new messages', async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'bookings/b9'), { customerId: 'alice', providerId: 'bob', status: 'cancelled' });
+      await setDoc(doc(db, 'chats/c1'), { participantIds: ['alice', 'bob'], bookingId: 'b9' });
+      await setDoc(doc(db, 'chats/c1/messages/old'), { senderId: 'bob', text: 'avant', createdAt: Timestamp.now() });
+    });
+    await assertFails(newMessage(asUser('alice'), 'after-cancel'));
+    await assertSucceeds(getDoc(doc(asUser('alice'), 'chats/c1/messages/old')));
+  });
+
+  test('a read receipt only adds the reader', async () => {
+    await seed((db) =>
+      setDoc(doc(db, 'chats/c1/messages/m5'), { senderId: 'bob', text: 'yo', readBy: [], createdAt: Timestamp.now() })
+    );
+    await assertFails(updateDoc(doc(asUser('bob'), 'chats/c1/messages/m5'), { readBy: ['alice'] }));
+    await assertFails(updateDoc(doc(asUser('alice'), 'chats/c1/messages/m5'), { readBy: ['alice', 'bob'] }));
+    await assertSucceeds(updateDoc(doc(asUser('alice'), 'chats/c1/messages/m5'), { readBy: ['alice'] }));
   });
 
   test('blocked pair CANNOT message', async () => {
@@ -1278,6 +1331,20 @@ describe('contact details stay private', () => {
         createdAt: Timestamp.now(),
       })
     );
+  });
+
+  test('a blocked pair no longer reads each other number, but each reads its own', async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'bookings/b1/phoneShares/alice'), { phone: '+33612345678', createdAt: Timestamp.now() });
+      await setDoc(doc(db, 'bookings/b1/phoneShares/bob'), { phone: '+221770000000', createdAt: Timestamp.now() });
+    });
+    await assertSucceeds(getDoc(doc(asUser('alice'), 'bookings/b1/phoneShares/bob')));
+    // The app reads each share by id: listing would bypass the block check.
+    await assertFails(getDocs(collection(asUser('alice'), 'bookings/b1/phoneShares')));
+    await seed((db) => setDoc(doc(db, 'users/bob/blockedUsers/alice'), { at: Timestamp.now() }));
+    await assertFails(getDoc(doc(asUser('alice'), 'bookings/b1/phoneShares/bob')));
+    await assertFails(getDoc(doc(asUser('bob'), 'bookings/b1/phoneShares/alice')));
+    await assertSucceeds(getDoc(doc(asUser('alice'), 'bookings/b1/phoneShares/alice')));
   });
 
   test('the sharer can withdraw their number, after the end too', async () => {

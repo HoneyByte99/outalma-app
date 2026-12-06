@@ -823,6 +823,8 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         ? ref.watch(bookingDetailProvider(bookingId)).valueOrNull
         : null;
     final isMissionDone = booking?.status == BookingStatus.done;
+    // A cancelled booking keeps its chat as read-only history.
+    final isBookingCancelled = booking?.status == BookingStatus.cancelled;
     final serviceTitle = booking == null
         ? null
         : ref
@@ -1070,6 +1072,11 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           else if (isMissionDone)
             _BlockedBanner(
               message: l10n.chatMissionEndedBanner,
+              icon: Icons.lock_outline_rounded,
+            )
+          else if (isBookingCancelled)
+            _BlockedBanner(
+              message: l10n.chatBookingCancelledBanner,
               icon: Icons.lock_outline_rounded,
             )
           // Voice message uploading : show progress instead of the composer.

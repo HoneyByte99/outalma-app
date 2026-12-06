@@ -92,6 +92,13 @@ class FirestoreCollections {
         );
   }
 
+  /// A new message as written by the app: the server sets its time, so a
+  /// wrong phone clock cannot reorder the thread or stretch the edit window.
+  static Map<String, Object?> newMessageData(ChatMessage message) => {
+    ..._messageToFirestore(message),
+    'createdAt': FieldValue.serverTimestamp(),
+  };
+
   static CollectionReference<ChatMessage> chatMessages({
     required FirebaseFirestore db,
     required String chatId,

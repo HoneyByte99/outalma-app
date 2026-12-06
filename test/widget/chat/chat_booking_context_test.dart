@@ -201,4 +201,20 @@ void main() {
     expect(find.byKey(const Key('chatHeaderSubtitle')), findsNothing);
     expect(find.text('Démarrez la conversation'), findsOneWidget);
   });
+
+  testWidgets('a cancelled booking leaves the chat read-only', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        booking: _booking().copyWith(status: BookingStatus.cancelled),
+        messages: _messages(2),
+      ),
+    );
+    await _settle(tester);
+
+    expect(
+      find.text('Réservation annulée. Conversation en lecture seule.'),
+      findsOneWidget,
+    );
+    expect(find.byType(TextField), findsNothing);
+  });
 }

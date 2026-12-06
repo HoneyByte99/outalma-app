@@ -1748,6 +1748,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Mission completed. Conversation is read-only.';
 
   @override
+  String get chatBookingCancelledBanner =>
+      'Booking cancelled. Conversation is read-only.';
+
+  @override
   String get chatVoiceError => 'Could not send voice message.';
 
   @override

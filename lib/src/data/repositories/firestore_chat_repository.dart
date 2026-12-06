@@ -47,12 +47,17 @@ class FirestoreChatRepository implements ChatRepository {
         // second emission with hasPendingWrites=false and the clock clears.
         .snapshots(includeMetadataChanges: true)
         .map(
-          (qs) => qs.docs
-              .map(
-                (d) =>
-                    d.data().copyWith(isPending: d.metadata.hasPendingWrites),
-              )
-              .toList(),
+          (qs) => qs.docs.map((d) {
+            final message = d.data();
+            final pending = d.metadata.hasPendingWrites;
+            // Until the server sets it, a new message has no time: show it
+            // at the device time instead of 1970.
+            final unset = message.createdAt.millisecondsSinceEpoch == 0;
+            return message.copyWith(
+              isPending: pending,
+              createdAt: pending && unset ? DateTime.now().toUtc() : null,
+            );
+          }).toList(),
         );
   }
 
@@ -63,7 +68,12 @@ class FirestoreChatRepository implements ChatRepository {
       chatId: message.chatId,
     );
     final ref = col.doc();
-    await ref.set(message);
+    await _db
+        .collection('chats')
+        .doc(message.chatId)
+        .collection('messages')
+        .doc(ref.id)
+        .set(FirestoreCollections.newMessageData(message));
     final snap = await ref.get();
     return snap.data()!;
   }

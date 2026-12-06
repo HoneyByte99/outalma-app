@@ -79,7 +79,9 @@ live.
 - Booking state machine aligned across Dart / TypeScript / rules / docs.
 - Phone share correctly gated to `accepted/in_progress/done`; the shared number must be the sharer's own (rules), and `users/{uid}` is no longer readable by other accounts (2026-12-06).
 - Phone share is confirmed in a sheet, can be withdrawn by its sharer at any time, and can no longer be created after `done` (rules and UI, 2026-12-06). A number already seen may of course have been noted by the other party.
-- Chat becomes read-only after `done`; chat only created by `acceptBooking`.
+- Chat becomes read-only after `done` or a cancellation after acceptance (rules and banner, 2026-12-06); chat only created by `acceptBooking`.
+- Message rules (2026-12-06): a new message has the app's exact fields, type text, image or voice (no `system` from a client), `createdAt` set by the server, empty `readBy`, not edited nor deleted; a read receipt only adds the reader.
+- Blocking cuts the phone share (2026-12-06): a blocked pair, either direction, can no longer read each other's share; each still reads its own, and only admins list shares. Blocking does not cancel the booking (owner's call).
 - Review duplicate prevention (deterministic `{bookingId}_{reviewerId}` id) and
   `done`-only window are server-enforced and symmetric.
 - Account deletion (RGPD) cleans both modes' data.

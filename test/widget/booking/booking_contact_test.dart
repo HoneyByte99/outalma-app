@@ -48,9 +48,32 @@ class _ClientAuth extends AuthNotifier {
 PhoneShare _share(String uid, String phone) =>
     PhoneShare(uid: uid, phone: phone, createdAt: DateTime.utc(2026, 12, 6));
 
+/// The booking's shares as the test sets them; each watcher sees the latest
+/// list first, then every change.
+class _Shares {
+  _Shares([this._latest = const []]);
+
+  List<PhoneShare> _latest;
+  final _changes = StreamController<List<PhoneShare>>.broadcast();
+
+  Stream<PhoneShare?> watch(String uid) async* {
+    PhoneShare? pick(List<PhoneShare> l) =>
+        l.where((s) => s.uid == uid).firstOrNull;
+    yield pick(_latest);
+    yield* _changes.stream.map(pick);
+  }
+
+  void set(List<PhoneShare> shares) {
+    _latest = shares;
+    _changes.add(shares);
+  }
+
+  Future<void> close() => _changes.close();
+}
+
 Widget _page({
   required BookingStatus status,
-  required Stream<List<PhoneShare>> shares,
+  required _Shares shares,
   required PhoneShareRepository repo,
 }) {
   final booking = makeTestBooking(status: status);
@@ -74,7 +97,7 @@ Widget _page({
               : null,
         ),
       ),
-      phoneSharesProvider(booking.id).overrideWith((_) => shares),
+      phoneShareProvider.overrideWith((_, key) => shares.watch(key.uid)),
       phoneShareRepositoryProvider.overrideWithValue(repo),
       hasReviewedProvider(booking.id).overrideWith((_) => Stream.value(false)),
     ],
@@ -125,11 +148,7 @@ void main() {
 
   testWidgets('the lines name whose number they are about', (tester) async {
     await tester.pumpWidget(
-      _page(
-        status: BookingStatus.accepted,
-        shares: Stream.value(const []),
-        repo: repo,
-      ),
+      _page(status: BookingStatus.accepted, shares: _Shares(), repo: repo),
     );
     await _settle(tester);
     await _showContact(tester);
@@ -141,11 +160,7 @@ void main() {
 
   testWidgets('sharing asks first, and cancel shares nothing', (tester) async {
     await tester.pumpWidget(
-      _page(
-        status: BookingStatus.accepted,
-        shares: Stream.value(const []),
-        repo: repo,
-      ),
+      _page(status: BookingStatus.accepted, shares: _Shares(), repo: repo),
     );
     await _settle(tester);
     await _showContact(tester);
@@ -186,7 +201,7 @@ void main() {
     await tester.pumpWidget(
       _page(
         status: BookingStatus.accepted,
-        shares: Stream.value([_share('customer-001', _myPhone)]),
+        shares: _Shares([_share('customer-001', _myPhone)]),
         repo: repo,
       ),
     );
@@ -205,12 +220,11 @@ void main() {
   testWidgets('after the end, no share is offered but withdrawing stays', (
     tester,
   ) async {
-    final shares = StreamController<List<PhoneShare>>();
+    final shares = _Shares([_share('provider-001', '+221770000002')]);
     addTearDown(shares.close);
     await tester.pumpWidget(
-      _page(status: BookingStatus.done, shares: shares.stream, repo: repo),
+      _page(status: BookingStatus.done, shares: shares, repo: repo),
     );
-    shares.add([_share('provider-001', '+221770000002')]);
     await _settle(tester);
     await _showContact(tester);
 
@@ -219,7 +233,7 @@ void main() {
     // The other person's number stays readable, grouped.
     expect(find.text('+221 77 000 00 02'), findsOneWidget);
 
-    shares.add([
+    shares.set([
       _share('provider-001', '+221770000002'),
       _share('customer-001', _myPhone),
     ]);

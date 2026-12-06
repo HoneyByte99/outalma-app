@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../domain/models/phone_share.dart';
@@ -10,11 +12,27 @@ class FirestorePhoneShareRepository implements PhoneShareRepository {
   final FirebaseFirestore _db;
 
   @override
-  Stream<List<PhoneShare>> watchForBooking(String bookingId) {
-    return FirestoreCollections.phoneShares(
-      db: _db,
-      bookingId: bookingId,
-    ).snapshots().map((qs) => qs.docs.map((d) => d.data()).toList());
+  Stream<PhoneShare?> watchShare({
+    required String bookingId,
+    required String uid,
+  }) {
+    // One document per participant: the rules check a block per sharer,
+    // which a list query cannot do.
+    return FirestoreCollections.phoneShares(db: _db, bookingId: bookingId)
+        .doc(uid)
+        .snapshots()
+        .map((snap) => snap.exists ? snap.data() : null)
+        .transform(
+          StreamTransformer<PhoneShare?, PhoneShare?>.fromHandlers(
+            handleError: (Object e, StackTrace st, sink) {
+              if (e is FirebaseException && e.code == 'permission-denied') {
+                sink.add(null);
+              } else {
+                sink.addError(e, st);
+              }
+            },
+          ),
+        );
   }
 
   @override

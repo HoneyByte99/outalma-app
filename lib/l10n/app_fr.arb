@@ -837,6 +837,7 @@
   "micEnableAction": "Réglages",
   "bookingVoiceMessage": "Message vocal",
   "chatMissionEndedBanner": "Mission terminée. Conversation en lecture seule.",
+  "chatBookingCancelledBanner": "Réservation annulée. Conversation en lecture seule.",
   "chatVoiceError": "Impossible d'envoyer le vocal.",
   "chatVoiceSending": "Envoi du message vocal…",
   "chatFileError": "Impossible d'envoyer le fichier.",

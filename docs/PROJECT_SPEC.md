@@ -287,8 +287,8 @@ Deny-by-default. Règles complètes dans `firebase/firestore.rules`.
 | `service_types` | Lecture publique ; écriture = admin |
 | `bookings` | Lecture = participants ou admin ; **statut non modifiable par le client** — Cloud Functions seulement |
 | `chats` | Lecture/écriture = participants ou admin ; création par Cloud Function uniquement |
-| `chats/messages` | Lecture = participants ; création = participant authentifié (senderId = uid) ; text OU mediaUrl requis |
-| `phoneShares` | Lisible si `status ∈ {accepted, in_progress, done}` et participant ; création par l'auteur en `accepted` ou `in_progress` ; suppression par l'auteur |
+| `chats/messages` | Lecture = participants ; création = participant authentifié (senderId = uid), réservation ni terminée ni annulée, champs de l'app seulement, type text, image ou voice, `createdAt` = heure serveur, `readBy` vide ; text OU mediaUrl requis ; accusé de lecture = ajout de son seul uid |
+| `phoneShares` | Lisible si `status ∈ {accepted, in_progress, done}` et participant ; création par l'auteur en `accepted` ou `in_progress` ; suppression par l'auteur ; illisible entre deux comptes bloqués (chacun lit le sien) ; liste réservée aux admins, l'app lit chaque partage par son id |
 | `reviews` | Lecture publique ; création = reviewer authentifié, une fois par sens par booking |
 | `reports` | Création = tout utilisateur authentifié ; lecture/modération = admin |
 | `notifications` | Lecture/écriture = owner uniquement |

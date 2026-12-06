@@ -870,6 +870,7 @@
   "micEnableAction": "Settings",
   "bookingVoiceMessage": "Voice message",
   "chatMissionEndedBanner": "Mission completed. Conversation is read-only.",
+  "chatBookingCancelledBanner": "Booking cancelled. Conversation is read-only.",
   "chatVoiceError": "Could not send voice message.",
   "chatVoiceSending": "Sending voice message…",
   "chatFileError": "Could not send file.",

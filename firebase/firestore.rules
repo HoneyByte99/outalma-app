@@ -540,33 +540,53 @@ service cloud.firestore {
           return !exists(/databases/$(database)/documents/users/$(otherParticipantUid())/blockedUsers/$(request.auth.uid))
             && !exists(/databases/$(database)/documents/users/$(request.auth.uid)/blockedUsers/$(otherParticipantUid()));
         }
-        // Conversation locks (read-only) once the related booking is done.
+        // Conversation locks (read-only history) once the related booking is
+        // done or cancelled.
         function bookingActiveForChat() {
           return chatData().bookingId == null
             || chatData().bookingId == ''
             || !exists(/databases/$(database)/documents/bookings/$(chatData().bookingId))
-            || get(/databases/$(database)/documents/bookings/$(chatData().bookingId)).data.status != 'done';
+            || !(get(/databases/$(database)/documents/bookings/$(chatData().bookingId)).data.status in ['done', 'cancelled']);
+        }
+        // A new message as the app writes it: no system message (those come
+        // from Cloud Functions), server time, nobody has read it yet, not
+        // edited or deleted, and no field outside the message schema.
+        function isWellFormedNewMessage() {
+          let m = request.resource.data;
+          return m.keys().hasOnly(['chatId', 'senderId', 'type', 'createdAt', 'text',
+                'mediaUrl', 'readBy', 'deleted', 'edited',
+                'replyToId', 'replyToText', 'replyToSenderId'])
+            && m.type in ['text', 'image', 'voice']
+            && m.createdAt == request.time
+            && m.get('readBy', []).size() == 0
+            && m.get('deleted', false) == false
+            && m.get('edited', false) == false
+            && m.get('chatId', chatId) == chatId;
         }
 
         allow read: if isAdminOrModerator() || isParticipantViaChat();
 
         // Create: only participants; senderId must match auth uid;
         // text OR mediaUrl must be present (supports image/voice messages);
-        // blocked pairs cannot message; locked once the booking is done.
+        // blocked pairs cannot message; locked once the booking is done or
+        // cancelled.
         allow create: if isAdmin()
           || (isParticipantViaChat()
               && request.resource.data.senderId == request.auth.uid
-              && request.resource.data.createdAt is timestamp
+              && isWellFormedNewMessage()
               && (request.resource.data.text is string
                   || request.resource.data.mediaUrl is string)
               && notBlockedPair()
               && bookingActiveForChat());
 
-        // Read receipt update: participants may only append their own uid to readBy.
+        // Read receipt update: a participant adds their own uid to readBy and
+        // nothing else; nobody marks a message read for the other party.
         allow update: if isAdmin()
           || (isParticipantViaChat()
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy'])
-              && request.auth.uid in request.resource.data.readBy)
+              && request.resource.data.readBy.toSet().difference(
+                   resource.data.get('readBy', []).toSet()).hasOnly([request.auth.uid])
+              && request.resource.data.readBy.toSet().hasAll(resource.data.get('readBy', [])))
           // A participant may add/update emoji reactions, but ONLY their own
           // entry in the reactions map (keyed by uid). Previously any
           // participant could overwrite/delete the OTHER party's reaction.
@@ -623,8 +643,19 @@ service cloud.firestore {
           == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('phoneE164', '');
       }
 
-      allow read: if isAdmin()
-        || (isBookingParticipant(bookingId) && bookingAccessible(bookingId));
+      // Blocking cuts contact: a blocked pair no longer reads each other's
+      // number. Each side still reads its own share (to withdraw it).
+      function blockedWithSharer() {
+        return exists(/databases/$(database)/documents/users/$(uid)/blockedUsers/$(request.auth.uid))
+          || exists(/databases/$(database)/documents/users/$(request.auth.uid)/blockedUsers/$(uid));
+      }
+
+      allow get: if isAdmin()
+        || (isBookingParticipant(bookingId)
+            && bookingAccessible(bookingId)
+            && (isSelf(uid) || !blockedWithSharer()));
+      // The app reads each share by id; a list could not check the block.
+      allow list: if isAdmin();
 
       allow create: if isAdmin()
         || (isBookingParticipant(bookingId)

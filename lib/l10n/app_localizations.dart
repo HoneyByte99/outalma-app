@@ -3254,6 +3254,12 @@ abstract class AppLocalizations {
   /// **'Mission completed. Conversation is read-only.'**
   String get chatMissionEndedBanner;
 
+  /// No description provided for @chatBookingCancelledBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking cancelled. Conversation is read-only.'**
+  String get chatBookingCancelledBanner;
+
   /// No description provided for @chatVoiceError.
   ///
   /// In en, this message translates to:

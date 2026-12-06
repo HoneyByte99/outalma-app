@@ -9,8 +9,10 @@ final phoneShareRepositoryProvider = Provider<PhoneShareRepository>((ref) {
   return FirestorePhoneShareRepository(ref.watch(firestoreProvider));
 });
 
-/// All phone shares for a booking.
-final phoneSharesProvider = StreamProvider.autoDispose
-    .family<List<PhoneShare>, String>((ref, bookingId) {
-      return ref.watch(phoneShareRepositoryProvider).watchForBooking(bookingId);
+/// One participant's phone share on a booking, null when not shared.
+final phoneShareProvider = StreamProvider.autoDispose
+    .family<PhoneShare?, ({String bookingId, String uid})>((ref, key) {
+      return ref
+          .watch(phoneShareRepositoryProvider)
+          .watchShare(bookingId: key.bookingId, uid: key.uid);
     });

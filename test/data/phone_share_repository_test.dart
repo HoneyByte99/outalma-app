@@ -1,8 +1,8 @@
 // Tests for FirestorePhoneShareRepository using FakeFirebaseFirestore.
 //
 // Covered:
-//   - watchForBooking(bookingId): returns empty when no phone shares exist,
-//     returns the list of phone shares for a booking, streams live updates
+//   - watchShare(bookingId, uid): null when not shared, the share once
+//     written, scoped to its booking and uid, streams live updates
 //   - share(bookingId, uid, phone): writes document keyed by uid, persists
 //     correct phone, does not duplicate on second call (merge semantics)
 
@@ -24,64 +24,45 @@ void main() {
   });
 
   // -------------------------------------------------------------------------
-  // watchForBooking
+  // watchShare
   // -------------------------------------------------------------------------
 
-  group('watchForBooking', () {
-    test('returns empty list when no phone shares exist', () async {
-      final list = await repo.watchForBooking('booking_1').first;
-      expect(list, isEmpty);
+  group('watchShare', () {
+    test('is null when the participant has not shared', () async {
+      final share = await repo
+          .watchShare(bookingId: 'booking_1', uid: 'user_A')
+          .first;
+      expect(share, isNull);
     });
 
-    test('returns phone shares for the correct booking', () async {
+    test('returns the share of that participant on that booking', () async {
       await repo.share(
         bookingId: 'booking_1',
         uid: 'user_A',
         phone: '+33600000001',
       );
-
-      final list = await repo.watchForBooking('booking_1').first;
-      expect(list.length, 1);
-      expect(list.first.uid, 'user_A');
-      expect(list.first.phone, '+33600000001');
-    });
-
-    test('does not return phone shares for a different booking', () async {
       await repo.share(
         bookingId: 'booking_OTHER',
-        uid: 'user_A',
-        phone: '+33600000001',
-      );
-
-      final list = await repo.watchForBooking('booking_1').first;
-      expect(list, isEmpty);
-    });
-
-    test('returns phone shares for both participants', () async {
-      await repo.share(
-        bookingId: 'booking_1',
-        uid: 'user_A',
-        phone: '+33600000001',
-      );
-      await repo.share(
-        bookingId: 'booking_1',
         uid: 'user_B',
-        phone: '+22170000002',
+        phone: '+33600000002',
       );
 
-      final list = await repo.watchForBooking('booking_1').first;
-      expect(list.length, 2);
-      expect(list.map((ps) => ps.uid), containsAll(['user_A', 'user_B']));
+      final a = await repo
+          .watchShare(bookingId: 'booking_1', uid: 'user_A')
+          .first;
+      expect(a?.phone, '+33600000001');
+      final b = await repo
+          .watchShare(bookingId: 'booking_1', uid: 'user_B')
+          .first;
+      expect(b, isNull);
     });
 
     test('streams live updates when a share is added', () async {
-      final stream = repo.watchForBooking('booking_1');
-
-      final events = <int>[];
-      final subscription = stream.listen((list) => events.add(list.length));
+      final events = <String?>[];
+      final subscription = repo
+          .watchShare(bookingId: 'booking_1', uid: 'user_A')
+          .listen((share) => events.add(share?.phone));
       addTearDown(subscription.cancel);
-
-      // Initial empty
       await Future<void>.delayed(Duration.zero);
 
       await repo.share(
@@ -92,8 +73,8 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       await Future<void>.delayed(Duration.zero);
 
-      expect(events.length, greaterThanOrEqualTo(2));
-      expect(events.last, 1);
+      expect(events.first, isNull);
+      expect(events.last, '+33600000001');
     });
   });
 
@@ -213,8 +194,14 @@ void main() {
 
       await repo.withdraw(bookingId: 'booking_1', uid: 'user_A');
 
-      final list = await repo.watchForBooking('booking_1').first;
-      expect(list.map((s) => s.uid), ['user_B']);
+      expect(
+        await repo.watchShare(bookingId: 'booking_1', uid: 'user_A').first,
+        isNull,
+      );
+      expect(
+        await repo.watchShare(bookingId: 'booking_1', uid: 'user_B').first,
+        isNotNull,
+      );
     });
   });
 }

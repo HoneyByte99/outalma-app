@@ -1769,6 +1769,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Mission terminée. Conversation en lecture seule.';
 
   @override
+  String get chatBookingCancelledBanner =>
+      'Réservation annulée. Conversation en lecture seule.';
+
+  @override
   String get chatVoiceError => 'Impossible d\'envoyer le vocal.';
 
   @override
