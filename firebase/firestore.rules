@@ -32,6 +32,12 @@ service cloud.firestore {
         && bookingData(bookingId).status in ["accepted", "in_progress", "done"];
     }
 
+    /// A number can only be newly shared while the booking is still live.
+    function phoneShareOpen(bookingId) {
+      return bookingExists(bookingId)
+        && bookingData(bookingId).status in ["accepted", "in_progress"];
+    }
+
     // ---------- USERS ----------
     // Only the owner and staff may read (names and avatars come from
     // public_profiles). Writes remain self-only AND must not
@@ -623,7 +629,7 @@ service cloud.firestore {
       allow create: if isAdmin()
         || (isBookingParticipant(bookingId)
             && isSelf(uid)
-            && bookingAccessible(bookingId)
+            && phoneShareOpen(bookingId)
             && request.resource.data.phone is string
             && request.resource.data.phone.matches('^\\+[1-9][0-9]{6,14}$')
             && isOwnAccountPhone()
@@ -632,12 +638,14 @@ service cloud.firestore {
       allow update: if isAdmin()
         || (isBookingParticipant(bookingId)
             && isSelf(uid)
-            && bookingAccessible(bookingId)
+            && phoneShareOpen(bookingId)
             && request.resource.data.phone is string
             && request.resource.data.phone.matches('^\\+[1-9][0-9]{6,14}$')
             && isOwnAccountPhone());
 
-      allow delete: if isAdmin();
+      // The sharer can withdraw their number at any time, after the end too.
+      allow delete: if isAdmin()
+        || (isBookingParticipant(bookingId) && isSelf(uid));
     }
 
     // ---------- REVIEWS ----------

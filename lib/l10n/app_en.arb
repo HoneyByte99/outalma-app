@@ -373,22 +373,61 @@
     }
   },
   "bookingOpenDirections": "Directions",
-  "bookingContact": "Contact",
-  "bookingPhoneNotShared": "Phone number not yet shared",
+  "bookingContact": "Contact details",
   "bookingCallAction": "Call",
   "bookingWhatsappAction": "WhatsApp",
   "bookingPhoneCopied": "Number copied",
   "bookingAddPhoneInProfile": "Add your phone number to share it.",
-  "bookingPhoneShared": "Your phone number is shared",
-  "bookingSharePhone": "Share my number ({phone})",
-  "@bookingSharePhone": {
+  "bookingSharePhoneError": "Could not share phone number.",
+  "bookingOtherPhoneLabel": "{name}'s number",
+  "@bookingOtherPhoneLabel": {
     "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingOtherPhoneNotShared": "{name}'s number: not shared yet",
+  "@bookingOtherPhoneNotShared": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingSharePhoneWith": "Share my number with {name}",
+  "@bookingSharePhoneWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingSharePhoneTitle": "Share your number?",
+  "bookingSharePhoneBody": "{name} will see your number, {phone}, on this booking and can call you or message you on WhatsApp. You can stop sharing at any time.",
+  "@bookingSharePhoneBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
       "phone": {
         "type": "String"
       }
     }
   },
-  "bookingSharePhoneError": "Could not share phone number.",
+  "bookingSharePhoneConfirm": "Share",
+  "bookingPhoneSharedWith": "Your number is shared with {name}",
+  "@bookingPhoneSharedWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingStopSharingPhone": "Stop sharing",
+  "bookingPhoneUnshared": "Your number is no longer shared.",
+  "bookingUnsharePhoneError": "Couldn't stop sharing.",
+  "bookingOtherPartyFallback": "the other person",
   "bookingOpenChat": "Open chat",
   "bookingReviewSent": "Review sent, thank you!",
   "bookingLeaveReview": "Leave a review",
@@ -417,8 +456,12 @@
   "bookingStartOpensAt": "You can start one hour before the appointment: {datetime} ({zone}).",
   "@bookingStartOpensAt": {
     "placeholders": {
-      "datetime": { "type": "String" },
-      "zone": { "type": "String" }
+      "datetime": {
+        "type": "String"
+      },
+      "zone": {
+        "type": "String"
+      }
     }
   },
   "bookingStartTooEarly": "Too early to start: you can start one hour before the appointment.",

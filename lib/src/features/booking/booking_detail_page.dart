@@ -25,9 +25,11 @@ import '../../domain/enums/booking_status.dart';
 import '../../domain/models/booking.dart';
 import '../../domain/models/service.dart';
 import '../../core/utils/date_utils.dart' as date_utils;
+import '../../core/utils/format_utils.dart';
 import '../../domain/utils/distance.dart';
 import '../review/rating_summary.dart';
 import '../profile/change_phone_sheet.dart';
+import '../shared/app_sheet.dart';
 import '../shared/gender_icon.dart';
 import '../shared/maps_launcher.dart';
 import '../shared/schedule_label.dart';
@@ -353,6 +355,7 @@ class _DetailContent extends ConsumerWidget {
               booking.status == BookingStatus.done) ...[
             _ContactSection(
               bookingId: booking.id,
+              status: booking.status,
               otherParticipantId: uid == booking.customerId
                   ? booking.providerId
                   : booking.customerId,
@@ -546,11 +549,13 @@ class _ClientSummary extends ConsumerWidget {
 class _ContactSection extends ConsumerWidget {
   const _ContactSection({
     required this.bookingId,
+    required this.status,
     required this.otherParticipantId,
     required this.currentUid,
   });
 
   final String bookingId;
+  final BookingStatus status;
   final String otherParticipantId;
   final String? currentUid;
 
@@ -558,14 +563,30 @@ class _ContactSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
+    final text = Theme.of(context).textTheme;
     final sharesAsync = ref.watch(phoneSharesProvider(bookingId));
-    final hasSharedAsync = ref.watch(hasSharedPhoneProvider(bookingId));
 
     // Current user's phone from auth state
     final authState = ref.watch(authNotifierProvider).valueOrNull;
     final myPhone = authState is AuthAuthenticated
         ? authState.user.phoneE164
         : null;
+
+    // Lines name the other person by first name, so nobody wonders whose
+    // number a line is about.
+    final otherName = ref
+        .watch(publicProfileByIdProvider(otherParticipantId))
+        .valueOrNull
+        ?.displayName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .first;
+    final name = (otherName == null || otherName.isEmpty)
+        ? l10n.bookingOtherPartyFallback
+        : otherName;
+    // Sharing a number only makes sense while the booking is still live.
+    final canShare =
+        status == BookingStatus.accepted || status == BookingStatus.inProgress;
 
     return sharesAsync.when(
       loading: () => const SizedBox.shrink(),
@@ -574,7 +595,7 @@ class _ContactSection extends ConsumerWidget {
         final otherShare = shares
             .where((s) => s.uid == otherParticipantId)
             .firstOrNull;
-        final hasShared = hasSharedAsync.valueOrNull ?? false;
+        final hasShared = shares.any((s) => s.uid == currentUid);
 
         return Container(
           padding: const EdgeInsets.all(16),
@@ -588,7 +609,7 @@ class _ContactSection extends ConsumerWidget {
             children: [
               Text(
                 l10n.bookingContact,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                style: text.labelMedium?.copyWith(
                   color: oc.secondaryText,
                   fontWeight: FontWeight.w600,
                 ),
@@ -598,36 +619,40 @@ class _ContactSection extends ConsumerWidget {
               // Other participant's phone: once shared, it is tap-to-call and
               // tap-to-WhatsApp (M4). For the target audience the call/WhatsApp
               // is the main channel, so the number must never be inert text.
-              if (otherShare?.phone != null)
-                _CallablePhone(phone: otherShare!.phone)
-              else
+              if (otherShare != null) ...[
+                Text(
+                  l10n.bookingOtherPhoneLabel(name),
+                  style: text.bodySmall?.copyWith(color: oc.secondaryText),
+                ),
+                const SizedBox(height: 4),
+                _CallablePhone(phone: otherShare.phone),
+              ] else
                 Row(
                   children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: oc.primary.withValues(alpha: 0.08),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.phone_outlined,
-                        size: 18,
-                        color: oc.primary,
-                      ),
-                    ),
+                    Icon(Icons.phone_outlined, size: 18, color: oc.icons),
                     const SizedBox(width: 12),
-                    Text(
-                      l10n.bookingPhoneNotShared,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodyMedium?.copyWith(color: oc.secondaryText),
+                    Expanded(
+                      child: Text(
+                        l10n.bookingOtherPhoneNotShared(name),
+                        style: text.bodyMedium?.copyWith(
+                          color: oc.secondaryText,
+                        ),
+                      ),
                     ),
                   ],
                 ),
 
-              // Share own phone CTA
-              if (!hasShared && myPhone != null) ...[
+              // Own phone: withdraw at any time, share only while live.
+              if (hasShared) ...[
+                const SizedBox(height: 12),
+                const Divider(),
+                const SizedBox(height: 4),
+                _OwnPhoneShared(
+                  bookingId: bookingId,
+                  uid: currentUid!,
+                  name: name,
+                ),
+              ] else if (canShare && myPhone != null) ...[
                 const SizedBox(height: 12),
                 const Divider(),
                 const SizedBox(height: 12),
@@ -635,14 +660,13 @@ class _ContactSection extends ConsumerWidget {
                   bookingId: bookingId,
                   uid: currentUid!,
                   phone: myPhone,
+                  name: name,
                 ),
-              ] else if (!hasShared && myPhone == null) ...[
+              ] else if (canShare && myPhone == null) ...[
                 const SizedBox(height: 8),
                 Text(
                   l10n.bookingAddPhoneInProfile,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
+                  style: text.bodySmall?.copyWith(color: oc.secondaryText),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
@@ -659,30 +683,79 @@ class _ContactSection extends ConsumerWidget {
                   label: Text(l10n.bookingAddPhoneAction),
                 ),
               ],
-
-              if (hasShared) ...[
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.check_circle_outline_rounded,
-                      size: 14,
-                      color: oc.success,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      l10n.bookingPhoneShared,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.copyWith(color: oc.success),
-                    ),
-                  ],
-                ),
-              ],
             ],
           ),
         );
       },
+    );
+  }
+}
+
+/// The user's own number is shared: say with whom, and offer to stop.
+class _OwnPhoneShared extends ConsumerStatefulWidget {
+  const _OwnPhoneShared({
+    required this.bookingId,
+    required this.uid,
+    required this.name,
+  });
+
+  final String bookingId;
+  final String uid;
+  final String name;
+
+  @override
+  ConsumerState<_OwnPhoneShared> createState() => _OwnPhoneSharedState();
+}
+
+class _OwnPhoneSharedState extends ConsumerState<_OwnPhoneShared> {
+  bool _busy = false;
+
+  Future<void> _withdraw() async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final errorColor = context.oc.error;
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(phoneShareRepositoryProvider)
+          .withdraw(bookingId: widget.bookingId, uid: widget.uid);
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.bookingPhoneUnshared)),
+      );
+    } catch (_) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(l10n.bookingUnsharePhoneError),
+          backgroundColor: errorColor,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final oc = context.oc;
+    return Row(
+      children: [
+        Icon(Icons.check_circle_outline_rounded, size: 16, color: oc.success),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            l10n.bookingPhoneSharedWith(widget.name),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: oc.primaryText),
+          ),
+        ),
+        TextButton(
+          key: const Key('booking-stop-sharing-phone'),
+          onPressed: _busy ? null : _withdraw,
+          child: Text(l10n.bookingStopSharingPhone),
+        ),
+      ],
     );
   }
 }
@@ -754,7 +827,7 @@ class _CallablePhone extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        phone,
+                        formatPhoneForDisplay(phone),
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: oc.primary,
                           fontWeight: FontWeight.w600,
@@ -782,11 +855,13 @@ class _SharePhoneButton extends ConsumerStatefulWidget {
     required this.bookingId,
     required this.uid,
     required this.phone,
+    required this.name,
   });
 
   final String bookingId;
   final String uid;
   final String phone;
+  final String name;
 
   @override
   ConsumerState<_SharePhoneButton> createState() => _SharePhoneButtonState();
@@ -797,6 +872,13 @@ class _SharePhoneButtonState extends ConsumerState<_SharePhoneButton> {
 
   Future<void> _share() async {
     final errMsg = AppLocalizations.of(context)!.bookingSharePhoneError;
+    // A personal number leaves only once the user has seen what is shared.
+    final confirmed = await showAppSheet<bool>(
+      context: context,
+      builder: (_) =>
+          _SharePhoneConfirmSheet(phone: widget.phone, name: widget.name),
+    );
+    if (confirmed != true || !mounted) return;
     setState(() => _sharing = true);
     try {
       await ref
@@ -824,6 +906,7 @@ class _SharePhoneButtonState extends ConsumerState<_SharePhoneButton> {
     return SizedBox(
       width: double.infinity,
       child: OutlinedButton.icon(
+        key: const Key('booking-share-phone'),
         onPressed: _sharing ? null : _share,
         icon: _sharing
             ? SizedBox(
@@ -834,12 +917,64 @@ class _SharePhoneButtonState extends ConsumerState<_SharePhoneButton> {
                   color: oc.primary,
                 ),
               )
-            : const Icon(Icons.phone_outlined, size: 16),
-        label: Text(l10n.bookingSharePhone(widget.phone)),
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 48),
-          textStyle: const TextStyle(fontSize: 13),
-        ),
+            : const Icon(Icons.phone_outlined, size: 18),
+        label: Text(l10n.bookingSharePhoneWith(widget.name)),
+        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+      ),
+    );
+  }
+}
+
+/// Shows the number about to be shared, who will see it, and that the share
+/// can be stopped; pops true on confirm.
+class _SharePhoneConfirmSheet extends StatelessWidget {
+  const _SharePhoneConfirmSheet({required this.phone, required this.name});
+
+  final String phone;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final oc = context.oc;
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.bookingSharePhoneTitle,
+            style: text.titleMedium?.copyWith(
+              color: oc.primaryText,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            l10n.bookingSharePhoneBody(
+              name,
+              // Kept on one line: a number split across lines misreads.
+              formatPhoneForDisplay(phone).replaceAll(' ', '\u00a0'),
+            ),
+            style: text.bodyMedium?.copyWith(
+              color: oc.secondaryText,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 24),
+          ElevatedButton(
+            key: const Key('booking-share-phone-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.bookingSharePhoneConfirm),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+        ],
       ),
     );
   }

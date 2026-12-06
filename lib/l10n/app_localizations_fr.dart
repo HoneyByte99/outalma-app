@@ -737,10 +737,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get bookingOpenDirections => 'Itinéraire';
 
   @override
-  String get bookingContact => 'Contact';
-
-  @override
-  String get bookingPhoneNotShared => 'Numéro non encore partagé';
+  String get bookingContact => 'Coordonnées';
 
   @override
   String get bookingCallAction => 'Appeler';
@@ -756,15 +753,50 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ajoutez votre numéro pour pouvoir le partager.';
 
   @override
-  String get bookingPhoneShared => 'Votre numéro est partagé';
+  String get bookingSharePhoneError => 'Impossible de partager le numéro.';
 
   @override
-  String bookingSharePhone(String phone) {
-    return 'Partager mon numéro ($phone)';
+  String bookingOtherPhoneLabel(String name) {
+    return 'Numéro de $name';
   }
 
   @override
-  String get bookingSharePhoneError => 'Impossible de partager le numéro.';
+  String bookingOtherPhoneNotShared(String name) {
+    return 'Numéro de $name : pas encore partagé';
+  }
+
+  @override
+  String bookingSharePhoneWith(String name) {
+    return 'Partager mon numéro avec $name';
+  }
+
+  @override
+  String get bookingSharePhoneTitle => 'Partager votre numéro ?';
+
+  @override
+  String bookingSharePhoneBody(String name, String phone) {
+    return '$name verra votre numéro, $phone, sur cette réservation et pourra vous appeler ou vous écrire sur WhatsApp. Vous pourrez arrêter le partage à tout moment.';
+  }
+
+  @override
+  String get bookingSharePhoneConfirm => 'Partager';
+
+  @override
+  String bookingPhoneSharedWith(String name) {
+    return 'Votre numéro est partagé avec $name';
+  }
+
+  @override
+  String get bookingStopSharingPhone => 'Ne plus partager';
+
+  @override
+  String get bookingPhoneUnshared => 'Votre numéro n\'est plus partagé.';
+
+  @override
+  String get bookingUnsharePhoneError => 'Impossible d\'arrêter le partage.';
+
+  @override
+  String get bookingOtherPartyFallback => 'votre interlocuteur';
 
   @override
   String get bookingOpenChat => 'Accéder au chat';

@@ -197,4 +197,24 @@ void main() {
       expect(snap.docs.length, 2);
     });
   });
+
+  group('withdraw', () {
+    test('removes only the current user share', () async {
+      await repo.share(
+        bookingId: 'booking_1',
+        uid: 'user_A',
+        phone: '+33600000001',
+      );
+      await repo.share(
+        bookingId: 'booking_1',
+        uid: 'user_B',
+        phone: '+33600000002',
+      );
+
+      await repo.withdraw(bookingId: 'booking_1', uid: 'user_A');
+
+      final list = await repo.watchForBooking('booking_1').first;
+      expect(list.map((s) => s.uid), ['user_B']);
+    });
+  });
 }

@@ -385,3 +385,8 @@ PhoneShare documents are readable by booking participants when:
 booking.status ∈ { accepted, in_progress, done }
 ```
 Not when: `requested`, `rejected`, `cancelled`.
+
+Sharing is voluntary and confirmed: a participant shares their own account
+number after a confirmation sheet, only while `status ∈ { accepted,
+in_progress }`. The sharer can delete their document at any time, after
+`done` too; nobody else but an admin can.

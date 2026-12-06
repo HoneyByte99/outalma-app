@@ -10,4 +10,7 @@ abstract interface class PhoneShareRepository {
     required String uid,
     required String phone,
   });
+
+  /// Stop sharing the current user's phone number on a booking.
+  Future<void> withdraw({required String bookingId, required String uid});
 }

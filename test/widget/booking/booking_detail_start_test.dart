@@ -57,9 +57,6 @@ Widget _page(MarkInProgressUseCase start) {
       phoneSharesProvider(
         booking.id,
       ).overrideWith((_) => Stream.value(const [])),
-      hasSharedPhoneProvider(
-        booking.id,
-      ).overrideWith((_) => Stream.value(false)),
       hasReviewedProvider(booking.id).overrideWith((_) => Stream.value(false)),
       markInProgressUseCaseProvider.overrideWithValue(start),
     ],

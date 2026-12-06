@@ -26,3 +26,13 @@ String formatPriceRange(int min, int max) =>
 /// e.g. `1000` -> `1 000`. Used to inject range bounds into localised strings
 /// that already carry the `F CFA` suffix themselves.
 String formatAmount(int value) => _amountFormatter.format(value);
+
+/// A phone number in E.164 grouped for reading, e.g. `+221770000002` ->
+/// `+221 77 000 00 02`. Numbers of other countries come back unchanged.
+String formatPhoneForDisplay(String e164) {
+  final sn = RegExp(r'^\+221(\d{2})(\d{3})(\d{2})(\d{2})$').firstMatch(e164);
+  if (sn != null) return '+221 ${sn[1]} ${sn[2]} ${sn[3]} ${sn[4]}';
+  final fr = RegExp(r'^\+33(\d)(\d{2})(\d{2})(\d{2})(\d{2})$').firstMatch(e164);
+  if (fr != null) return '+33 ${fr[1]} ${fr[2]} ${fr[3]} ${fr[4]} ${fr[5]}';
+  return e164;
+}

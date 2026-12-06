@@ -32,4 +32,12 @@ class FirestorePhoneShareRepository implements PhoneShareRepository {
       SetOptions(merge: true),
     );
   }
+
+  @override
+  Future<void> withdraw({required String bookingId, required String uid}) {
+    return FirestoreCollections.phoneShares(
+      db: _db,
+      bookingId: bookingId,
+    ).doc(uid).delete();
+  }
 }

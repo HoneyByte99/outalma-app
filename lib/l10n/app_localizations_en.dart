@@ -727,10 +727,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingOpenDirections => 'Directions';
 
   @override
-  String get bookingContact => 'Contact';
-
-  @override
-  String get bookingPhoneNotShared => 'Phone number not yet shared';
+  String get bookingContact => 'Contact details';
 
   @override
   String get bookingCallAction => 'Call';
@@ -745,15 +742,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingAddPhoneInProfile => 'Add your phone number to share it.';
 
   @override
-  String get bookingPhoneShared => 'Your phone number is shared';
+  String get bookingSharePhoneError => 'Could not share phone number.';
 
   @override
-  String bookingSharePhone(String phone) {
-    return 'Share my number ($phone)';
+  String bookingOtherPhoneLabel(String name) {
+    return '$name\'s number';
   }
 
   @override
-  String get bookingSharePhoneError => 'Could not share phone number.';
+  String bookingOtherPhoneNotShared(String name) {
+    return '$name\'s number: not shared yet';
+  }
+
+  @override
+  String bookingSharePhoneWith(String name) {
+    return 'Share my number with $name';
+  }
+
+  @override
+  String get bookingSharePhoneTitle => 'Share your number?';
+
+  @override
+  String bookingSharePhoneBody(String name, String phone) {
+    return '$name will see your number, $phone, on this booking and can call you or message you on WhatsApp. You can stop sharing at any time.';
+  }
+
+  @override
+  String get bookingSharePhoneConfirm => 'Share';
+
+  @override
+  String bookingPhoneSharedWith(String name) {
+    return 'Your number is shared with $name';
+  }
+
+  @override
+  String get bookingStopSharingPhone => 'Stop sharing';
+
+  @override
+  String get bookingPhoneUnshared => 'Your number is no longer shared.';
+
+  @override
+  String get bookingUnsharePhoneError => 'Couldn\'t stop sharing.';
+
+  @override
+  String get bookingOtherPartyFallback => 'the other person';
 
   @override
   String get bookingOpenChat => 'Open chat';

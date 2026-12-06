@@ -1269,4 +1269,26 @@ describe('contact details stay private', () => {
       )
     );
   });
+
+  test('a participant CANNOT share once the booking is done', async () => {
+    await seed((db) => setDoc(doc(db, 'bookings/b1'), { customerId: 'alice', providerId: 'bob', status: 'done' }));
+    await assertFails(
+      setDoc(doc(asUser('alice'), 'bookings/b1/phoneShares/alice'), {
+        phone: '+33612345678',
+        createdAt: Timestamp.now(),
+      })
+    );
+  });
+
+  test('the sharer can withdraw their number, after the end too', async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'bookings/b1'), { customerId: 'alice', providerId: 'bob', status: 'done' });
+      await setDoc(doc(db, 'bookings/b1/phoneShares/alice'), { phone: '+33612345678', createdAt: Timestamp.now() });
+      await setDoc(doc(db, 'bookings/b1/phoneShares/bob'), { phone: '+221770000000', createdAt: Timestamp.now() });
+    });
+    await assertSucceeds(deleteDoc(doc(asUser('alice'), 'bookings/b1/phoneShares/alice')));
+    // Nobody withdraws the other party's number.
+    await assertFails(deleteDoc(doc(asUser('alice'), 'bookings/b1/phoneShares/bob')));
+    await assertFails(deleteDoc(doc(asUser('mallory'), 'bookings/b1/phoneShares/bob')));
+  });
 });

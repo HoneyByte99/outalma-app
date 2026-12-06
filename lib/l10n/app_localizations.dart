@@ -1409,14 +1409,8 @@ abstract class AppLocalizations {
   /// No description provided for @bookingContact.
   ///
   /// In en, this message translates to:
-  /// **'Contact'**
+  /// **'Contact details'**
   String get bookingContact;
-
-  /// No description provided for @bookingPhoneNotShared.
-  ///
-  /// In en, this message translates to:
-  /// **'Phone number not yet shared'**
-  String get bookingPhoneNotShared;
 
   /// No description provided for @bookingCallAction.
   ///
@@ -1442,23 +1436,77 @@ abstract class AppLocalizations {
   /// **'Add your phone number to share it.'**
   String get bookingAddPhoneInProfile;
 
-  /// No description provided for @bookingPhoneShared.
-  ///
-  /// In en, this message translates to:
-  /// **'Your phone number is shared'**
-  String get bookingPhoneShared;
-
-  /// No description provided for @bookingSharePhone.
-  ///
-  /// In en, this message translates to:
-  /// **'Share my number ({phone})'**
-  String bookingSharePhone(String phone);
-
   /// No description provided for @bookingSharePhoneError.
   ///
   /// In en, this message translates to:
   /// **'Could not share phone number.'**
   String get bookingSharePhoneError;
+
+  /// No description provided for @bookingOtherPhoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s number'**
+  String bookingOtherPhoneLabel(String name);
+
+  /// No description provided for @bookingOtherPhoneNotShared.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s number: not shared yet'**
+  String bookingOtherPhoneNotShared(String name);
+
+  /// No description provided for @bookingSharePhoneWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Share my number with {name}'**
+  String bookingSharePhoneWith(String name);
+
+  /// No description provided for @bookingSharePhoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your number?'**
+  String get bookingSharePhoneTitle;
+
+  /// No description provided for @bookingSharePhoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will see your number, {phone}, on this booking and can call you or message you on WhatsApp. You can stop sharing at any time.'**
+  String bookingSharePhoneBody(String name, String phone);
+
+  /// No description provided for @bookingSharePhoneConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get bookingSharePhoneConfirm;
+
+  /// No description provided for @bookingPhoneSharedWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Your number is shared with {name}'**
+  String bookingPhoneSharedWith(String name);
+
+  /// No description provided for @bookingStopSharingPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing'**
+  String get bookingStopSharingPhone;
+
+  /// No description provided for @bookingPhoneUnshared.
+  ///
+  /// In en, this message translates to:
+  /// **'Your number is no longer shared.'**
+  String get bookingPhoneUnshared;
+
+  /// No description provided for @bookingUnsharePhoneError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t stop sharing.'**
+  String get bookingUnsharePhoneError;
+
+  /// No description provided for @bookingOtherPartyFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'the other person'**
+  String get bookingOtherPartyFallback;
 
   /// No description provided for @bookingOpenChat.
   ///

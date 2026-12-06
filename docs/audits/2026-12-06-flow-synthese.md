@@ -20,7 +20,7 @@ Points relevés par plusieurs rapports et vérifiés dans le code.
 4. **Avis à 5 étoiles présélectionnées** (review_form_page.dart, _rating = 5) des deux côtés. Corrigé le 6 décembre 2026 : aucune étoile au départ, envoi possible une fois la note choisie.
 5. **Feuille de réservation fragile** : tap hors de la feuille qui perd le brouillon, pied de page caché par le clavier (contraire à design-bar.md), jours sans créneau sélectionnables, créneau dit optionnel. Corrigé le 6 décembre 2026 : fermer la feuille avec un brouillon demande confirmation, le pied de page reste au-dessus du clavier, le calendrier ne propose que les jours avec un créneau libre et le créneau est obligatoire. Les heures déjà réservées ne sont pas masquées : les règles Firestore empêchent un client de lire l'agenda du prestataire (le filtre client n'a donc jamais fonctionné) ; le serveur refuse un créneau pris et la feuille propose d'en choisir un autre.
 6. **Chat sans contexte** : il s'ouvre vide, sans rappel de la réservation ni du message de demande. Corrigé le 6 décembre 2026 : une carte récapitulative ouvre le fil (service, créneau à l'heure de Dakar, adresse, message de demande, vocal joint, lien vers la réservation) et l'en-tête montre le créneau et le service. La carte est affichée par l'app depuis la réservation, pas écrite comme message système : la règle de création des messages n'est pas encore durcie (point 8).
-7. **Partage du numéro** en un tap, sans confirmation ni retrait, encore proposé après la fin.
+7. **Partage du numéro** en un tap, sans confirmation ni retrait, encore proposé après la fin. Corrigé le 6 décembre 2026 : feuille de confirmation qui montre le numéro et à qui il sera visible, bouton « Ne plus partager » à tout moment, plus de partage après la fin (règles et écran), lignes nommées (« Numéro de Moussa », « Votre numéro est partagé avec Moussa ») et numéros groupés.
 8. **Règles Firestore des messages** trop permissives (type, champs, createdAt non contrôlés) et blocage sans effet côté serveur (rapport BA étape 2, à confirmer par des tests de règles).
 9. **Identité visuelle instable** : couleur primaire marine en clair et menthe en sombre, un vert succès en plus, composants Material mêlés au verre natif, photos de banque d'images peu adaptées au marché.
 10. **Docs en retard** : PROJECT_SPEC, domain-model-canonical et testing-bar interdisent encore l'annulation après acceptation, que le code et booking-invariants autorisent.
@@ -30,6 +30,6 @@ Points relevés par plusieurs rapports et vérifiés dans le code.
 - Périmètre géographique : tranché, prestations au Sénégal seul.
 - Fuseau d'affichage d'un rendez-vous : tranché, heure du lieu de la prestation (Dakar).
 - Durée des prestations : une offre vendue à la journée se réserve aujourd'hui par créneau d'une heure.
-- Partage du numéro : automatique à l'acceptation (spec) ou volontaire (code) ?
+- Partage du numéro : volontaire, comme dans le code (spec alignée le 6 décembre 2026) ; à revoir si le propriétaire préfère un partage automatique.
 
 Captures du test : conservées hors dépôt (dossier temporaire de la session).

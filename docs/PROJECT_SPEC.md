@@ -23,7 +23,7 @@ Scope MVP : 100-1 000 users. Pas de paiement intégré.
 
 3. **Chat booking-gated.** Pas de messagerie libre. Un chat est créé uniquement par `acceptBooking()`. Inaccessible avant et après annulation/rejet.
 
-4. **Téléphone privé (BlaBlaCar).** Le numéro n'est jamais public. Il devient lisible pour les deux participants dès que le booking est `accepted`, et reste lisible jusqu'à `done`.
+4. **Téléphone privé (BlaBlaCar).** Le numéro n'est jamais public. Une fois le booking `accepted`, chaque participant peut choisir de partager le sien, après confirmation, tant que la prestation n'est pas terminée ; il peut le retirer à tout moment. Un numéro partagé reste lisible par l'autre participant, `done` compris.
 
 5. **Server-authoritative.** Toutes les transitions de statut passent par Cloud Functions. Le client ne peut jamais écrire `status` directement.
 
@@ -247,6 +247,7 @@ Un booking génère au plus 2 documents review (un par sens).
 
 L'ID du document est le UID de l'utilisateur dont le numéro est partagé.
 Lisible par les participants dès que `status ∈ {accepted, in_progress, done}`.
+Le partage est volontaire et confirmé : création seulement en `accepted` ou `in_progress`, retrait par son auteur à tout moment.
 
 ### `reports/{reportId}`
 | Champ | Type | Notes |
@@ -287,7 +288,7 @@ Deny-by-default. Règles complètes dans `firebase/firestore.rules`.
 | `bookings` | Lecture = participants ou admin ; **statut non modifiable par le client** — Cloud Functions seulement |
 | `chats` | Lecture/écriture = participants ou admin ; création par Cloud Function uniquement |
 | `chats/messages` | Lecture = participants ; création = participant authentifié (senderId = uid) ; text OU mediaUrl requis |
-| `phoneShares` | Lisible si `status ∈ {accepted, in_progress, done}` et participant |
+| `phoneShares` | Lisible si `status ∈ {accepted, in_progress, done}` et participant ; création par l'auteur en `accepted` ou `in_progress` ; suppression par l'auteur |
 | `reviews` | Lecture publique ; création = reviewer authentifié, une fois par sens par booking |
 | `reports` | Création = tout utilisateur authentifié ; lecture/modération = admin |
 | `notifications` | Lecture/écriture = owner uniquement |

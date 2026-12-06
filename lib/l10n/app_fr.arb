@@ -373,22 +373,61 @@
     }
   },
   "bookingOpenDirections": "Itinéraire",
-  "bookingContact": "Contact",
-  "bookingPhoneNotShared": "Numéro non encore partagé",
+  "bookingContact": "Coordonnées",
   "bookingCallAction": "Appeler",
   "bookingWhatsappAction": "WhatsApp",
   "bookingPhoneCopied": "Numéro copié",
   "bookingAddPhoneInProfile": "Ajoutez votre numéro pour pouvoir le partager.",
-  "bookingPhoneShared": "Votre numéro est partagé",
-  "bookingSharePhone": "Partager mon numéro ({phone})",
-  "@bookingSharePhone": {
+  "bookingSharePhoneError": "Impossible de partager le numéro.",
+  "bookingOtherPhoneLabel": "Numéro de {name}",
+  "@bookingOtherPhoneLabel": {
     "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingOtherPhoneNotShared": "Numéro de {name} : pas encore partagé",
+  "@bookingOtherPhoneNotShared": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingSharePhoneWith": "Partager mon numéro avec {name}",
+  "@bookingSharePhoneWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingSharePhoneTitle": "Partager votre numéro ?",
+  "bookingSharePhoneBody": "{name} verra votre numéro, {phone}, sur cette réservation et pourra vous appeler ou vous écrire sur WhatsApp. Vous pourrez arrêter le partage à tout moment.",
+  "@bookingSharePhoneBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
       "phone": {
         "type": "String"
       }
     }
   },
-  "bookingSharePhoneError": "Impossible de partager le numéro.",
+  "bookingSharePhoneConfirm": "Partager",
+  "bookingPhoneSharedWith": "Votre numéro est partagé avec {name}",
+  "@bookingPhoneSharedWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingStopSharingPhone": "Ne plus partager",
+  "bookingPhoneUnshared": "Votre numéro n'est plus partagé.",
+  "bookingUnsharePhoneError": "Impossible d'arrêter le partage.",
+  "bookingOtherPartyFallback": "votre interlocuteur",
   "bookingOpenChat": "Accéder au chat",
   "bookingReviewSent": "Avis envoyé, merci !",
   "bookingLeaveReview": "Laisser un avis",
