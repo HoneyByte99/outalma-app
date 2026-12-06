@@ -103,7 +103,8 @@ class _SignUpPageState extends ConsumerState<SignUpPage>
       _phoneE164 = verified.phoneE164;
       _signUpTicket = verified.signUpTicket;
       Future.microtask(() {
-        if (mounted) ref.read(pendingVerifiedPhoneProvider.notifier).state = null;
+        if (mounted)
+          ref.read(pendingVerifiedPhoneProvider.notifier).state = null;
       });
     }
   }
