@@ -4,6 +4,8 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 
+import '../firebase_emulators.dart';
+
 const _projectId = 'outalmaservice-d1e59';
 const _region = 'us-central1';
 
@@ -22,8 +24,9 @@ const _region = 'us-central1';
 class CallableFunctionClient {
   const CallableFunctionClient();
 
-  static Uri _uri(String name) =>
-      Uri.parse('https://$_region-$_projectId.cloudfunctions.net/$name');
+  static Uri _uri(String name) => Uri.parse(
+    '${callableBaseUrl(projectId: _projectId, region: _region)}/$name',
+  );
 
   Future<Map<String, dynamic>> call(
     String name, {
