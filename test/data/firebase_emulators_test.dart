@@ -28,4 +28,14 @@ void main() {
     );
     expect(firebaseOptionsFor(options), same(options));
   });
+
+  test('a normal build refuses demo options', () {
+    const options = FirebaseOptions(
+      apiKey: 'k',
+      appId: '1:1:ios:1',
+      messagingSenderId: '1',
+      projectId: 'demo-outalma',
+    );
+    expect(() => firebaseOptionsFor(options), throwsStateError);
+  });
 }

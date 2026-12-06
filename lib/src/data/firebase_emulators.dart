@@ -28,8 +28,18 @@ const int kFunctionsEmulatorPort = 5001;
 /// The options to initialise Firebase with: the given ones in a normal build,
 /// the same ones moved onto the demo project when the emulators are on, so a
 /// real firebase_options.dart can never route an emulator build to prod.
+/// A normal build refuses demo options: they reach no real backend, so the app
+/// would start with no listings and no working sign-in.
 FirebaseOptions firebaseOptionsFor(FirebaseOptions options) {
-  if (!kUseFirebaseEmulators) return options;
+  if (!kUseFirebaseEmulators) {
+    if (options.projectId.startsWith('demo-')) {
+      throw StateError(
+        'lib/firebase_options.dart targets ${options.projectId}: restore the '
+        'production file or build with OUTALMA_EMULATORS=true.',
+      );
+    }
+    return options;
+  }
   return options.copyWith(
     projectId: kEmulatorProjectId,
     storageBucket: '$kEmulatorProjectId.appspot.com',

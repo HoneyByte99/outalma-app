@@ -59,6 +59,8 @@ cat > "$EXPORT_PLIST" <<PLIST
 </dict></plist>
 PLIST
 
+grep -q "projectId: 'outalmaservice-d1e59'" lib/firebase_options.dart \
+  || { echo "lib/firebase_options.dart is not the production config" >&2; exit 1; }
 echo "==> 3/5 flutter build ipa"
 flutter build ipa --release --export-options-plist="$EXPORT_PLIST"
 
