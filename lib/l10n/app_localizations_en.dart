@@ -840,6 +840,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Too early to start: you can start one hour before the appointment.';
 
   @override
+  String get bookingStartConfirmTitle => 'Start the service?';
+
+  @override
+  String get bookingStartConfirmContent =>
+      'The client will be told the service has started. This cannot be undone.';
+
+  @override
+  String get bookingStartConfirmButton => 'Start';
+
+  @override
   String get bookingServiceStarted => 'Service started';
 
   @override

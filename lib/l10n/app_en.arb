@@ -422,6 +422,9 @@
     }
   },
   "bookingStartTooEarly": "Too early to start: you can start one hour before the appointment.",
+  "bookingStartConfirmTitle": "Start the service?",
+  "bookingStartConfirmContent": "The client will be told the service has started. This cannot be undone.",
+  "bookingStartConfirmButton": "Start",
   "bookingServiceStarted": "Service started",
   "bookingStartError": "Error while starting.",
   "bookingCancelTitle": "Cancel the request?",

@@ -41,6 +41,83 @@ String _formatSchedule(DateTime instant, String locale, String zoneHint) {
   return '${dateFmt.format(dt)} \u00e0 ${timeFmt.format(dt)} ($zoneHint)';
 }
 
+/// Asks the user to confirm an irreversible booking step; true once confirmed.
+Future<bool?> _confirmStep(
+  BuildContext context, {
+  required IconData icon,
+  required String title,
+  required String content,
+  required String confirmLabel,
+  required String cancelLabel,
+}) {
+  return showDialog<bool>(
+    context: context,
+    builder: (ctx) {
+      final oc = ctx.oc;
+      return Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: oc.success.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: oc.success, size: 28),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                title,
+                style: Theme.of(
+                  ctx,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                content,
+                textAlign: TextAlign.center,
+                style: Theme.of(
+                  ctx,
+                ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: oc.success,
+                    foregroundColor: oc.onFill,
+                    minimumSize: const Size(0, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(confirmLabel),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                  child: Text(cancelLabel),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
 /// Cancel an accepted/in-progress booking with an optional reason.
 Future<void> _confirmCancelBooking(
   BuildContext context,
@@ -1310,6 +1387,15 @@ class _MarkInProgressBarState extends ConsumerState<_MarkInProgressBar> {
     final startedMsg = l10n.bookingServiceStarted;
     final startErrMsg = l10n.bookingStartError;
     final tooEarlyMsg = l10n.bookingStartTooEarly;
+    final confirmed = await _confirmStep(
+      context,
+      icon: Icons.play_circle_outline,
+      title: l10n.bookingStartConfirmTitle,
+      content: l10n.bookingStartConfirmContent,
+      confirmLabel: l10n.bookingStartConfirmButton,
+      cancelLabel: l10n.cancel,
+    );
+    if (confirmed != true || !mounted) return;
     setState(() => _loading = true);
     try {
       await ref.read(markInProgressUseCaseProvider).call(widget.booking.id);
@@ -1563,77 +1649,13 @@ class _ConfirmDoneBarState extends ConsumerState<_ConfirmDoneBar> {
     final doneSuccess = l10n.bookingDoneSuccess;
     final doneErr = l10n.bookingDoneError;
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) {
-        final oc = ctx.oc;
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: oc.success.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.check_circle_outline,
-                    color: oc.success,
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  doneTitle,
-                  style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  doneContent,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(
-                    ctx,
-                  ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.of(ctx).pop(true),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: oc.success,
-                      foregroundColor: context.oc.onFill,
-                      minimumSize: const Size(0, 48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: Text(confirmLabel),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: TextButton(
-                    onPressed: () => Navigator.of(ctx).pop(false),
-                    child: Text(cancelLabel),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+    final confirmed = await _confirmStep(
+      context,
+      icon: Icons.check_circle_outline,
+      title: doneTitle,
+      content: doneContent,
+      confirmLabel: confirmLabel,
+      cancelLabel: cancelLabel,
     );
     if (confirmed != true || !mounted) return;
 

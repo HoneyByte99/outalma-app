@@ -16,7 +16,7 @@ Points relevés par plusieurs rapports et vérifiés dans le code.
 
 1. **Heures affichées en UTC.** Créneau choisi à 10:00, affiché 09:00 partout ; messages et suivi décalés d'une heure. Les dates sont lues en UTC (lib/src/data/firestore/firestore_serialization.dart) et formatées sans conversion. Invisible au Sénégal, faux en France. Corrigé le 6 décembre 2026 : un rendez-vous se choisit et s'affiche à l'heure de Dakar, lieu de la prestation, mentionnée à côté du créneau ; les messages et le suivi passent à l'heure du téléphone ; le rappel de la veille donne aussi l'heure de Dakar.
 2. **Cycle de vie sans lien avec la date.** markInProgress et confirmDone ne lisent pas scheduledAt (functions/src/index.ts) ; autoCloseStaleBookings clôt 48 h après startedAt. Un démarrage anticipé peut donc clore la réservation avant la prestation. Corrigé le 6 décembre 2026 : démarrage au plus tôt une heure avant scheduledAt (serveur et bouton grisé avec l'heure d'ouverture), clôture automatique 48 h après max(startedAt, scheduledAt).
-3. **Démarrer le service sans confirmation**, irréversible, alors que Confirmer la fin en a une.
+3. **Démarrer le service sans confirmation**, irréversible, alors que Confirmer la fin en a une. Corrigé le 6 décembre 2026 : même fenêtre de confirmation que pour la fin, qui rappelle que le client sera prévenu.
 4. **Avis à 5 étoiles présélectionnées** (review_form_page.dart, _rating = 5) des deux côtés.
 5. **Feuille de réservation fragile** : tap hors de la feuille qui perd le brouillon, pied de page caché par le clavier (contraire à design-bar.md), jours sans créneau sélectionnables, créneau dit optionnel.
 6. **Chat sans contexte** : il s'ouvre vide, sans rappel de la réservation ni du message de demande.

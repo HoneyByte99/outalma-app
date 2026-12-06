@@ -1622,6 +1622,24 @@ abstract class AppLocalizations {
   /// **'Too early to start: you can start one hour before the appointment.'**
   String get bookingStartTooEarly;
 
+  /// No description provided for @bookingStartConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the service?'**
+  String get bookingStartConfirmTitle;
+
+  /// No description provided for @bookingStartConfirmContent.
+  ///
+  /// In en, this message translates to:
+  /// **'The client will be told the service has started. This cannot be undone.'**
+  String get bookingStartConfirmContent;
+
+  /// No description provided for @bookingStartConfirmButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get bookingStartConfirmButton;
+
   /// No description provided for @bookingServiceStarted.
   ///
   /// In en, this message translates to:

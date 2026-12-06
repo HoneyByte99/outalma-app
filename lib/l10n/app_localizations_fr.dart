@@ -851,6 +851,16 @@ class AppLocalizationsFr extends AppLocalizations {
       'Trop tôt pour démarrer : c\'est possible une heure avant le rendez-vous.';
 
   @override
+  String get bookingStartConfirmTitle => 'Démarrer le service ?';
+
+  @override
+  String get bookingStartConfirmContent =>
+      'Le client sera prévenu que la prestation a commencé. Ce changement est définitif.';
+
+  @override
+  String get bookingStartConfirmButton => 'Démarrer';
+
+  @override
   String get bookingServiceStarted => 'Service démarré';
 
   @override
