@@ -38,6 +38,7 @@ import '../shared/schedule_label.dart';
 import 'chat_booking_card.dart';
 import '../shared/user_avatar.dart';
 import '../shared/app_sheet.dart';
+import '../shared/confirm_sheet.dart';
 
 /// Scroll offset that keeps the same message resting just above the composer
 /// when the message list's viewport changes height by [viewportDelta]
@@ -293,24 +294,15 @@ class _ChatPageState extends ConsumerState<ChatPage> {
       }
       return;
     }
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.blockUser),
-        content: Text(l10n.blockUserConfirm),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(l10n.blockUser, style: TextStyle(color: oc.error)),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmSheet(
+      context,
+      title: l10n.blockUser,
+      message: l10n.blockUserConfirm,
+      confirmLabel: l10n.blockUser,
+      cancelLabel: l10n.cancel,
+      destructive: true,
     );
-    if (confirmed == true) {
+    if (confirmed) {
       await svc.block(otherUid);
       if (mounted) {
         messenger.showSnackBar(SnackBar(content: Text(l10n.userBlocked)));

@@ -18,6 +18,7 @@ import '../../application/user/public_profile_providers.dart';
 import '../../application/user/user_providers.dart';
 import '../shared/scroll_fold.dart';
 import '../shared/soft_top_edge.dart';
+import '../shared/confirm_sheet.dart';
 import '../shared/current_position_messages.dart';
 import '../shared/service_location_label.dart';
 import '../shared/service_price_label.dart';
@@ -502,85 +503,37 @@ class _LocationSheetState extends ConsumerState<_LocationSheet> {
     Navigator.of(context).pop();
   }
 
-  void _saveCurrentLocation() {
+  Future<void> _saveCurrentLocation() async {
     final l10n = AppLocalizations.of(context)!;
     final filter = ref.read(locationFilterProvider);
     if (filter == null) return;
-
-    final nameController = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          // Scrollable so a 200 % text scale on a small phone never clips
-          // the field or the button (the SDK lifts the dialog, it does not
-          // shrink its content).
-          child: SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l10n.locationAddressName,
-                    style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: nameController,
-                    autofocus: true,
-                    textInputAction: TextInputAction.done,
-                    decoration: InputDecoration(
-                      hintText: l10n.locationAddressHint,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  ElevatedButton(
-                    onPressed: () {
-                      final name = nameController.text.trim();
-                      if (name.isEmpty) return;
-                      ref
-                          .read(savedLocationsProvider.notifier)
-                          .add(
-                            SavedLocation(
-                              label: name,
-                              address: filter.label,
-                              lat: filter.lat,
-                              lng: filter.lng,
-                              radiusKm: filter.radiusKm,
-                            ),
-                          );
-                      Navigator.of(ctx).pop();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(l10n.locationSaved(name))),
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(0, 48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: Text(l10n.save),
-                  ),
-                  const SizedBox(height: 4),
-                  TextButton(
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    child: Text(l10n.cancel),
-                  ),
-                ],
-              ),
-            ),
+    final messenger = ScaffoldMessenger.of(context);
+    final name = await showTextSheet(
+      context,
+      title: l10n.locationAddressName,
+      confirmLabel: l10n.save,
+      cancelLabel: l10n.cancel,
+      field: SheetField(
+        hint: l10n.locationAddressHint,
+        maxLines: 1,
+        maxLength: null,
+        autofocus: true,
+        required: true,
+      ),
+    );
+    if (name == null || name.isEmpty) return;
+    await ref
+        .read(savedLocationsProvider.notifier)
+        .add(
+          SavedLocation(
+            label: name,
+            address: filter.label,
+            lat: filter.lat,
+            lng: filter.lng,
+            radiusKm: filter.radiusKm,
           ),
         );
-      },
-    );
+    messenger.showSnackBar(SnackBar(content: Text(l10n.locationSaved(name))));
   }
 
   bool _geoLoading = false;

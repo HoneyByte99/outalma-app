@@ -19,6 +19,7 @@ import '../../application/service/service_providers.dart';
 import '../../domain/models/blocked_slot.dart';
 import '../../domain/models/booking.dart';
 import '../shared/app_sheet.dart';
+import '../shared/confirm_sheet.dart';
 
 class ProviderCalendarPage extends ConsumerStatefulWidget {
   const ProviderCalendarPage({super.key});
@@ -359,24 +360,15 @@ class _DayDetailSliver extends ConsumerWidget {
             final authState = ref.read(authNotifierProvider).valueOrNull;
             if (authState is! AuthAuthenticated) return;
             final l10n = AppLocalizations.of(context)!;
-            final confirmed = await showDialog<bool>(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: Text(l10n.calendarDeleteSlotTitle),
-                content: Text(l10n.calendarDeleteSlotBody),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx, false),
-                    child: Text(l10n.bookingBack),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx, true),
-                    child: Text(l10n.calendarDeleteSlotConfirm),
-                  ),
-                ],
-              ),
+            final confirmed = await showConfirmSheet(
+              context,
+              title: l10n.calendarDeleteSlotTitle,
+              message: l10n.calendarDeleteSlotBody,
+              confirmLabel: l10n.calendarDeleteSlotConfirm,
+              cancelLabel: l10n.bookingBack,
+              destructive: true,
             );
-            if (confirmed == true) {
+            if (confirmed) {
               await ref
                   .read(providerRepositoryProvider)
                   .removeBlockedSlot(authState.user.id, s.id);

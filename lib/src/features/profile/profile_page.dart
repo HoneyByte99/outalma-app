@@ -8,6 +8,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../app/app_spacing.dart';
 import '../../app/app_theme.dart';
 import 'change_phone_sheet.dart';
+import '../shared/confirm_sheet.dart';
 import '../shared/mode_badge.dart';
 import '../../app/router.dart';
 import '../../application/auth/auth_providers.dart';
@@ -909,84 +910,15 @@ class _AccountSection extends ConsumerWidget {
           final oc = context.oc;
           final l10n = AppLocalizations.of(context)!;
           final messenger = ScaffoldMessenger.of(context);
-          final confirmed = await showDialog<bool>(
-            context: context,
-            builder: (ctx) => Dialog(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: oc.error.withValues(alpha: 0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.logout_rounded,
-                        color: oc.error,
-                        size: 28,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      l10n.signOutTitle,
-                      style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      l10n.signOutContent,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(
-                        ctx,
-                      ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
-                    ),
-                    const SizedBox(height: 24),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () => Navigator.of(ctx).pop(true),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: oc.error,
-                          foregroundColor: context.oc.onFill,
-                          minimumSize: const Size(0, 48),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Text(l10n.signOutButton),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.of(ctx).pop(false),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: oc.primary,
-                          backgroundColor: Colors.transparent,
-                          side: BorderSide(color: oc.primary),
-                          minimumSize: const Size(0, 48),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Text(l10n.cancel),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          final confirmed = await showConfirmSheet(
+            context,
+            title: l10n.signOutTitle,
+            message: l10n.signOutContent,
+            confirmLabel: l10n.signOutButton,
+            cancelLabel: l10n.cancel,
+            destructive: true,
           );
-          if (confirmed == true) {
+          if (confirmed) {
             try {
               await ref.read(authNotifierProvider.notifier).signOut();
             } catch (_) {
@@ -1167,81 +1099,15 @@ class _DeleteAccountSection extends ConsumerWidget {
     AppLocalizations l10n,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: oc.error.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.delete_forever_outlined,
-                  color: oc.error,
-                  size: 28,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                l10n.accountDeleteTitle,
-                style: Theme.of(
-                  ctx,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l10n.accountDeleteWarning,
-                textAlign: TextAlign.center,
-                style: Theme.of(
-                  ctx,
-                ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.of(ctx).pop(true),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: oc.error,
-                    foregroundColor: context.oc.onFill,
-                    minimumSize: const Size(0, 48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(l10n.accountDeleteConfirm),
-                ),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: () => Navigator.of(ctx).pop(false),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: oc.primary,
-                    side: BorderSide(color: oc.primary),
-                    minimumSize: const Size(0, 48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(l10n.cancel),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    final confirmed = await showConfirmSheet(
+      context,
+      title: l10n.accountDeleteTitle,
+      message: l10n.accountDeleteWarning,
+      confirmLabel: l10n.accountDeleteConfirm,
+      cancelLabel: l10n.cancel,
+      destructive: true,
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
     try {
       await ref.read(authNotifierProvider.notifier).deleteAccount();
       messenger.showSnackBar(SnackBar(content: Text(l10n.accountDeleted)));

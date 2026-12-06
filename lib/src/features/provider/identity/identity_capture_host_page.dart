@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../l10n/app_localizations.dart';
-import '../../../app/app_spacing.dart';
 import '../../../application/auth/auth_providers.dart';
 import '../../../application/auth/auth_state.dart';
+import '../../shared/confirm_sheet.dart';
 import 'identity_capture_flow.dart';
 
 /// Hosts [IdentityCaptureFlow] and wires its two exits to navigation.
@@ -37,32 +37,16 @@ class IdentityCaptureHostPage extends ConsumerWidget {
     // An opaque reference, never a name or a card number (design section 6).
     final reference = ref0.length >= 6 ? ref0.substring(0, 6) : ref0;
 
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        // A 200 % text scale on a small phone must scroll, not clip the
-        // support reference the user has to read out.
-        scrollable: true,
-        title: Text(l10n.identityLivenessSupportTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l10n.identityLivenessSupportBody),
-            const SizedBox(height: AppSpacing.m),
-            SelectableText(
-              l10n.identitySupportReference(reference),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.identityDone),
-          ),
-        ],
+    showConfirmSheet(
+      context,
+      title: l10n.identityLivenessSupportTitle,
+      message: l10n.identityLivenessSupportBody,
+      // Selectable: the user reads it out or copies it to support.
+      detail: SelectableText(
+        l10n.identitySupportReference(reference),
+        style: Theme.of(context).textTheme.titleMedium,
       ),
+      confirmLabel: l10n.identityDone,
     );
   }
 }

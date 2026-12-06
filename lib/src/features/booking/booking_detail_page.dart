@@ -47,29 +47,25 @@ Future<void> _confirmCancelBooking(
   final l10n = AppLocalizations.of(context)!;
   final oc = context.oc;
   final messenger = ScaffoldMessenger.of(context);
-  final reasonController = TextEditingController();
-  final confirmed = await showConfirmSheet(
+  final reason = await showTextSheet(
     context,
     title: l10n.bookingCancelAcceptedTitle,
     message: l10n.bookingCancelAcceptedContent,
     confirmLabel: l10n.bookingCancelYes,
     cancelLabel: l10n.bookingBack,
     destructive: true,
-    reason: reasonController,
-    reasonHint: l10n.bookingCancelReasonHint,
+    field: SheetField(hint: l10n.bookingCancelReasonHint),
   );
-  if (confirmed && context.mounted) {
-    try {
-      await ref
-          .read(cancelBookingUseCaseProvider)
-          .call(booking.id, reason: reasonController.text);
-    } catch (_) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.errorGeneral), backgroundColor: oc.error),
-      );
-    }
+  if (reason == null) return;
+  try {
+    await ref
+        .read(cancelBookingUseCaseProvider)
+        .call(booking.id, reason: reason);
+  } catch (_) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.errorGeneral), backgroundColor: oc.error),
+    );
   }
-  reasonController.dispose();
 }
 
 class BookingDetailPage extends ConsumerWidget {

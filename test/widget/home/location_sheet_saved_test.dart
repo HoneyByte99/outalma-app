@@ -135,7 +135,7 @@ void main() {
     },
   );
 
-  testWidgets('the star opens a dialog that names and saves the address', (
+  testWidgets('the star opens a sheet that names and saves the address', (
     tester,
   ) async {
     await _openSheet(tester, ValueNotifier<double>(0));
@@ -145,12 +145,17 @@ void main() {
     expect(find.text("Nom de l'adresse"), findsOneWidget);
     final save = find.widgetWithText(ElevatedButton, 'Enregistrer');
 
-    // An empty name is ignored: the dialog stays.
+    // An empty name is ignored: the sheet stays.
     await tester.tap(save);
     await tester.pumpAndSettle();
     expect(find.text("Nom de l'adresse"), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField).last, 'Bureau');
+    await tester.enterText(
+      find.byKey(const Key('confirm-sheet-field')),
+      'Bureau',
+    );
+    // The action turns on with the next frame, once the name is there.
+    await tester.pump();
     await tester.tap(save);
     await tester.pumpAndSettle();
     expect(find.text("Nom de l'adresse"), findsNothing);
