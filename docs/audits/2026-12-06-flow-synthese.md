@@ -34,6 +34,7 @@ Points relevés par plusieurs rapports et vérifiés dans le code.
 - **Clôture automatique visible (F3).** Le client reçoit un rappel 24 h après le début (« confirmez ou signalez »), la clôture à 48 h n'affirme plus que le client a confirmé, et le suivi affiche « Clôturée automatiquement ».
 - **Refus.** Refuser demande confirmation et propose un mot facultatif au client, affiché dans le suivi, comme le motif d'une annulation.
 - **Petits défauts.** Le détail d'une réservation s'ouvre sur son statut et l'étape suivante pour celui qui regarde ; l'itinéraire et la distance ne s'affichent plus qu'au prestataire (la prestation a lieu chez le client) ; le chat met une majuscule en début de phrase ; les calendriers commencent le lundi (test d'architecture).
+- **Après l'envoi d'une demande.** Le client arrive sur la demande qu'il vient d'envoyer, au-dessus de la liste de ses réservations ; l'onglet En cours sépare les demandes en attente de réponse des réservations confirmées.
 
 ## Questions pour le propriétaire
 

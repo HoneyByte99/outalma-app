@@ -2655,4 +2655,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get statusLineExpired =>
       'Le créneau est passé sans réponse : la demande est annulée.';
+
+  @override
+  String get bookingSectionPending => 'En attente de réponse';
+
+  @override
+  String get bookingSectionConfirmed => 'Confirmées';
 }

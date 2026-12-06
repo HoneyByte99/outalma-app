@@ -1236,5 +1236,7 @@
   "statusLineDone": "Service completed.",
   "statusLineRejected": "The provider could not take this request.",
   "statusLineCancelled": "This booking is cancelled.",
-  "statusLineExpired": "The slot passed without an answer: the request is cancelled."
+  "statusLineExpired": "The slot passed without an answer: the request is cancelled.",
+  "bookingSectionPending": "Waiting for an answer",
+  "bookingSectionConfirmed": "Confirmed"
 }

@@ -2623,4 +2623,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get statusLineExpired =>
       'The slot passed without an answer: the request is cancelled.';
+
+  @override
+  String get bookingSectionPending => 'Waiting for an answer';
+
+  @override
+  String get bookingSectionConfirmed => 'Confirmed';
 }

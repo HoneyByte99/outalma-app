@@ -418,7 +418,7 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
       }
 
       final useCase = ref.read(createBookingUseCaseProvider);
-      await useCase(
+      final bookingId = await useCase(
         providerId: widget.providerId,
         serviceId: widget.serviceId,
         requestMessage: requestMessage,
@@ -433,7 +433,8 @@ class _BookingRequestSheetState extends ConsumerState<BookingRequestSheet> {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(successMsg)));
-        context.go(AppRoutes.bookings);
+        // Lands on the request just sent, over the bookings list.
+        context.go(AppRoutes.bookingDetail(bookingId));
       }
     } on FirebaseFunctionsException catch (e) {
       if (mounted) {

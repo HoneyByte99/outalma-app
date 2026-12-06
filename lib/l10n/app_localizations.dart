@@ -4819,6 +4819,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The slot passed without an answer: the request is cancelled.'**
   String get statusLineExpired;
+
+  /// No description provided for @bookingSectionPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for an answer'**
+  String get bookingSectionPending;
+
+  /// No description provided for @bookingSectionConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get bookingSectionConfirmed;
 }
 
 class _AppLocalizationsDelegate

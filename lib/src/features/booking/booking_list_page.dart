@@ -208,6 +208,12 @@ class _ActiveBookingsWithCalendarState
       final bDate = b.scheduledAt ?? b.createdAt;
       return aDate.compareTo(bDate);
     });
+    final pending = displayed
+        .where((b) => b.status == BookingStatus.requested)
+        .toList();
+    final confirmed = displayed
+        .where((b) => b.status != BookingStatus.requested)
+        .toList();
 
     return CustomScrollView(
       slivers: [
@@ -340,20 +346,38 @@ class _ActiveBookingsWithCalendarState
               ),
             ),
           )
-        else
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              12,
-              16,
-              32 + MediaQuery.paddingOf(context).bottom,
-            ),
-            sliver: SliverList.separated(
-              itemCount: displayed.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (context, i) => _BookingCard(booking: displayed[i]),
-            ),
+        else ...[
+          // Requests still waiting for an answer, apart from what is booked.
+          for (final (title, group) in [
+            (l10n.bookingSectionPending, pending),
+            (l10n.bookingSectionConfirmed, confirmed),
+          ])
+            if (group.isNotEmpty) ...[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+                  child: Text(
+                    '$title · ${group.length}',
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: oc.secondaryText,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                sliver: SliverList.separated(
+                  itemCount: group.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  itemBuilder: (context, i) => _BookingCard(booking: group[i]),
+                ),
+              ),
+            ],
+          SliverToBoxAdapter(
+            child: SizedBox(height: 32 + MediaQuery.paddingOf(context).bottom),
           ),
+        ],
       ],
     );
   }

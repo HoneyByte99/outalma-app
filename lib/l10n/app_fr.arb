@@ -1175,5 +1175,7 @@
   "statusLineDone": "Prestation terminée.",
   "statusLineRejected": "Le prestataire n'a pas pu donner suite à cette demande.",
   "statusLineCancelled": "Cette réservation est annulée.",
-  "statusLineExpired": "Le créneau est passé sans réponse : la demande est annulée."
+  "statusLineExpired": "Le créneau est passé sans réponse : la demande est annulée.",
+  "bookingSectionPending": "En attente de réponse",
+  "bookingSectionConfirmed": "Confirmées"
 }
