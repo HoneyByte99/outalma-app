@@ -21,6 +21,7 @@ accepted    → in_progress  (provider: markInProgress)
 accepted    → cancelled    (client OR provider: cancelBooking, with reason)
 in_progress → done         (client: confirmDone)
 in_progress → cancelled    (client OR provider: cancelBooking, with reason)
+requested   → cancelled    (system: expireStaleRequests, slot passed unanswered)
 ```
 
 No other transitions are valid. A booking may be cancelled by either party
