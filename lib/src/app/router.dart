@@ -38,6 +38,7 @@ import '../features/review/review_form_page.dart';
 import '../features/review/rating_summary.dart';
 import '../features/review/user_reviews_page.dart';
 import '../features/service/service_detail_page.dart';
+import 'app_route.dart';
 import 'app_shell.dart';
 
 // ---------------------------------------------------------------------------
@@ -330,14 +331,14 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: notifier.redirect,
     routes: [
       // ---- First-launch onboarding ----
-      GoRoute(
+      appRoute(
         path: AppRoutes.onboarding,
         name: 'onboarding',
         builder: (_, __) => const OnboardingPage(),
       ),
 
       // ---- Legal documents (in-app, full screen, no remote link) ----
-      GoRoute(
+      appRoute(
         path: '/legal/:doc',
         name: 'legal',
         builder: (context, state) {
@@ -351,32 +352,32 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       // ---- Auth ----
-      GoRoute(
+      appRoute(
         path: AppRoutes.signIn,
         name: 'sign-in',
         builder: (_, __) => const SignInPage(),
       ),
-      GoRoute(
+      appRoute(
         path: AppRoutes.signUp,
         name: 'sign-up',
         builder: (_, __) => const SignUpPage(),
       ),
       // ---- OTP Lab (debug only - stripped from release builds) ----
       if (kDebugMode)
-        GoRoute(
+        appRoute(
           path: AppRoutes.otpLab,
           name: 'otp-lab',
           builder: (_, __) => const OtpLabPage(),
         ),
       // ---- Provider onboarding (outside shell - full screen) ----
-      GoRoute(
+      appRoute(
         path: AppRoutes.providerOnboarding,
         name: 'provider-onboarding',
         builder: (_, __) => const ProviderOnboardingPage(),
       ),
 
       // ---- Provider calendar (outside shell) ----
-      GoRoute(
+      appRoute(
         path: AppRoutes.providerCalendar,
         name: 'provider-calendar',
         builder: (_, __) => const ProviderCalendarPage(),
@@ -385,7 +386,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ---- Identity verification (outside shell - full screen, E6) ----
       // Status/entry: the hub line opens this; a provider with no file lands
       // on "not verified" with the path to start.
-      GoRoute(
+      appRoute(
         path: AppRoutes.identityStatus,
         name: 'identity-status',
         builder: (context, _) => IdentityStatusPage(
@@ -395,7 +396,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       // Guide + consent. On web it redirects to the explainer (AC-C04, E15):
       // the entry carries the message, never a filled-in guide that dead-ends.
-      GoRoute(
+      appRoute(
         path: AppRoutes.identityGuide,
         name: 'identity-guide',
         redirect: (_, __) => kIsWeb ? AppRoutes.identityUnavailable : null,
@@ -406,7 +407,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       // Capture journey. Also web-guarded, so a direct link never reaches a
       // camera screen that cannot run (AC-C04).
-      GoRoute(
+      appRoute(
         path: AppRoutes.identityCapture,
         name: 'identity-capture',
         redirect: (_, __) => kIsWeb ? AppRoutes.identityUnavailable : null,
@@ -414,21 +415,21 @@ final routerProvider = Provider<GoRouter>((ref) {
           onFinished: () => GoRouter.of(context).go(AppRoutes.identityStatus),
         ),
       ),
-      GoRoute(
+      appRoute(
         path: AppRoutes.identityUnavailable,
         name: 'identity-unavailable',
         builder: (_, __) => const IdentityWebUnavailablePage(),
       ),
 
       // ---- Service form - new (outside shell) ----
-      GoRoute(
+      appRoute(
         path: AppRoutes.serviceNew,
         name: 'service-new',
         builder: (_, __) => const ServiceFormPage(),
       ),
 
       // ---- Service form - edit (outside shell) ----
-      GoRoute(
+      appRoute(
         path: '/provider/services/:serviceId/edit',
         name: 'service-edit',
         builder: (_, state) {
@@ -448,7 +449,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             navigatorKey: _shellNavigatorHomeKey,
             routes: [
-              GoRoute(
+              appRoute(
                 path: AppRoutes.home,
                 name: 'home',
                 builder: (_, __) => const HomePage(),
@@ -460,12 +461,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             navigatorKey: _shellNavigatorBookingsKey,
             routes: [
-              GoRoute(
+              appRoute(
                 path: AppRoutes.bookings,
                 name: 'bookings',
                 builder: (_, __) => const BookingListPage(),
                 routes: [
-                  GoRoute(
+                  appRoute(
                     path: ':bookingId',
                     name: 'booking-detail',
                     builder: (_, state) => BookingDetailPage(
@@ -481,7 +482,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             navigatorKey: _shellNavigatorProviderKey,
             routes: [
-              GoRoute(
+              appRoute(
                 path: AppRoutes.providerHome,
                 name: 'provider-home',
                 builder: (_, __) => const ProviderDashboardPage(),
@@ -493,12 +494,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             navigatorKey: _shellNavigatorInboxKey,
             routes: [
-              GoRoute(
+              appRoute(
                 path: AppRoutes.providerInbox,
                 name: 'provider-inbox',
                 builder: (_, __) => const ProviderInboxPage(),
                 routes: [
-                  GoRoute(
+                  appRoute(
                     path: 'bookings/:bookingId',
                     name: 'provider-booking-detail',
                     builder: (_, state) => BookingDetailPage(
@@ -514,7 +515,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             navigatorKey: _shellNavigatorChatsKey,
             routes: [
-              GoRoute(
+              appRoute(
                 path: AppRoutes.chatsList,
                 name: 'chats-list',
                 builder: (_, __) => const ChatsListPage(),
@@ -526,7 +527,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             navigatorKey: _shellNavigatorProfileKey,
             routes: [
-              GoRoute(
+              appRoute(
                 path: AppRoutes.profile,
                 name: 'profile',
                 builder: (_, __) => const ProfilePage(),
@@ -537,7 +538,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       // ---- Service detail (outside shell - full-screen) ----
-      GoRoute(
+      appRoute(
         path: '/service/:serviceId',
         name: 'service-detail',
         builder: (_, state) => ServiceDetailPage(
@@ -551,7 +552,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ---- Booking detail deep-link (notifications, external links) ----
       // Uses /booking/:id (singular) to avoid conflict with the shell-nested
       // /bookings/:id route which GoRouter would otherwise match twice.
-      GoRoute(
+      appRoute(
         path: '/booking/:bookingId',
         name: 'booking-deep-link',
         builder: (_, state) =>
@@ -559,7 +560,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       // ---- Chat ----
-      GoRoute(
+      appRoute(
         path: '/chat/:chatId',
         name: 'chat',
         builder: (_, state) =>
@@ -567,7 +568,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       // ---- Review form ----
-      GoRoute(
+      appRoute(
         path: '/review/:bookingId',
         name: 'review',
         builder: (_, state) =>
@@ -575,7 +576,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       // ---- Report ----
-      GoRoute(
+      appRoute(
         path: '/report/:targetType/:targetId',
         name: 'report',
         builder: (_, state) => ReportPage(
@@ -585,14 +586,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       // ---- My reviews (dedicated page, opened from profile) ----
-      GoRoute(
+      appRoute(
         path: AppRoutes.myReviews,
         name: 'my-reviews',
         builder: (_, __) => const MyReviewsPage(),
       ),
 
       // ---- Any user's received reviews (e.g. a client, from a booking) ----
-      GoRoute(
+      appRoute(
         path: '/reviews/:uid',
         name: 'user-reviews',
         builder: (_, state) => UserReviewsPage(
@@ -604,7 +605,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       // ---- Public provider profile ----
-      GoRoute(
+      appRoute(
         path: '/provider-profile/:uid',
         name: 'provider-profile',
         builder: (_, state) =>
@@ -612,14 +613,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       // ---- Notifications ----
-      GoRoute(
+      appRoute(
         path: AppRoutes.notifications,
         name: 'notifications',
         builder: (_, __) => const NotificationsPage(),
       ),
 
       // ---- Blocked accounts management ----
-      GoRoute(
+      appRoute(
         path: AppRoutes.blockedUsers,
         name: 'blocked-users',
         builder: (_, __) => const BlockedUsersPage(),
