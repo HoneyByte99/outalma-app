@@ -16,5 +16,13 @@ String? notificationRouteForData(Map<String, dynamic> data) {
     return AppRoutes.bookingDetail(bookingId);
   }
 
+  if (opensProviderHome(data['type'] as String?)) return AppRoutes.providerHome;
   return null;
 }
+
+/// A word about a listing or the provider account, with nothing more precise
+/// to open: it lands on the provider dashboard, where the listings are.
+bool opensProviderHome(String? type) => switch (type) {
+  'service_approved' || 'service_rejected' || 'provider_suspended' => true,
+  _ => false,
+};

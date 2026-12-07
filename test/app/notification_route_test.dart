@@ -29,6 +29,23 @@ void main() {
       );
     });
 
+    test('a listing or account notice opens the provider dashboard', () {
+      for (final t in [
+        'service_approved',
+        'service_rejected',
+        'provider_suspended',
+      ]) {
+        expect(notificationRouteForData({'type': t}), '/provider');
+      }
+      expect(
+        notificationRouteForData({
+          'type': 'service_approved',
+          'bookingId': 'b1',
+        }),
+        '/bookings/b1',
+      );
+    });
+
     test('returns null when no recognizable target is present', () {
       expect(notificationRouteForData({'type': 'generic'}), isNull);
       expect(notificationRouteForData({}), isNull);

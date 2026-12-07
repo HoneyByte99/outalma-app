@@ -69,10 +69,14 @@ Booking _b(
   scheduledAt: scheduledAt,
 );
 
-Service _service(String id, {required bool published}) => Service(
+Service _service(
+  String id, {
+  required bool published,
+  CategoryId category = CategoryId.menage,
+}) => Service(
   id: id,
   providerId: pid,
-  categoryId: CategoryId.menage,
+  categoryId: category,
   title: 'S$id',
   photos: const [],
   priceType: PriceType.fixed,
@@ -204,6 +208,19 @@ void main() {
         (_) => Stream.value([
           _service('1', published: true),
           _service('2', published: false),
+        ]),
+      );
+      final c = authed();
+      addTearDown(c.dispose);
+      final list = await c.read(publicProviderServicesProvider(pid).future);
+      expect(list.map((s) => s.id), ['1']);
+    });
+
+    test('publicProviderServicesProvider hides off-MVP categories', () async {
+      when(() => serviceRepo.watchForProvider(pid)).thenAnswer(
+        (_) => Stream.value([
+          _service('1', published: true),
+          _service('2', published: true, category: CategoryId.jardinage),
         ]),
       );
       final c = authed();

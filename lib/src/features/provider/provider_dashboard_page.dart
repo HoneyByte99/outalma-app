@@ -766,10 +766,6 @@ class _CategoryChip extends StatelessWidget {
 
   final CategoryId categoryId;
 
-  static Map<CategoryId, String> get _labels => {
-    for (final c in CategoryId.values) c: c.label,
-  };
-
   @override
   Widget build(BuildContext context) {
     final oc = context.oc;
@@ -780,7 +776,7 @@ class _CategoryChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
-        _labels[categoryId] ?? '',
+        categoryId.labelOf(AppLocalizations.of(context)!),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: Theme.of(

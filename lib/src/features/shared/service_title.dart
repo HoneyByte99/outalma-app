@@ -10,4 +10,7 @@ extension ServiceTitle on AsyncValue<Service?> {
     AsyncData() => l10n.serviceRemovedTitle,
     _ => valueOrNull?.title ?? '---',
   };
+
+  /// Same, but nothing while the read is still pending.
+  String? titleOrNull(AppLocalizations l10n) => hasValue ? titleOr(l10n) : null;
 }

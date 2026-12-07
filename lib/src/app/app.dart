@@ -107,7 +107,13 @@ class _OutalmaServiceAppState extends ConsumerState<OutalmaServiceApp> {
     await Future<void>.delayed(const Duration(milliseconds: 350));
     if (!mounted) return;
 
-    unawaited(ref.read(routerProvider).push(route));
+    final router = ref.read(routerProvider);
+    // The dashboard is a tab of the shell: go to it rather than stack it.
+    if (route == AppRoutes.providerHome) {
+      router.go(route);
+    } else {
+      unawaited(router.push(route));
+    }
   }
 
   /// Listens for incoming Universal / App Links, primarily Firebase email

@@ -7,6 +7,7 @@ import '../../app/app_theme.dart';
 import '../../app/router.dart';
 import '../../application/service/service_providers.dart';
 import '../../domain/models/booking.dart';
+import '../shared/service_title.dart';
 import '../shared/schedule_label.dart';
 
 /// Recap of the booking a chat belongs to, at the head of the thread, so the
@@ -24,8 +25,7 @@ class ChatBookingCard extends ConsumerWidget {
     final locale = Localizations.localeOf(context).toString();
     final serviceTitle = ref
         .watch(serviceDetailProvider(booking.serviceId))
-        .valueOrNull
-        ?.title;
+        .titleOrNull(AppLocalizations.of(context)!);
     final address = booking.addressSnapshot?['address'] as String?;
     final message = booking.requestMessage.trim();
     final hasVoice =

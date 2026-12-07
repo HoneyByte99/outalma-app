@@ -111,7 +111,11 @@ final publicProviderServicesProvider = StreamProvider.autoDispose
       return ref
           .watch(serviceRepositoryProvider)
           .watchForProvider(uid)
-          .map((list) => list.where((s) => s.published).toList());
+          .map(
+            (list) => list
+                .where((s) => s.published && s.categoryId.visibleInClientFilter)
+                .toList(),
+          );
     });
 
 /// All bookings the current user has received as provider (full history).

@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../shared/service_title.dart';
 import '../shared/network_image.dart';
 import '../shared/open_settings.dart';
 import 'package:http/http.dart' as http;
@@ -837,8 +838,7 @@ class _ChatPageState extends ConsumerState<ChatPage>
         ? null
         : ref
               .watch(serviceDetailProvider(booking.serviceId))
-              .valueOrNull
-              ?.title;
+              .titleOrNull(AppLocalizations.of(context)!);
     // The slot first: a long service title would push it out of view.
     final headerSubtitle = [
       if (booking?.scheduledAt != null)

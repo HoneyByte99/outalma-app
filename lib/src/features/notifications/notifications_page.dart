@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/app_theme.dart';
+import '../../app/notification_route.dart';
 import '../../app/router.dart';
 import '../../application/auth/auth_providers.dart';
 import '../../application/auth/auth_state.dart';
@@ -202,6 +203,8 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         return;
       }
       unawaited(context.push(AppRoutes.bookingDeepLink(notif.bookingId!)));
+    } else if (opensProviderHome(notif.type)) {
+      context.go(AppRoutes.providerHome);
     }
   }
 

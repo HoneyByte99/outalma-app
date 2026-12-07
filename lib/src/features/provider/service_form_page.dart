@@ -1548,7 +1548,7 @@ class _ExtraTaskTile extends StatelessWidget {
       onTap: enabled ? () => onChanged(!checked) : null,
       borderRadius: BorderRadius.circular(8),
       child: Semantics(
-        label: category.label,
+        label: category.labelOf(AppLocalizations.of(context)!),
         checked: checked,
         child: Container(
           constraints: const BoxConstraints(minHeight: 44),
@@ -1566,7 +1566,7 @@ class _ExtraTaskTile extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                category.label,
+                category.labelOf(AppLocalizations.of(context)!),
                 style: TextStyle(
                   color: enabled ? oc.primaryText : oc.secondaryText,
                 ),

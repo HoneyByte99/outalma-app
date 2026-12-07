@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 
+import '../shared/service_title.dart';
 import '../shared/app_calendar_style.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app/app_spacing.dart';
@@ -464,9 +465,9 @@ class _UpcomingBookingTile extends ConsumerWidget {
     final oc = context.oc;
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
-    final service = ref
+    final serviceTitle = ref
         .watch(serviceDetailProvider(booking.serviceId))
-        .valueOrNull;
+        .titleOr(l10n);
     final dateFmt = DateFormat('EEE d MMM', locale);
     final timeFmt = DateFormat('HH:mm', locale);
     final slot = toServiceTime(booking.scheduledAt!);
@@ -519,7 +520,7 @@ class _UpcomingBookingTile extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    service?.title ?? l10n.calendarServiceFallback,
+                    serviceTitle,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
@@ -553,9 +554,9 @@ class _BookingTile extends ConsumerWidget {
     final oc = context.oc;
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
-    final service = ref
+    final serviceTitle = ref
         .watch(serviceDetailProvider(booking.serviceId))
-        .valueOrNull;
+        .titleOr(l10n);
     final timeFmt = DateFormat('HH:mm', locale);
     final timeStr = booking.scheduledAt != null
         ? timeFmt.format(toServiceTime(booking.scheduledAt!))
@@ -587,7 +588,7 @@ class _BookingTile extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    service?.title ?? l10n.calendarServiceFallback,
+                    serviceTitle,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
