@@ -18,6 +18,9 @@ require `reviewerRole` and a server `createdAt`). Builds 37 and 39 were built
 with a demo `firebase_options.dart` and reach no backend (no listings, no
 sign-in); build `1.0.0+40`, uploaded the same night, carries the production
 config and replaces them. A normal build now refuses demo options at start.
+Build `1.0.0+41` (2026-12-07) adds the sign-up fixes: the account country
+follows the dial code (or the device region for email), the phone field opens
+on +221 on a phone set to Senegal.
 
 `verifyPhoneOtpAndSignIn` and `verifyPhoneOtpAndSignUp` were deployed on
 2026-12-07 (sign-up ticket, existing number signed in from sign-up): a number
