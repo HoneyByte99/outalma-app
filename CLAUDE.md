@@ -72,7 +72,7 @@ repositories, no navigation, no notifications) is fully resolved. The 2026-06-12
 provider-journey audit (provider history + reviews, total-cutoff blocking,
 moderation/review/reminder notifications + audience deep-link, publish-needs-
 profile) is also implemented. The Firestore rules + Cloud Functions were
-**deployed to `outalmaservice-d1e59` on 2026-06-12**, last on 2026-12-07 with build `1.0.0+41` (first build `1.0.0+23` shipped
+**deployed to `outalmaservice-d1e59` on 2026-06-12**, last on 2026-12-07 with build `1.0.0+42` (first build `1.0.0+23` shipped
 to TestFlight), so the server-authoritative behaviour (incl. the notification
 client/provider split) is now live.
 
