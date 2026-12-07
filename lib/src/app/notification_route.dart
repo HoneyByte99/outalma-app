@@ -26,3 +26,13 @@ bool opensProviderHome(String? type) => switch (type) {
   'service_approved' || 'service_rejected' || 'provider_suspended' => true,
   _ => false,
 };
+
+/// A message that arrives while its own conversation is open is already on
+/// screen: no banner for it.
+bool isAlreadyOnScreen(Map<String, dynamic> data, String currentPath) {
+  final chatId = data['chatId'] as String?;
+  return data['type'] == 'new_message' &&
+      chatId != null &&
+      chatId.isNotEmpty &&
+      currentPath == AppRoutes.chat(chatId);
+}

@@ -37,7 +37,11 @@ class _OutalmaServiceAppState extends ConsumerState<OutalmaServiceApp> {
   @override
   void initState() {
     super.initState();
-    _messageSub = NotificationService.listenForeground(_messengerKey);
+    _messageSub = NotificationService.listenForeground(
+      _messengerKey,
+      skip: (data) =>
+          isAlreadyOnScreen(data, ref.read(routerProvider).state.uri.path),
+    );
     _initAppLinks();
     _initNotificationTaps();
   }

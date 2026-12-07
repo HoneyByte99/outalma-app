@@ -33,12 +33,41 @@ export function frenchSpacing(text: string): string {
     .replace(/[ \u00a0\u202f]*»/g, '\u00a0»');
 }
 
+/// Longest message excerpt shown in a notification body.
+export const MESSAGE_PREVIEW_MAX = 140;
+
+/// The body of a chat notification: the message itself, as a messaging app
+/// shows it. The phone's own preview setting decides what a locked screen
+/// reveals, so the server never hides the text.
+export function messagePreview(message: { type?: string; text?: string; deleted?: boolean }): string {
+  if (message.type === 'image') return '📷 Photo';
+  if (message.type === 'voice') return '🎤 Message vocal';
+  const text = (message.deleted ? '' : message.text ?? '').replace(/\s+/g, ' ').trim();
+  if (!text) return 'Nouveau message';
+  // Code points, so an emoji is never cut in half.
+  const chars = Array.from(text);
+  if (chars.length <= MESSAGE_PREVIEW_MAX) return text;
+  const cut = chars.slice(0, MESSAGE_PREVIEW_MAX).join('');
+  const space = cut.lastIndexOf(' ');
+  return (space > MESSAGE_PREVIEW_MAX * 0.6 ? cut.slice(0, space) : cut).replace(/[\s.,;:!?]+$/, '') + '…';
+}
+
+/// Title and body of a chat notification: who wrote, then what they wrote.
+export function messageNotification(
+  message: { type?: string; text?: string; deleted?: boolean },
+  senderName: string | null
+): { title: string; body: string } {
+  return { title: senderName ?? 'Nouveau message', body: messagePreview(message) };
+}
+
 export async function sendPushToUsers(
   uids: string[],
   notification: { title: string; body: string },
   // Optional deep-link payload so the app can route on tap. All values must be
   // strings (FCM data payload constraint).
-  data?: { [key: string]: string }
+  data?: { [key: string]: string },
+  // Groups the notifications of one conversation together on iOS.
+  threadId?: string
 ): Promise<void> {
   if (uids.length === 0) return;
 
@@ -68,7 +97,7 @@ export async function sendPushToUsers(
     },
     ...(data ? { data } : {}),
     android: { priority: 'high' },
-    apns: { payload: { aps: { sound: 'default' } } },
+    apns: { payload: { aps: { sound: 'default', ...(threadId ? { threadId } : {}) } } },
   });
 
   logger.info('Push sent', {

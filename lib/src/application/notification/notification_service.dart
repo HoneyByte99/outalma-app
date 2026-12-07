@@ -166,12 +166,15 @@ class NotificationService {
   /// Pass a [messengerKey] whose current state is looked up synchronously
   /// inside the listener (avoids async BuildContext warnings).
   /// Returns the subscription so the caller can cancel it on dispose.
+  /// [skip] drops the banner of a message that is already on screen.
   static StreamSubscription<RemoteMessage> listenForeground(
-    GlobalKey<ScaffoldMessengerState> messengerKey,
-  ) {
+    GlobalKey<ScaffoldMessengerState> messengerKey, {
+    bool Function(Map<String, dynamic> data)? skip,
+  }) {
     return FirebaseMessaging.onMessage.listen((message) {
       final notification = message.notification;
       if (notification == null) return;
+      if (skip != null && skip(message.data)) return;
       final title = notification.title ?? '';
       final body = notification.body ?? '';
       messengerKey.currentState?.showSnackBar(

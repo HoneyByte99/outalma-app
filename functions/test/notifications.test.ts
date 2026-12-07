@@ -126,7 +126,9 @@ describe('onMessageCreate → notify the other participant', () => {
     expect((await getNotifications(customer))[0]?.audience).toBe('client');
   });
 
-  it('denormalizes the sender name into the notification, and drops the raw message text', async () => {
+  // Regression 2026-12-07: the body said only "Vous avez reçu un nouveau
+  // message.", never the message itself.
+  it('shows who wrote and what they wrote, in the push and in the app', async () => {
     await seedChat({
       participantIds: [customer, provider],
       bookingId: 'b1',
@@ -135,20 +137,21 @@ describe('onMessageCreate → notify the other participant', () => {
     await seedUser(customer, { pushToken: 'tok-cust', displayName: 'Fatou' });
     await seedUser(provider, { pushToken: 'tok-prov' });
 
-    await fireMessage({ senderId: customer, text: 'texte du message', type: 'text' });
+    await fireMessage({ senderId: customer, text: 'Je serai là à 10h', type: 'text' });
 
     const notif = (await getNotifications(provider))[0];
-    // The name arrives in the document, denormalised at creation time.
     expect(notif?.senderId).toBe(customer);
     expect(notif?.senderName).toBe('Fatou');
-    expect(notif?.title).toContain('Fatou');
-    // And the raw message text must NOT arrive in it (lock-screen leak).
-    expect(notif?.body).not.toContain('texte du message');
-    expect(notif?.body).toBe('Vous avez reçu un nouveau message.');
+    expect(notif?.title).toBe('Fatou');
+    expect(notif?.body).toBe('Je serai là à 10h');
 
-    const pushArg = sendSpy.mock.calls[0][0] as { notification?: { title?: string; body?: string } };
-    expect(pushArg.notification?.title).toContain('Fatou');
-    expect(pushArg.notification?.body).not.toContain('texte du message');
+    const pushArg = sendSpy.mock.calls[0][0] as {
+      notification?: { title?: string; body?: string };
+      apns?: { payload?: { aps?: { threadId?: string } } };
+    };
+    expect(pushArg.notification).toEqual({ title: 'Fatou', body: 'Je serai là à 10h' });
+    // One conversation, one stack of notifications on iOS.
+    expect(pushArg.apns?.payload?.aps?.threadId).toBe('c1');
   });
 
   it('falls back to the bare title when the sender has no resolvable name', async () => {
@@ -171,7 +174,7 @@ describe('onMessageCreate → notify the other participant', () => {
     await fireMessage({ senderId: customer, type: 'image', mediaUrl: 'x' });
 
     const imgNotif = (await getNotifications(provider))[0];
-    expect(imgNotif?.body).toContain('image');
+    expect(imgNotif?.body).toBe('📷 Photo');
   });
 
   it('updates lastMessageAt on the chat', async () => {

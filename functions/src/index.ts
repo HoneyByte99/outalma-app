@@ -8,7 +8,7 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as logger from 'firebase-functions/logger';
 import { assertAdminClaim, assertAdminOrModeratorClaim, assertMinSupportClaim, assertAuthenticated, requireBoolean, requireString } from './common';
 import { writeAdminLog, writeAdminLogTx } from './audit';
-import { createNotification, sendPushToUsers, resolveDisplayName, titleWithSender, reasonClause } from './notify';
+import { createNotification, sendPushToUsers, resolveDisplayName, titleWithSender, reasonClause, messageNotification } from './notify';
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -520,6 +520,7 @@ export const onMessageCreate = onDocumentCreated(
       text?: string;
       type?: string;
       mediaUrl?: string;
+      deleted?: boolean;
     } | undefined;
 
     if (!message) return;
@@ -541,26 +542,11 @@ export const onMessageCreate = onDocumentCreated(
       lastMessageAt: FieldValue.serverTimestamp(),
     });
 
-    // Notify all participants except the sender
+    // Notify all participants except the sender, with the sender's name and
+    // the message itself, as any messaging app does.
     const recipients = participants.filter(uid => uid !== message.senderId);
-    // Sender's name, resolved once and denormalised into every recipient's
-    // notification below, so two threads from two different people never look
-    // identical (2026-09, notification-sender identity). Falls back to the
-    // bare "Nouveau message" when it can't be resolved.
     const senderName = await resolveDisplayName(message.senderId);
-    const notifTitle = senderName ? titleWithSender('Nouveau message', senderName) : 'Nouveau message';
-    const msgType = message.type as string | undefined;
-    let notifBody: string;
-    if (msgType === 'image') {
-      notifBody = 'A envoy\u00e9 une image \ud83d\udcf7';
-    } else if (msgType === 'voice') {
-      notifBody = 'A envoy\u00e9 un message vocal \ud83c\udfa4';
-    } else {
-      // Generic on purpose: the raw message text used to ride along here,
-      // which meant a lock screen displayed it in the clear. The name above
-      // already answers "who", so the content itself is no longer needed.
-      notifBody = 'Vous avez re\u00e7u un nouveau message.';
-    }
+    const { title: notifTitle, body: notifBody } = messageNotification(message, senderName);
 
     // The recipient's role in this chat: the customer of the booking is
     // acting as client, the other party as provider. Chats are always 1:1
@@ -583,7 +569,8 @@ export const onMessageCreate = onDocumentCreated(
         // silently misroute when the chat's role differs from whichever
         // mode is active on the device.
         ...(recipients[0] ? { audience: audienceFor(recipients[0]) } : {}),
-      }
+      },
+      chatId
     );
 
     for (const uid of recipients) {

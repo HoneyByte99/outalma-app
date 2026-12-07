@@ -1,7 +1,57 @@
 // Regression 2026-12-06: notification texts shipped without accents and with
 // plain spaces before French punctuation, which lock screens wrapped alone.
 
-import { frenchSpacing, reasonClause } from '../src/notify';
+import {
+  frenchSpacing,
+  reasonClause,
+  messagePreview,
+  messageNotification,
+  MESSAGE_PREVIEW_MAX,
+} from '../src/notify';
+
+describe('messagePreview', () => {
+  it('shows the text itself, on one line', () => {
+    expect(messagePreview({ type: 'text', text: '  Bonjour,\n\nje serai là  à 10h ' })).toBe('Bonjour, je serai là à 10h');
+  });
+
+  it('names a photo or a voice message instead of an empty body', () => {
+    expect(messagePreview({ type: 'image' })).toBe('📷 Photo');
+    expect(messagePreview({ type: 'voice' })).toBe('🎤 Message vocal');
+  });
+
+  it('falls back when there is nothing to show', () => {
+    expect(messagePreview({ type: 'text', text: '   ' })).toBe('Nouveau message');
+    expect(messagePreview({})).toBe('Nouveau message');
+    expect(messagePreview({ type: 'text', text: 'secret', deleted: true })).toBe('Nouveau message');
+  });
+
+  it('cuts a long message on a word, with an ellipsis', () => {
+    const long = 'mot '.repeat(80).trim();
+    const out = messagePreview({ type: 'text', text: long });
+    expect(out.length).toBeLessThanOrEqual(MESSAGE_PREVIEW_MAX + 1);
+    expect(out.endsWith('mot…')).toBe(true);
+  });
+
+  it('cuts a message without spaces at the limit', () => {
+    const out = messagePreview({ type: 'text', text: 'x'.repeat(300) });
+    expect(out).toBe('x'.repeat(MESSAGE_PREVIEW_MAX) + '…');
+  });
+
+  it('never cuts an emoji in half', () => {
+    const out = messagePreview({ type: 'text', text: '😀'.repeat(200) });
+    expect(out).toBe('😀'.repeat(MESSAGE_PREVIEW_MAX) + '…');
+  });
+});
+
+describe('messageNotification', () => {
+  it('titles the notification with the sender, like a messaging app', () => {
+    expect(messageNotification({ type: 'text', text: 'Salut' }, 'Awa Diop')).toEqual({ title: 'Awa Diop', body: 'Salut' });
+  });
+
+  it('keeps a title when the sender has no name', () => {
+    expect(messageNotification({ type: 'image' }, null)).toEqual({ title: 'Nouveau message', body: '📷 Photo' });
+  });
+});
 
 const NBSP = ' ';
 const NNBSP = ' ';

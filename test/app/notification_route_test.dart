@@ -59,4 +59,27 @@ void main() {
       );
     });
   });
+
+  group('isAlreadyOnScreen', () {
+    const data = {'type': 'new_message', 'chatId': 'c1'};
+
+    test('skips the banner of a message whose chat is open', () {
+      expect(isAlreadyOnScreen(data, '/chat/c1'), isTrue);
+    });
+
+    test('keeps it for another chat or another screen', () {
+      expect(isAlreadyOnScreen(data, '/chat/c2'), isFalse);
+      expect(isAlreadyOnScreen(data, '/chats'), isFalse);
+    });
+
+    test('keeps every other kind of notification', () {
+      expect(
+        isAlreadyOnScreen({
+          'type': 'booking_accepted',
+          'chatId': 'c1',
+        }, '/chat/c1'),
+        isFalse,
+      );
+    });
+  });
 }
