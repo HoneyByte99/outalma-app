@@ -243,6 +243,13 @@ void main() {
           _makeService(id: 's1', providerId: 'p1'),
           _makeService(id: 's2', providerId: 'blocked_pro'),
           _makeService(id: 's3', providerId: 'p3'),
+          _makeService(
+            id: 'hidden_cat',
+            providerId: 'p4',
+            categoryId: CategoryId.values.firstWhere(
+              (c) => !c.visibleInClientFilter,
+            ),
+          ),
         ]),
       );
       return ProviderContainer(
@@ -284,5 +291,18 @@ void main() {
       final list = c.read(discoverableServicesProvider).valueOrNull ?? [];
       expect(list, hasLength(3));
     });
+
+    test(
+      'hides categories the MVP does not offer, as the dashboard does',
+      () async {
+        final c = container();
+        addTearDown(c.dispose);
+        await c.read(serviceListProvider.future);
+        await c.read(blockedUserIdsProvider.future);
+        await c.read(pausedProviderIdsProvider.future);
+        final list = c.read(discoverableServicesProvider).valueOrNull ?? [];
+        expect(list.map((s) => s.id), isNot(contains('hidden_cat')));
+      },
+    );
   });
 }

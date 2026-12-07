@@ -40,7 +40,9 @@ final discoverableServicesProvider = Provider<AsyncValue<List<Service>>>((ref) {
     (services) => services
         .where(
           (s) =>
-              !blocked.contains(s.providerId) && !paused.contains(s.providerId),
+              s.categoryId.visibleInClientFilter &&
+              !blocked.contains(s.providerId) &&
+              !paused.contains(s.providerId),
         )
         .toList(),
   );
