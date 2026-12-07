@@ -10,6 +10,7 @@ import '../../application/onboarding/onboarding_provider.dart';
 import '../../application/auth/auth_notifier.dart';
 import '../../application/auth/auth_providers.dart';
 import '../../application/theme/theme_provider.dart';
+import '../../domain/auth/account_country.dart';
 import '../../domain/auth/otp.dart';
 import '../../domain/auth/otp_request_error.dart';
 import '../../domain/enums/gender.dart';
@@ -26,14 +27,6 @@ import 'otp_resend_cooldown.dart';
 enum _AuthMode { mail, phone }
 
 enum _PhoneStep { enterDetails, enterOtp }
-
-/// Best-effort country detection from an E.164 phone prefix.
-/// Defaults to SN (Senegal, the launch market) when the prefix is not a
-/// recognised one, so a signup never lands on a foreign country by default.
-String _countryFromPhone(String phoneE164) {
-  if (phoneE164.startsWith('+221')) return 'SN';
-  return 'SN';
-}
 
 class SignUpPage extends ConsumerStatefulWidget {
   const SignUpPage({super.key});
@@ -154,6 +147,9 @@ class _SignUpPageState extends ConsumerState<SignUpPage>
             email: email,
             password: password,
             gender: _gender!,
+            country: accountCountryForRegion(
+              WidgetsBinding.instance.platformDispatcher.locale.countryCode,
+            ),
           );
       // authStateChanges fires; router redirects to /home. The verification
       // mail has been dispatched and can be re-sent from the profile screen.
@@ -248,7 +244,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage>
             phoneE164: phone,
             code: code,
             displayName: name,
-            country: _countryFromPhone(phone),
+            country: accountCountryForPhone(phone),
             gender: gender,
           );
       // authStateChanges handles redirect.
@@ -285,7 +281,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage>
             phoneE164: phone,
             signUpTicket: ticket,
             displayName: name,
-            country: _countryFromPhone(phone),
+            country: accountCountryForPhone(phone),
             gender: _gender!,
           );
     } on InvalidOtpException {
@@ -368,7 +364,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage>
           // Explicit back button: context.go() to /sign-in replaces the stack
           // so the default Material back arrow wouldn't be shown.
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
+            icon: const BackButtonIcon(),
             tooltip: l10n.signUpSignIn,
             onPressed: () =>
                 context.go(authRouteWithRedirect(context, AppRoutes.signIn)),
@@ -461,6 +457,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage>
                     autofillHints: const [AutofillHints.newPassword],
                     decoration: InputDecoration(
                       hintText: l10n.signUpPasswordHint,
+                      helperText: l10n.signUpPasswordHelper,
                       prefixIcon: const Icon(
                         Icons.lock_outline_rounded,
                         size: 20,

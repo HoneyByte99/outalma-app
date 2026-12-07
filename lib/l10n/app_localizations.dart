@@ -335,8 +335,14 @@ abstract class AppLocalizations {
   /// No description provided for @signUpPasswordHint.
   ///
   /// In en, this message translates to:
-  /// **'Password (min. 6 characters)'**
+  /// **'Password'**
   String get signUpPasswordHint;
+
+  /// No description provided for @signUpPasswordHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 6 characters'**
+  String get signUpPasswordHelper;
 
   /// No description provided for @signUpPasswordConfirmHint.
   ///

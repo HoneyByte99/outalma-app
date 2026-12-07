@@ -74,8 +74,11 @@ enum _Country {
 
 const _kCountries = _Country.values;
 
-// Default to France
-const _kDefaultCountry = _Country.france;
+// Senegal on a phone set to Senegal, France otherwise.
+_Country get _kDefaultCountry =>
+    WidgetsBinding.instance.platformDispatcher.locale.countryCode == 'SN'
+    ? _Country.senegal
+    : _Country.france;
 
 // ---------------------------------------------------------------------------
 // PhoneField

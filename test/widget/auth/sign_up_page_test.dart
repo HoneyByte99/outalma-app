@@ -31,6 +31,7 @@ class _FakeAuthNotifier extends AuthNotifier {
   final List<Gender?> phoneSignUps = [];
   final List<String> phoneSignUpNumbers = [];
   final List<String?> phoneSignUpTickets = [];
+  final List<String> phoneSignUpCountries = [];
 
   @override
   Future<AuthState> build() async => const AuthUnauthenticated();
@@ -41,6 +42,7 @@ class _FakeAuthNotifier extends AuthNotifier {
     required String email,
     required String password,
     required Gender gender,
+    String country = 'FR',
   }) async {
     emailSignUps.add(gender);
   }
@@ -72,6 +74,7 @@ class _FakeAuthNotifier extends AuthNotifier {
     phoneSignUps.add(gender);
     phoneSignUpNumbers.add(phoneE164);
     phoneSignUpTickets.add(signUpTicket);
+    phoneSignUpCountries.add(country);
   }
 }
 
@@ -306,6 +309,22 @@ void main() {
       expect(auth.otpRequests, isEmpty);
       expect(auth.phoneSignUpNumbers, ['+221770000001']);
       expect(auth.phoneSignUpTickets, ['ticket']);
+      expect(auth.phoneSignUpCountries, ['SN']);
+    });
+
+    testWidgets('a French number makes a French account', (tester) async {
+      verified = const VerifiedPhone(
+        phoneE164: '+33612345678',
+        signUpTicket: 'ticket',
+      );
+      await pumpForm(tester);
+      await tester.enterText(find.byType(TextField).first, 'Lea Martin');
+      await tester.tap(find.text('Femme'));
+      await tester.pump();
+      await acceptTerms(tester);
+      await submit(tester);
+
+      expect(auth.phoneSignUpCountries, ['FR']);
     });
 
     testWidgets('editing the number falls back to the code flow', (

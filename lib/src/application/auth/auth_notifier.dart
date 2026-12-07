@@ -514,6 +514,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     required String email,
     required String password,
     required Gender gender,
+    String country = 'FR',
   }) async {
     final auth = ref.read(firebaseAuthProvider);
     final credential = await auth.createUserWithEmailAndPassword(
@@ -543,7 +544,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       id: user.uid,
       displayName: displayName,
       email: email,
-      country: existing?.country ?? 'FR',
+      country: existing?.country ?? country,
       activeMode: existing?.activeMode ?? ActiveMode.client,
       createdAt: existing?.createdAt ?? DateTime.now(),
       // Consent proof - the sign-up screen gates submission on acceptance.

@@ -128,7 +128,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signUpNameHint => 'Your full name';
 
   @override
-  String get signUpPasswordHint => 'Password (min. 6 characters)';
+  String get signUpPasswordHint => 'Password';
+
+  @override
+  String get signUpPasswordHelper => 'At least 6 characters';
 
   @override
   String get signUpPasswordConfirmHint => 'Confirm password';
