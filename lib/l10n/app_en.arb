@@ -1247,5 +1247,10 @@
   "notifPromptLater": "Later",
   "notifPromptClient": "Get the provider's answer as soon as it comes, then your booking's messages and reminders.",
   "notifPromptProvider": "Know as soon as a client sends you a request: unanswered before the slot, it expires.",
-  "signUpTermsAlreadyAccepted": "You accepted the terms of use and the privacy policy when you opened the app."
+  "signUpTermsAlreadyAccepted": "You accepted the terms of use and the privacy policy when you opened the app.",
+  "serviceRemovedTitle": "Listing removed",
+  "timelineServiceRemoved": "Cancelled, listing removed",
+  "statusLineServiceRemoved": "The provider removed this listing: the request is cancelled. You can book another provider.",
+  "statusLineServiceRemovedProvider": "You deleted this listing: the request is cancelled and the client has been told.",
+  "reportRequiresLogin": "Create an account to report this listing"
 }

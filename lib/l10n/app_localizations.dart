@@ -4885,6 +4885,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You accepted the terms of use and the privacy policy when you opened the app.'**
   String get signUpTermsAlreadyAccepted;
+
+  /// No description provided for @serviceRemovedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Listing removed'**
+  String get serviceRemovedTitle;
+
+  /// No description provided for @timelineServiceRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled, listing removed'**
+  String get timelineServiceRemoved;
+
+  /// No description provided for @statusLineServiceRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'The provider removed this listing: the request is cancelled. You can book another provider.'**
+  String get statusLineServiceRemoved;
+
+  /// No description provided for @statusLineServiceRemovedProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'You deleted this listing: the request is cancelled and the client has been told.'**
+  String get statusLineServiceRemovedProvider;
+
+  /// No description provided for @reportRequiresLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an account to report this listing'**
+  String get reportRequiresLogin;
 }
 
 class _AppLocalizationsDelegate

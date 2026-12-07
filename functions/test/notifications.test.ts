@@ -471,6 +471,25 @@ describe('onBookingStatusChange → recipient selection', () => {
     expect(prov[0]?.audience).toBe('provider');
   });
 
+  it('on a request whose listing was deleted, tells both sides why', async () => {
+    await seedUser(customer, { pushToken: 'tok-cust' });
+    await seedUser(provider, { pushToken: 'tok-prov' });
+    await runChange(
+      { status: 'requested', customerId: customer, providerId: provider },
+      {
+        status: 'cancelled',
+        customerId: customer,
+        providerId: provider,
+        cancelledBy: 'system',
+        cancelReason: 'service_removed',
+      }
+    );
+    const cust = await getNotifications(customer);
+    const prov = await getNotifications(provider);
+    expect(cust[0]?.body).toContain('retiré cette annonce');
+    expect(prov[0]?.body).toContain('annonce est supprimée');
+  });
+
   it('on cancel, notifies the party who did NOT cancel', async () => {
     await seedUser(customer, { pushToken: 'tok-cust' });
     await seedUser(provider, { pushToken: 'tok-prov' });

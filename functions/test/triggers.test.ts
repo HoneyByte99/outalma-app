@@ -55,3 +55,33 @@ describe('onServiceCreated → provider auto-provision', () => {
     expect(provider?.suspended).toBe(true);
   });
 });
+
+describe('onServiceDeleted → pending requests cancelled', () => {
+  const book = (id: string, status: string, serviceId = 'svc1') =>
+    db().collection('bookings').doc(id).set({ customerId: 'c1', providerId: 'p1', serviceId, status });
+
+  it('cancels a waiting request on behalf of the system, leaves the rest', async () => {
+    await book('req', 'requested');
+    await book('acc', 'accepted');
+    await book('other', 'requested', 'svc2');
+    await tf.wrap(fns.onServiceDeleted)({
+      data: serviceSnapshot({ providerId: 'p1' }),
+      params: { serviceId: 'svc1' },
+      id: 'evt-svc-del-1',
+    } as never);
+
+    const req = (await db().collection('bookings').doc('req').get()).data();
+    expect(req?.status).toBe('cancelled');
+    expect(req?.cancelledBy).toBe('system');
+    expect(req?.cancelReason).toBe('service_removed');
+    expect(req?.cancelledAt).toBeTruthy();
+    expect((await db().collection('bookings').doc('acc').get()).get('status')).toBe('accepted');
+    expect((await db().collection('bookings').doc('other').get()).get('status')).toBe('requested');
+  });
+
+  it('does nothing twice on a replay', async () => {
+    await book('req', 'requested');
+    expect(await fns.cancelRequestsOfRemovedService('svc1')).toBe(1);
+    expect(await fns.cancelRequestsOfRemovedService('svc1')).toBe(0);
+  });
+});

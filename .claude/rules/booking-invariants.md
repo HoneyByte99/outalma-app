@@ -22,6 +22,7 @@ accepted    → cancelled    (client OR provider: cancelBooking, with reason)
 in_progress → done         (client: confirmDone)
 in_progress → cancelled    (client OR provider: cancelBooking, with reason)
 requested   → cancelled    (system: expireStaleRequests, slot passed unanswered)
+requested   → cancelled    (system: onServiceDeleted, the listing was deleted)
 ```
 
 No other transitions are valid. A booking may be cancelled by either party
@@ -37,6 +38,7 @@ and `cancelled` are terminal.
 - Provider triggers `in_progress` via `markInProgress()`, at the earliest one hour before `scheduledAt` (any time when the booking has none).
 - An unconfirmed `in_progress` booking is closed by the system 48h after the later of `startedAt` and `scheduledAt` (`autoCloseStaleBookings`, `autoClosed: true`); the client is reminded at 24h to confirm or report.
 - A `requested` booking whose `scheduledAt` has passed cannot be accepted; `expireStaleRequests` cancels it (`cancelledBy: "system"`, `cancelReason: "expired"`) and tells both parties.
+- Deleting a listing cancels its `requested` bookings (`cancelledBy: "system"`, `cancelReason: "service_removed"`) and tells both parties; an accepted or started booking goes on, and the app shows « Annonce supprimée » in place of the title.
 - `rejectBooking()` takes an optional reason for the client (`rejectReason`).
 - Client confirms completion via `confirmDone()`.
 - Chat is created only by `acceptBooking()` (never exists for a booking cancelled/rejected while still `requested`). If a booking is cancelled AFTER acceptance, the chat remains readable to participants as history and becomes read-only (no new message, rules-enforced), as after `done`.

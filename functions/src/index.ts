@@ -603,6 +603,8 @@ export const onMessageCreate = onDocumentCreated(
 
 /// cancelReason of a request the provider never answered before its slot.
 const EXPIRED_REASON = 'expired';
+/// cancelReason of a request whose listing the provider deleted.
+const SERVICE_REMOVED_REASON = 'service_removed';
 
 export const onBookingStatusChange = onDocumentUpdated(
   'bookings/{bookingId}',
@@ -731,6 +733,7 @@ export const onBookingStatusChange = onDocumentUpdated(
         // expired by the system is news to both.
         const canceller = after.cancelledBy;
         const expired = canceller === 'system' && after.cancelReason === EXPIRED_REASON;
+        const removed = canceller === 'system' && after.cancelReason === SERVICE_REMOVED_REASON;
         const body = 'Cette réservation est annulée. Le créneau est de nouveau libre.';
         if (customerId && customerId !== canceller) {
           notifications.push({
@@ -741,7 +744,9 @@ export const onBookingStatusChange = onDocumentUpdated(
               : titleWithSender('Réservation annulée', providerName),
             body: expired
               ? 'Le prestataire n\'a pas répondu avant le créneau. Choisissez un autre créneau ou un autre prestataire.'
-              : body,
+              : removed
+                ? 'Le prestataire a retiré cette annonce : votre demande est annulée. Vous pouvez réserver auprès d\'un autre prestataire.'
+                : body,
             audience: 'client',
             senderId: providerId,
             senderName: providerName,
@@ -756,7 +761,9 @@ export const onBookingStatusChange = onDocumentUpdated(
               : titleWithSender('Réservation annulée', customerName),
             body: expired
               ? 'Le créneau est passé sans réponse : la demande est annulée.'
-              : body,
+              : removed
+                ? 'Votre annonce est supprimée : cette demande est annulée et le client est prévenu.'
+                : body,
             audience: 'provider',
             senderId: customerId,
             senderName: customerName,
@@ -3091,6 +3098,7 @@ export const onServiceCreated = onDocumentCreated('services/{serviceId}', async 
 
 export const onServiceDeleted = onDocumentDeleted('services/{serviceId}', async (event) => {
   await decrementStatIdempotent(event.id, 'service_deleted', { totalServices: 1 });
+  await cancelRequestsOfRemovedService(event.params.serviceId);
   // The providers/{providerId} document created as a side effect of
   // onServiceCreated is deliberately left alone: it carries a profile (bio,
   // serviceArea, suspended) that outlives any single service, and the provider
@@ -3102,9 +3110,37 @@ export const onServiceDeleted = onDocumentDeleted('services/{serviceId}', async 
   // cascade-delete its bookings anywhere in this codebase (verified: no
   // trigger, callable, or client path deletes a booking on service removal),
   // so an existing booking is left with a `serviceId` that points nowhere.
-  // That is a pre-existing data-integrity gap in bookings/services, out of
-  // scope for the notification-orphan fix this trigger belongs to.
+  // A request still waiting is cancelled (above); an accepted or started
+  // booking is a commitment and goes on, and the app shows the listing as
+  // removed.
 });
+
+/// A request on a deleted listing can no longer be honoured: the system cancels
+/// it, and onBookingStatusChange tells both sides why. Idempotent on replay.
+export async function cancelRequestsOfRemovedService(serviceId: string): Promise<number> {
+  const snap = await db
+    .collection('bookings')
+    .where('serviceId', '==', serviceId)
+    .where('status', '==', 'requested')
+    .get();
+  let cancelled = 0;
+  for (const doc of snap.docs) {
+    const did = await db.runTransaction(async (tx) => {
+      const fresh = await tx.get(doc.ref);
+      if (fresh.get('status') !== 'requested') return false;
+      tx.update(doc.ref, {
+        status: 'cancelled' as BookingStatus,
+        cancelledAt: FieldValue.serverTimestamp(),
+        cancelledBy: 'system',
+        cancelReason: SERVICE_REMOVED_REASON,
+      });
+      return true;
+    });
+    if (did) cancelled++;
+  }
+  if (snap.size) logger.info(`Service removed: cancelled ${cancelled} of ${snap.size} requests`);
+  return cancelled;
+}
 
 export const onBookingCreated = onDocumentCreated('bookings/{bookingId}', async (event) => {
   await incrementStatIdempotent(event.id, 'booking_created', {

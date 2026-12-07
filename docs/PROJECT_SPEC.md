@@ -22,7 +22,7 @@ Scope MVP : 100-1 000 users. Pas de paiement intégré.
    in_progress → cancelled (client OU provider: cancelBooking, motif facultatif)
    requested   → cancelled (système : expireStaleRequests, créneau passé sans réponse)
    ```
-   Une réservation s'annule par l'un ou l'autre tant qu'elle est active (`requested`, `accepted`, `in_progress`) ; l'annulation enregistre `cancelledBy` et, s'il est donné, `cancelReason`. Une demande dont le créneau est passé ne peut plus être acceptée ; le système l'annule (`cancelledBy: "system"`, `cancelReason: "expired"`) et prévient les deux parties. Un refus peut porter un mot pour le client (`rejectReason`). 24 h après le début d'une prestation non confirmée, le client reçoit un rappel (confirmer ou signaler) ; à 48 h elle est clôturée (`autoClosed`), et les notifications et le suivi le disent. `done`, `rejected` et `cancelled` sont terminaux. Pas d'autre transition directe.
+   Une réservation s'annule par l'un ou l'autre tant qu'elle est active (`requested`, `accepted`, `in_progress`) ; l'annulation enregistre `cancelledBy` et, s'il est donné, `cancelReason`. Une demande dont le créneau est passé ne peut plus être acceptée ; le système l'annule (`cancelledBy: "system"`, `cancelReason: "expired"`) et prévient les deux parties. Il annule de même les demandes d'une annonce supprimée (`cancelReason: "service_removed"`) ; une réservation déjà acceptée continue. Un refus peut porter un mot pour le client (`rejectReason`). 24 h après le début d'une prestation non confirmée, le client reçoit un rappel (confirmer ou signaler) ; à 48 h elle est clôturée (`autoClosed`), et les notifications et le suivi le disent. `done`, `rejected` et `cancelled` sont terminaux. Pas d'autre transition directe.
 
 3. **Chat booking-gated.** Pas de messagerie libre. Un chat est créé uniquement par `acceptBooking()` : il n'existe donc pas pour une demande rejetée ou annulée avant acceptation. Après `done` ou une annulation postérieure à l'acceptation, il reste lisible par les participants comme historique, en lecture seule.
 
@@ -205,7 +205,7 @@ Collection racine (pas de sous-collection).
 | `rejectedAt` | Timestamp? | Défini par `rejectBooking()` |
 | `cancelledAt` | Timestamp? | Défini par `cancelBooking()` |
 | `cancelledBy` | String? | uid de la partie qui a annulé, défini par `cancelBooking()`, ou `"system"` pour une demande expirée |
-| `cancelReason` | String? | Motif facultatif (500 caractères au plus), défini par `cancelBooking()` ; `"expired"` pour une demande expirée |
+| `cancelReason` | String? | Motif facultatif (500 caractères au plus), défini par `cancelBooking()` ; `"expired"` pour une demande expirée, `"service_removed"` pour une annonce supprimée |
 | `rejectReason` | String? | Mot facultatif au client (500 caractères au plus), défini par `rejectBooking()` |
 | `startedAt` | Timestamp? | Défini par `markInProgress()` |
 | `doneAt` | Timestamp? | Défini par `confirmDone()` ou par la clôture automatique |

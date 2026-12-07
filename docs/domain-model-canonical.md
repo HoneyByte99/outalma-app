@@ -37,7 +37,8 @@ unconfirmed `in_progress` booking is closed to `done` by the system 48h after
 the later of `startedAt` and `scheduledAt` (`autoClosed: true`), with a
 reminder to the client at 24h. A `requested` booking whose `scheduledAt` has
 passed can no longer be accepted and is cancelled by the system
-(`cancelledBy: "system"`, `cancelReason: "expired"`).
+(`cancelledBy: "system"`, `cancelReason: "expired"`). Deleting a listing cancels
+its `requested` bookings the same way (`cancelReason: "service_removed"`).
 
 These names must match exactly across:
 - Dart enum values
@@ -187,8 +188,8 @@ Firestore collection: `bookings/{bookingId}` (top-level, not subcollection)
 | `acceptedAt` | Timestamp? | UTC : set by acceptBooking() |
 | `rejectedAt` | Timestamp? | UTC : set by rejectBooking() |
 | `cancelledAt` | Timestamp? | UTC : set by cancelBooking() |
-| `cancelledBy` | String? | uid of the party who cancelled, set by cancelBooking(); `"system"` for an expired request |
-| `cancelReason` | String? | Optional reason (max 500 chars), set by cancelBooking(); `"expired"` for an expired request |
+| `cancelledBy` | String? | uid of the party who cancelled, set by cancelBooking(); `"system"` for an expired request or a deleted listing |
+| `cancelReason` | String? | Optional reason (max 500 chars), set by cancelBooking(); `"expired"` for an expired request, `"service_removed"` when the listing was deleted |
 | `rejectReason` | String? | Optional word to the client (max 500 chars), set by rejectBooking() |
 | `autoClosed` | bool? | true when autoCloseStaleBookings closed it (with `closedBy: "system"`) |
 | `doneReminderSentAt` | Timestamp? | When the 24h confirm-or-report reminder went to the client |

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../app/app_theme.dart';
 import '../../app/router.dart';
 import '../../core/utils/date_utils.dart' as date_utils;
+import '../shared/service_title.dart';
 import '../shared/notification_prompt.dart';
 import '../shared/booking_status_pill.dart';
 import '../shared/mode_badge.dart';
@@ -244,7 +245,7 @@ class _InboxCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
     final serviceAsync = ref.watch(serviceDetailProvider(booking.serviceId));
-    final serviceTitle = serviceAsync.valueOrNull?.title ?? '---';
+    final serviceTitle = serviceAsync.titleOr(AppLocalizations.of(context)!);
     // Who is asking comes first: a provider answers a person, not a listing.
     final client = ref
         .watch(publicProfileByIdProvider(booking.customerId))

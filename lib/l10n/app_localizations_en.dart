@@ -2661,4 +2661,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get signUpTermsAlreadyAccepted =>
       'You accepted the terms of use and the privacy policy when you opened the app.';
+
+  @override
+  String get serviceRemovedTitle => 'Listing removed';
+
+  @override
+  String get timelineServiceRemoved => 'Cancelled, listing removed';
+
+  @override
+  String get statusLineServiceRemoved =>
+      'The provider removed this listing: the request is cancelled. You can book another provider.';
+
+  @override
+  String get statusLineServiceRemovedProvider =>
+      'You deleted this listing: the request is cancelled and the client has been told.';
+
+  @override
+  String get reportRequiresLogin => 'Create an account to report this listing';
 }

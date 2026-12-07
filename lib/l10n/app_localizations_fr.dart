@@ -2693,4 +2693,22 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get signUpTermsAlreadyAccepted =>
       'Vous avez accepté les conditions d\'utilisation et la politique de confidentialité à l\'ouverture de l\'app.';
+
+  @override
+  String get serviceRemovedTitle => 'Annonce supprimée';
+
+  @override
+  String get timelineServiceRemoved => 'Annulée, annonce supprimée';
+
+  @override
+  String get statusLineServiceRemoved =>
+      'Le prestataire a retiré cette annonce : la demande est annulée. Vous pouvez réserver auprès d\'un autre prestataire.';
+
+  @override
+  String get statusLineServiceRemovedProvider =>
+      'Vous avez supprimé cette annonce : la demande est annulée et le client est prévenu.';
+
+  @override
+  String get reportRequiresLogin =>
+      'Créez un compte pour signaler cette annonce';
 }

@@ -32,6 +32,7 @@ import '../../domain/utils/distance.dart';
 import '../review/rating_summary.dart';
 import '../review/review_form_page.dart';
 import '../profile/change_phone_sheet.dart';
+import '../shared/service_title.dart';
 import '../shared/booking_status_pill.dart';
 import '../shared/gender_icon.dart';
 import '../shared/maps_launcher.dart';
@@ -106,7 +107,7 @@ class _DetailContent extends ConsumerWidget {
     final oc = context.oc;
     final locale = Localizations.localeOf(context).toString();
     final serviceAsync = ref.watch(serviceDetailProvider(booking.serviceId));
-    final serviceTitle = serviceAsync.valueOrNull?.title ?? '---';
+    final serviceTitle = serviceAsync.titleOr(l10n);
 
     final authState = ref.watch(authNotifierProvider).valueOrNull;
     final uid = authState is AuthAuthenticated ? authState.user.id : null;
@@ -1032,6 +1033,8 @@ class _StatusTimeline extends StatelessWidget {
       if (booking.cancelledAt != null)
         booking.expired
             ? (l10n.timelineExpired, booking.cancelledAt, true, null)
+            : booking.serviceRemoved
+            ? (l10n.timelineServiceRemoved, booking.cancelledAt, true, null)
             : (
                 l10n.timelineCancelled,
                 booking.cancelledAt,
@@ -1245,7 +1248,13 @@ class _StatusHeader extends StatelessWidget {
         booking.autoClosed ? l10n.timelineAutoClosed : l10n.statusLineDone,
       BookingStatus.rejected => l10n.statusLineRejected,
       BookingStatus.cancelled =>
-        booking.expired ? l10n.statusLineExpired : l10n.statusLineCancelled,
+        booking.expired
+            ? l10n.statusLineExpired
+            : booking.serviceRemoved
+            ? (asProvider
+                  ? l10n.statusLineServiceRemovedProvider
+                  : l10n.statusLineServiceRemoved)
+            : l10n.statusLineCancelled,
       BookingStatus.unknown => null,
     };
     return Column(

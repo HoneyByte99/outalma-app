@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 
+import '../shared/service_title.dart';
 import '../shared/booking_status_pill.dart';
 import '../shared/app_calendar_style.dart';
 import '../../../l10n/app_localizations.dart';
@@ -399,7 +400,7 @@ class _BookingCard extends ConsumerWidget {
     final oc = context.oc;
     final serviceAsync = ref.watch(serviceDetailProvider(booking.serviceId));
 
-    final serviceTitle = serviceAsync.valueOrNull?.title ?? '---';
+    final serviceTitle = serviceAsync.titleOr(AppLocalizations.of(context)!);
     final dateLabel = date_utils.formatAbsoluteDate(booking.createdAt);
 
     // Card hierarchy A.4:

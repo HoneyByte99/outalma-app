@@ -56,10 +56,15 @@ class Booking {
   /// [cancelledBy] of a request the system expired once its slot had passed.
   static const systemCanceller = 'system';
   static const expiredReason = 'expired';
+  static const serviceRemovedReason = 'service_removed';
 
   /// Cancelled by the system because the provider never answered in time.
   bool get expired =>
       cancelledBy == systemCanceller && cancelReason == expiredReason;
+
+  /// Cancelled by the system because the provider deleted the listing.
+  bool get serviceRemoved =>
+      cancelledBy == systemCanceller && cancelReason == serviceRemovedReason;
 
   Booking copyWith({
     String? customerId,

@@ -1186,5 +1186,10 @@
   "notifPromptLater": "Plus tard",
   "notifPromptClient": "Recevez la réponse du prestataire dès qu'elle arrive, puis les messages et les rappels de votre réservation.",
   "notifPromptProvider": "Soyez prévenu dès qu'un client vous envoie une demande : sans réponse avant le créneau, elle expire.",
-  "signUpTermsAlreadyAccepted": "Vous avez accepté les conditions d'utilisation et la politique de confidentialité à l'ouverture de l'app."
+  "signUpTermsAlreadyAccepted": "Vous avez accepté les conditions d'utilisation et la politique de confidentialité à l'ouverture de l'app.",
+  "serviceRemovedTitle": "Annonce supprimée",
+  "timelineServiceRemoved": "Annulée, annonce supprimée",
+  "statusLineServiceRemoved": "Le prestataire a retiré cette annonce : la demande est annulée. Vous pouvez réserver auprès d'un autre prestataire.",
+  "statusLineServiceRemovedProvider": "Vous avez supprimé cette annonce : la demande est annulée et le client est prévenu.",
+  "reportRequiresLogin": "Créez un compte pour signaler cette annonce"
 }
