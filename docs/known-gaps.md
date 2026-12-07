@@ -19,9 +19,9 @@ with a demo `firebase_options.dart` and reach no backend (no listings, no
 sign-in); build `1.0.0+40`, uploaded the same night, carries the production
 config and replaces them. A normal build now refuses demo options at start.
 
-Pending deploy: `verifyPhoneOtpAndSignIn` and `verifyPhoneOtpAndSignUp` (sign-up
-ticket, existing number signed in from sign-up). Until then build 40 falls back
-to a second code on sign-up for a new number.
+`verifyPhoneOtpAndSignIn` and `verifyPhoneOtpAndSignUp` were deployed on
+2026-12-07 (sign-up ticket, existing number signed in from sign-up): a number
+verified on the sign-in screen creates its account without a second code.
 
 - **Batch 1 — Provider journey.** Provider inbox now has a Completed tab
   (`providerCompletedBookingsProvider`) listing done/rejected/cancelled bookings;
