@@ -2,13 +2,15 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../app/app_theme.dart';
-import '../../app/notification_route.dart';
+import '../../app/notification_open.dart';
+import '../../app/notification_tap_guard.dart';
 import '../../core/utils/date_utils.dart' as date_utils;
 import '../../app/router.dart';
 import '../../domain/enums/booking_status.dart';
+import '../shared/capsule_segments.dart';
+import '../shared/confirm_sheet.dart';
 import '../shared/empty_state_view.dart';
 import '../shared/booking_status_pill.dart';
 import '../../application/auth/auth_providers.dart';
@@ -65,17 +67,25 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         actions: [
           notifAsync.maybeWhen(
             data: (list) {
-              // "Mark all read" acts on the visible tab only.
+              // One action on the visible tab: read what is new, then clear what is read.
               final visible = list.where((n) => _inTab(n, tab)).toList();
-              final hasUnread = visible.any((n) => !n.read);
-              if (!hasUnread || uid == null) return const SizedBox.shrink();
+              if (visible.isEmpty || uid == null) {
+                return const SizedBox.shrink();
+              }
+              if (visible.any((n) => !n.read)) {
+                return TextButton(
+                  onPressed: () => markAllNotificationsRead(
+                    db: db,
+                    uid: uid,
+                    notifications: visible,
+                  ),
+                  child: Text(l10n.notificationsReadAll),
+                );
+              }
               return TextButton(
-                onPressed: () => markAllNotificationsRead(
-                  db: db,
-                  uid: uid,
-                  notifications: visible,
-                ),
-                child: Text(l10n.notificationsReadAll),
+                key: const Key('notifications-clear-all'),
+                onPressed: () => _clearAll(context, uid, visible),
+                child: Text(l10n.notificationsClearAll),
               );
             },
             orElse: () => const SizedBox.shrink(),
@@ -140,11 +150,26 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                             const Divider(height: 1, indent: 72, endIndent: 16),
                         itemBuilder: (context, i) {
                           final notif = list[i];
-                          return _NotificationTile(
+                          final tile = _NotificationTile(
                             notification: notif,
                             uid: uid,
                             db: db,
                             onTap: () => _handleTap(context, notif, uid, ref),
+                          );
+                          if (uid == null) return tile;
+                          // Swipe left to delete, as in Mail.
+                          return Dismissible(
+                            key: ValueKey('notif-${notif.id}'),
+                            direction: DismissDirection.endToStart,
+                            background: _DeleteBackground(
+                              label: l10n.notificationDelete,
+                            ),
+                            onDismissed: (_) => deleteNotifications(
+                              db: db,
+                              uid: uid,
+                              ids: [notif.id],
+                            ),
+                            child: tile,
                           );
                         },
                       ),
@@ -154,6 +179,26 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         },
       ),
     );
+  }
+
+  Future<void> _clearAll(
+    BuildContext context,
+    String uid,
+    List<AppNotification> visible,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final db = ref.read(firestoreProvider);
+    final confirmed = await showConfirmSheet(
+      context,
+      title: l10n.notificationsClearTitle,
+      message: l10n.notificationsClearBody,
+      confirmLabel: l10n.notificationsClearCta,
+      cancelLabel: l10n.cancel,
+      destructive: true,
+      confirmKey: const Key('notifications-clear-confirm'),
+    );
+    if (!confirmed) return;
+    await deleteNotifications(db: db, uid: uid, ids: visible.map((n) => n.id));
   }
 
   Future<void> _handleTap(
@@ -172,55 +217,19 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       );
     }
 
-    // Open the notification in the role it concerns: a provider-audience
-    // notification switches to provider mode (and vice versa) so the deep-link
-    // target lands in the right mode/tab. Ambiguous audiences leave mode as-is.
-    final targetMode = activeModeForAudience(notificationAudienceOf(notif));
-    if (targetMode != null && ref.read(activeModeProvider) != targetMode) {
-      await ref.read(authNotifierProvider.notifier).switchMode(targetMode);
-    }
-    if (!context.mounted) return;
-
-    // The cascade that deletes a notification alongside its booking/chat/
-    // service is not instantaneous, so a notification can briefly (or, before
-    // that cascade existed, permanently) survive its target. Probing before
-    // navigating keeps a tap on a stale notification from landing on a dead
-    // chat/booking screen; the notification itself is left alone here (the
-    // server-side cascade is the sole owner of deleting it, see onBookingDeleted/
-    // onChatDeleted in functions/src/index.ts).
-    if (notif.chatId != null) {
-      final exists = await notificationTargetExists(
-        db: ref.read(firestoreProvider),
-        chatId: notif.chatId,
-      );
-      if (!context.mounted) return;
-      if (!exists) {
-        _showTargetGoneMessage(context);
-        return;
-      }
-      unawaited(context.push(AppRoutes.chat(notif.chatId!)));
-    } else if (notif.bookingId != null) {
-      final exists = await notificationTargetExists(
-        db: ref.read(firestoreProvider),
-        bookingId: notif.bookingId,
-      );
-      if (!context.mounted) return;
-      if (!exists) {
-        _showTargetGoneMessage(context);
-        return;
-      }
-      unawaited(context.push(AppRoutes.bookingDeepLink(notif.bookingId!)));
-    } else if (opensProviderHome(notif.type)) {
-      context.go(AppRoutes.providerHome);
-    }
-  }
-
-  void _showTargetGoneMessage(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(l10n.notificationTargetGone),
-        backgroundColor: context.oc.error,
+    final messenger = ScaffoldMessenger.of(context);
+    final goneText = AppLocalizations.of(context)!.notificationTargetGone;
+    final goneColor = context.oc.error;
+    final db = ref.read(firestoreProvider);
+    final data = notificationData(notif);
+    await openNotificationTarget(
+      router: ref.read(routerProvider),
+      data: data,
+      currentMode: ref.read(activeModeProvider),
+      switchMode: ref.read(authNotifierProvider.notifier).switchMode,
+      targetExists: () => notificationTargetExistsForData(db: db, data: data),
+      onGone: () => messenger.showSnackBar(
+        SnackBar(content: Text(goneText), backgroundColor: goneColor),
       ),
     );
   }
@@ -246,129 +255,30 @@ class _AudienceTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final oc = context.oc;
-    return Container(
-      color: oc.surface,
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-      child: Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: oc.surfaceVariant,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            _Segment(
-              icon: Icons.person_outline_rounded,
-              label: l10n.modeClient,
-              unread: clientUnread,
-              isSelected: selected == ActiveMode.client,
-              onTap: () => onSelect(ActiveMode.client),
-            ),
-            _Segment(
-              icon: Icons.handyman_outlined,
-              label: l10n.modeProvider,
-              unread: providerUnread,
-              isSelected: selected == ActiveMode.provider,
-              onTap: () => onSelect(ActiveMode.provider),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Segment extends StatelessWidget {
-  const _Segment({
-    required this.icon,
-    required this.label,
-    required this.unread,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final int unread;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final oc = context.oc;
-    final fg = isSelected ? oc.primary : oc.secondaryText;
-    return Expanded(
-      child: Semantics(
-        button: true,
-        selected: isSelected,
-        label: unread > 0
-            ? '$label, ${l10n.notificationsUnreadCount(unread)}'
-            : label,
-        // Selected pill: a fill alone is near-invisible against the track in
-        // dark mode, so add elevation + a border as the primary affordance.
-        child: Material(
-          color: isSelected ? oc.surface : Colors.transparent,
-          elevation: isSelected ? 1 : 0,
-          shadowColor: oc.shadow,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(9),
-            side: isSelected ? BorderSide(color: oc.border) : BorderSide.none,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: CapsuleChoice<ActiveMode>(
+        values: const [ActiveMode.client, ActiveMode.provider],
+        selected: selected,
+        onChanged: onSelect,
+        segments: [
+          CapsuleSegment(
+            icon: Icons.person_outline_rounded,
+            label: l10n.modeClient,
+            badge: clientUnread,
+            semanticLabel: clientUnread > 0
+                ? '${l10n.modeClient}, ${l10n.notificationsUnreadCount(clientUnread)}'
+                : null,
           ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(9),
-            onTap: onTap,
-            child: Container(
-              height: 48,
-              alignment: Alignment.center,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 18, color: fg),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      label,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: fg,
-                      ),
-                    ),
-                  ),
-                  if (unread > 0) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 1,
-                      ),
-                      decoration: BoxDecoration(
-                        color: oc.primary,
-                        borderRadius: BorderRadius.circular(999),
-                        // White stroke so the count pops off both the selected
-                        // surface and the track (the pill fill == primary).
-                        border: Border.all(color: oc.surface, width: 1.5),
-                      ),
-                      child: Text(
-                        unread > 9 ? '9+' : '$unread',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          // Pairs with the oc.primary fill in both themes
-                          // (light: light-on-navy, dark: dark-on-mint).
-                          color: Theme.of(context).colorScheme.onPrimary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
+          CapsuleSegment(
+            icon: Icons.handyman_outlined,
+            label: l10n.modeProvider,
+            badge: providerUnread,
+            semanticLabel: providerUnread > 0
+                ? '${l10n.modeProvider}, ${l10n.notificationsUnreadCount(providerUnread)}'
+                : null,
           ),
-        ),
+        ],
       ),
     );
   }
@@ -377,6 +287,36 @@ class _Segment extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // Notification tile
 // ---------------------------------------------------------------------------
+
+class _DeleteBackground extends StatelessWidget {
+  const _DeleteBackground({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final oc = context.oc;
+    return Container(
+      color: oc.error,
+      alignment: Alignment.centerRight,
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.delete_outline_rounded, color: oc.onFill, size: 22),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: oc.onFill,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class _NotificationTile extends StatelessWidget {
   const _NotificationTile({

@@ -8,7 +8,16 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as logger from 'firebase-functions/logger';
 import { assertAdminClaim, assertAdminOrModeratorClaim, assertMinSupportClaim, assertAuthenticated, requireBoolean, requireString } from './common';
 import { writeAdminLog, writeAdminLogTx } from './audit';
-import { createNotification, sendPushToUsers, resolveDisplayName, titleWithSender, reasonClause, messageNotification } from './notify';
+import {
+  createNotification,
+  sendPushToUsers,
+  resolveDisplayName,
+  titleWithSender,
+  reasonClause,
+  messageNotification,
+  upsertMessageNotification,
+  purgeStaleNotifications,
+} from './notify';
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -574,8 +583,7 @@ export const onMessageCreate = onDocumentCreated(
     );
 
     for (const uid of recipients) {
-      await createNotification(uid, {
-        type: 'new_message',
+      await upsertMessageNotification(uid, {
         title: notifTitle,
         body: notifBody,
         chatId,
@@ -2772,6 +2780,15 @@ export const removeFromIpBlocklist = onCall(async (request) => {
 // ---------------------------------------------------------------------------
 // Security : scheduled: purge expired session data (runs daily at 3am Paris)
 // ---------------------------------------------------------------------------
+
+/// Keeps the notifications list short and relevant: read ones go after a month, any after three.
+export const purgeOldNotifications = onSchedule(
+  { schedule: 'every day 04:00', timeZone: 'Europe/Paris' },
+  async () => {
+    const deleted = await purgeStaleNotifications();
+    logger.info(`Notification purge: deleted ${deleted} stale notifications.`);
+  }
+);
 
 export const purgeExpiredSessionData = onSchedule(
   { schedule: 'every day 03:00', timeZone: 'Europe/Paris' },

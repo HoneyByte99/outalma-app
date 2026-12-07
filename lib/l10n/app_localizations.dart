@@ -122,12 +122,6 @@ abstract class AppLocalizations {
   /// **'Profile'**
   String get navProfile;
 
-  /// No description provided for @navDashboard.
-  ///
-  /// In en, this message translates to:
-  /// **'Dashboard'**
-  String get navDashboard;
-
   /// No description provided for @navMissions.
   ///
   /// In en, this message translates to:
@@ -2185,6 +2179,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mark all read'**
   String get notificationsReadAll;
+
+  /// No description provided for @notificationsClearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get notificationsClearAll;
+
+  /// No description provided for @notificationsClearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear these notifications?'**
+  String get notificationsClearTitle;
+
+  /// No description provided for @notificationsClearBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They leave the list. Your conversations and bookings stay as they are.'**
+  String get notificationsClearBody;
+
+  /// No description provided for @notificationsClearCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get notificationsClearCta;
+
+  /// No description provided for @notificationDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get notificationDelete;
 
   /// No description provided for @notificationTargetGone.
   ///

@@ -21,9 +21,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get navProfile => 'Profil';
 
   @override
-  String get navDashboard => 'Accueil';
-
-  @override
   String get navMissions => 'Missions';
 
   @override
@@ -1168,6 +1165,22 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get notificationsReadAll => 'Tout lire';
+
+  @override
+  String get notificationsClearAll => 'Tout effacer';
+
+  @override
+  String get notificationsClearTitle => 'Effacer ces notifications ?';
+
+  @override
+  String get notificationsClearBody =>
+      'Elles disparaissent de la liste. Vos conversations et vos réservations restent intactes.';
+
+  @override
+  String get notificationsClearCta => 'Effacer';
+
+  @override
+  String get notificationDelete => 'Supprimer';
 
   @override
   String get notificationTargetGone => 'Ce contenu n\'existe plus.';

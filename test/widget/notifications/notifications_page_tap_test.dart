@@ -16,6 +16,7 @@ import 'package:go_router/go_router.dart';
 import 'package:outalma_app/l10n/app_localizations.dart';
 import 'package:outalma_app/src/app/app_localizations_delegates.dart';
 import 'package:outalma_app/src/app/app_theme.dart';
+import 'package:outalma_app/src/app/router.dart';
 import 'package:outalma_app/src/application/auth/auth_notifier.dart';
 import 'package:outalma_app/src/application/auth/auth_providers.dart';
 import 'package:outalma_app/src/application/auth/auth_state.dart';
@@ -69,6 +70,8 @@ void main() {
       overrides: [
         authNotifierProvider.overrideWith(() => _AuthenticatedNotifier(user)),
         firestoreProvider.overrideWithValue(fakeDb),
+        // The tap navigates through the app router, never the page context.
+        routerProvider.overrideWithValue(router),
       ],
       child: MaterialApp.router(
         theme: AppTheme.light(),

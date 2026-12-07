@@ -13,10 +13,10 @@ import '../application/locale/locale_provider.dart';
 import '../application/notification/notification_service.dart';
 import '../application/theme/theme_provider.dart';
 import '../application/user/user_providers.dart';
-import '../domain/models/app_notification.dart';
 import 'app_theme.dart';
 import 'connectivity_banner.dart';
 import 'dismiss_keyboard_on_tap.dart';
+import 'notification_open.dart';
 import 'notification_route.dart';
 import 'notification_tap_guard.dart';
 import 'router.dart';
@@ -64,8 +64,7 @@ class _OutalmaServiceAppState extends ConsumerState<OutalmaServiceApp> {
   }
 
   Future<void> _handleNotificationTap(RemoteMessage message) async {
-    final route = notificationRouteForData(message.data);
-    if (route == null) return;
+    if (notificationRouteForData(message.data) == null) return;
 
     // Cold start: getInitialMessage resolves before auth + the shell are ready,
     // so an immediate push gets overwritten by the auth/home redirect. Wait
@@ -81,43 +80,17 @@ class _OutalmaServiceAppState extends ConsumerState<OutalmaServiceApp> {
         ref.read(authNotifierProvider).valueOrNull is! AuthAuthenticated) {
       return;
     }
-    // The cascade that deletes a notification alongside its booking/chat is
-    // not instantaneous (see notification_providers.dart), so this system tap
-    // (taken with the app closed or backgrounded, unlike the in-app
-    // notifications list) can reach here after the target is already gone.
-    // Probe before anything, so a stale tap (or one for the previous account)
-    // neither opens a dead screen nor switches the current mode.
-    final exists = await notificationTargetExistsForData(
-      db: ref.read(firestoreProvider),
+    final db = ref.read(firestoreProvider);
+    final auth = ref.read(authNotifierProvider.notifier);
+    await openNotificationTarget(
+      router: ref.read(routerProvider),
       data: message.data,
+      currentMode: ref.read(activeModeProvider),
+      switchMode: auth.switchMode,
+      targetExists: () =>
+          notificationTargetExistsForData(db: db, data: message.data),
+      onGone: () => showNotificationTargetGoneMessage(_messengerKey),
     );
-    if (!mounted) return;
-    if (!exists) {
-      showNotificationTargetGoneMessage(_messengerKey);
-      return;
-    }
-    // Open in the role the notification concerns so the deep-link lands in the
-    // right mode/tab (e.g. a provider's "new request" opens provider mode).
-    final mode = activeModeForAudience(
-      notificationAudienceFor(
-        audience: message.data['audience'] as String?,
-        type: message.data['type'] as String?,
-      ),
-    );
-    if (mode != null && ref.read(activeModeProvider) != mode) {
-      await ref.read(authNotifierProvider.notifier).switchMode(mode);
-    }
-    // Let the redirect settle on the home route before pushing the deep link.
-    await Future<void>.delayed(const Duration(milliseconds: 350));
-    if (!mounted) return;
-
-    final router = ref.read(routerProvider);
-    // The dashboard is a tab of the shell: go to it rather than stack it.
-    if (route == AppRoutes.providerHome) {
-      router.go(route);
-    } else {
-      unawaited(router.push(route));
-    }
   }
 
   /// Listens for incoming Universal / App Links, primarily Firebase email

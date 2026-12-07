@@ -154,94 +154,6 @@ List<ChatMessage> _someMessages() => List.generate(
 );
 
 void main() {
-  group('viewportCompensatedScrollOffset', () {
-    test('a list scrolled to its end stays at the new end when the viewport '
-        'shrinks', () {
-      // Viewport lost 300 px, so maxScrollExtent grew from 1000 to 1300.
-      expect(
-        viewportCompensatedScrollOffset(
-          pixels: 1000,
-          viewportDelta: 300,
-          maxScrollExtent: 1300,
-          atBottom: true,
-        ),
-        1300,
-      );
-    });
-
-    test('a reader at the end is pinned to the NEW end even when a message '
-        'was appended in the same frame', () {
-      // Banner closed (viewport grew by 60) AND a 120 px message arrived:
-      // pixels + delta would land 120 px short of the new end.
-      expect(
-        viewportCompensatedScrollOffset(
-          pixels: 1300,
-          viewportDelta: -60,
-          maxScrollExtent: 1360,
-          atBottom: true,
-        ),
-        1360,
-      );
-    });
-
-    test('growing the viewport shifts the list back by the same amount', () {
-      expect(
-        viewportCompensatedScrollOffset(
-          pixels: 1300,
-          viewportDelta: -300,
-          maxScrollExtent: 1000,
-          atBottom: true,
-        ),
-        1000,
-      );
-    });
-
-    test('a mid-thread position moves by the delta, not to the end', () {
-      expect(
-        viewportCompensatedScrollOffset(
-          pixels: 400,
-          viewportDelta: 300,
-          maxScrollExtent: 1300,
-          atBottom: false,
-        ),
-        700,
-      );
-    });
-
-    test('never overshoots the top or the end of the list', () {
-      expect(
-        viewportCompensatedScrollOffset(
-          pixels: 100,
-          viewportDelta: -300,
-          maxScrollExtent: 1000,
-          atBottom: false,
-        ),
-        0,
-      );
-      expect(
-        viewportCompensatedScrollOffset(
-          pixels: 1200,
-          viewportDelta: 300,
-          maxScrollExtent: 1300,
-          atBottom: false,
-        ),
-        1300,
-      );
-    });
-
-    test('a thread that fits without scrolling stays at 0', () {
-      expect(
-        viewportCompensatedScrollOffset(
-          pixels: 0,
-          viewportDelta: 300,
-          maxScrollExtent: 0,
-          atBottom: true,
-        ),
-        0,
-      );
-    });
-  });
-
   group('ChatPage', () {
     testWidgets(
       'opening the keyboard keeps the newest message visible above the composer',
@@ -321,7 +233,8 @@ void main() {
 
         // Drag the messages ListView itself, not the composer: this is the
         // sibling scrollable WhatsApp closes the keyboard from.
-        await tester.drag(find.byType(ListView), const Offset(0, -200));
+        // Towards older messages: the thread rests on its newest one.
+        await tester.drag(find.byType(ListView), const Offset(0, 200));
         await tester.pump();
 
         expect(tester.testTextInput.hasAnyClients, isFalse);
@@ -376,9 +289,8 @@ void main() {
       final position = _threadPosition(tester);
       final newest = find.text('message number 19');
       expect(tester.getBottomLeft(newest).dy, lessThan(_listBottom(tester)));
-      // Note: after the initial auto-scroll the offset can sit BEYOND
-      // maxScrollExtent (lazy list, over-estimated extent at animateTo time:
-      // measured 65 px on this surface), pre-existing and not asserted here.
+      // The list is reversed: its end, the newest message, is offset 0.
+      expect(position.pixels, closeTo(0, 1));
 
       // The other user starts typing: a bar appears above the composer and
       // the list loses that height. Without compensation the offset stays
@@ -390,7 +302,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(newest, findsOneWidget);
-      expect(position.pixels, closeTo(position.maxScrollExtent, 1));
+      expect(position.pixels, closeTo(0, 1));
       final gap = _listBottom(tester) - tester.getBottomLeft(newest).dy;
       expect(gap, greaterThanOrEqualTo(0));
       expect(gap, lessThan(60), reason: 'newest message is not at the end');
@@ -429,7 +341,7 @@ void main() {
         await tester.pump();
         expect(
           position.pixels,
-          closeTo(pixelsAfterChange - 40, 1),
+          closeTo(pixelsAfterChange + 40, 1),
           reason: 'the drag no longer moves the thread',
         );
 

@@ -18,7 +18,7 @@ void main() {
           'type': 'booking_requested',
           'bookingId': 'b9',
         }),
-        '/bookings/b9',
+        '/booking/b9',
       );
     });
 
@@ -42,7 +42,7 @@ void main() {
           'type': 'service_approved',
           'bookingId': 'b1',
         }),
-        '/bookings/b1',
+        '/booking/b1',
       );
     });
 
@@ -55,7 +55,7 @@ void main() {
       expect(notificationRouteForData({'chatId': '', 'bookingId': ''}), isNull);
       expect(
         notificationRouteForData({'chatId': '', 'bookingId': 'b2'}),
-        '/bookings/b2',
+        '/booking/b2',
       );
     });
   });

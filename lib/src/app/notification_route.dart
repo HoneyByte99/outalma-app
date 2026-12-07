@@ -13,7 +13,7 @@ String? notificationRouteForData(Map<String, dynamic> data) {
 
   final bookingId = data['bookingId'] as String?;
   if (bookingId != null && bookingId.isNotEmpty) {
-    return AppRoutes.bookingDetail(bookingId);
+    return AppRoutes.bookingDeepLink(bookingId);
   }
 
   if (opensProviderHome(data['type'] as String?)) return AppRoutes.providerHome;

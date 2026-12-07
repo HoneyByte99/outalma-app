@@ -197,6 +197,72 @@ export async function createNotification(
     });
 }
 
+/// One unread notification per conversation: a new message refreshes it instead of stacking another.
+export async function upsertMessageNotification(
+  uid: string,
+  data: {
+    title: string;
+    body: string;
+    chatId: string;
+    bookingId?: string;
+    audience: 'client' | 'provider';
+    senderId?: string;
+    senderName?: string | null;
+  }
+): Promise<void> {
+  const items = db().collection('notifications').doc(uid).collection('items');
+  const open = await items
+    .where('chatId', '==', data.chatId)
+    .where('type', '==', 'new_message')
+    .where('read', '==', false)
+    .get();
+  const [keep, ...extra] = open.docs;
+  if (!keep) {
+    await createNotification(uid, { type: 'new_message', ...data });
+    return;
+  }
+  const batch = db().batch();
+  batch.update(keep.ref, {
+    title: frenchSpacing(data.title),
+    body: frenchSpacing(data.body),
+    audience: data.audience,
+    senderId: data.senderId ?? null,
+    senderName: data.senderName ?? null,
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  for (const doc of extra) batch.delete(doc.ref);
+  await batch.commit();
+}
+
+/// Read notifications are kept this long, unread ones [NOTIFICATION_MAX_DAYS].
+export const NOTIFICATION_READ_DAYS = 30;
+export const NOTIFICATION_MAX_DAYS = 90;
+
+/// Deletes the notifications nobody needs any more: read for a month, or three months old. Returns how many went.
+export async function purgeStaleNotifications(now = Date.now()): Promise<number> {
+  const day = 24 * 60 * 60 * 1000;
+  const items = db().collectionGroup('items');
+  const queries = [
+    items.where('read', '==', true).where('createdAt', '<', new Date(now - NOTIFICATION_READ_DAYS * day)),
+    items.where('createdAt', '<', new Date(now - NOTIFICATION_MAX_DAYS * day)),
+  ];
+  let deleted = 0;
+  for (const query of queries) {
+    for (;;) {
+      const snap = await query.limit(400).get();
+      // Only notifications live in an items subcollection under notifications/{uid}.
+      const docs = snap.docs.filter((d) => d.ref.parent.parent?.parent.id === 'notifications');
+      if (docs.length === 0) break;
+      const batch = db().batch();
+      for (const doc of docs) batch.delete(doc.ref);
+      await batch.commit();
+      deleted += docs.length;
+      if (snap.size < 400) break;
+    }
+  }
+  return deleted;
+}
+
 /// Reads the current display name of `uid` straight off `users/{uid}`, the
 /// account record every sign-up path writes and the only one guaranteed fresh:
 /// `public_profiles/{uid}` is a projection of it (see public_profiles.ts) that

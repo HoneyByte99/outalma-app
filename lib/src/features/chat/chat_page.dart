@@ -30,6 +30,7 @@ import '../../application/notification/notification_providers.dart';
 import '../../application/user/public_profile_providers.dart';
 import '../../core/utils/date_utils.dart' as date_utils;
 import '../../data/services/chat_media_service.dart';
+import '../../domain/models/app_notification.dart';
 import '../../domain/enums/booking_status.dart';
 import '../../domain/enums/message_type.dart';
 import '../../domain/models/chat_message.dart';
@@ -40,30 +41,6 @@ import 'chat_booking_card.dart';
 import '../shared/user_avatar.dart';
 import '../shared/app_sheet.dart';
 import '../shared/confirm_sheet.dart';
-
-/// Scroll offset that keeps the same message resting just above the composer
-/// when the message list's viewport changes height by [viewportDelta]
-/// (positive when the list shrinks: keyboard, image preview bar, reply or
-/// edit banner, typing indicator).
-///
-/// The chat list is anchored at its top so pagination can prepend older
-/// messages; anything that shrinks the viewport from below would therefore
-/// hide the newest messages unless the offset moves by the same amount.
-/// A reader sitting at the end of the thread ([atBottom]) is pinned to the
-/// NEW end whatever else happens in the frame: sending a message while a
-/// banner closes both appends a message and grows the list, and a naive
-/// `pixels + delta` would cancel the scroll-to-bottom of that new message.
-/// Clamped so it never overshoots either end of the list.
-double viewportCompensatedScrollOffset({
-  required double pixels,
-  required double viewportDelta,
-  required double maxScrollExtent,
-  required bool atBottom,
-}) {
-  final max = math.max(0.0, maxScrollExtent);
-  if (atBottom) return max;
-  return (pixels + viewportDelta).clamp(0.0, max);
-}
 
 class ChatPage extends ConsumerStatefulWidget {
   const ChatPage({super.key, required this.chatId});
@@ -89,18 +66,6 @@ class _ChatPageState extends ConsumerState<ChatPage>
   // jump to the bottom : only a genuinely new latest message does.
   String? _lastBottomMsgId;
   Timer? _typingCooldown;
-  // Height of the message list's viewport at the previous layout, null until
-  // the first one (which only records). The list is anchored at its TOP (so
-  // pagination can prepend older messages), so anything shrinking the
-  // viewport from below hides the newest messages unless the scroll offset
-  // moves by the same amount. See [_compensateViewportChange].
-  double? _lastViewportHeight;
-
-  /// True between a drag start and the end of the scroll it caused. A
-  /// viewport change during the user's own drag (dismiss-on-drag lets the
-  /// keyboard slide away under the finger) is not compensated: each jumpTo
-  /// would replace the drag activity mid-gesture.
-  bool _userDragging = false;
 
   @override
   void initState() {
@@ -158,80 +123,33 @@ class _ChatPageState extends ConsumerState<ChatPage>
     await ref
         .read(chatRepositoryProvider)
         .markMessagesRead(chatId: widget.chatId, uid: authState.user.id);
-    // Also clear the in-app (bell) notifications tied to this chat, so the
-    // badge decrements when the user opens the conversation.
-    final notifs = ref.read(notificationsProvider).valueOrNull ?? const [];
-    final db = ref.read(firestoreProvider);
-    for (final n in notifs) {
-      if (!n.read && n.chatId == widget.chatId) {
-        // ignore: unawaited_futures : best-effort, fire and forget
-        markNotificationRead(db: db, uid: authState.user.id, notifId: n.id);
-      }
-    }
+    if (!mounted) return;
+    await _clearMessageNotifications(
+      ref.read(notificationsProvider).valueOrNull ?? const [],
+    );
   }
 
-  /// Shifts the message list by exactly the height its viewport lost or
-  /// regained, so the message resting just above the composer stays there
-  /// (the WhatsApp behaviour). Covers the keyboard, the image preview bar,
-  /// the reply and edit banners and the typing indicator alike, because the
-  /// list's own constraints are the source of truth.
-  ///
-  /// Called from the LayoutBuilder around the list, i.e. DURING layout, when
-  /// the scroll position still describes the previous geometry: that is what
-  /// makes `pixels` and `atBottom` reliable. The compensated offset is applied
-  /// after the frame, once `maxScrollExtent` reflects the new geometry. Two
-  /// layout passes in one frame register two callbacks and the last wins,
-  /// which loses the first delta; the next frame compensates again.
-  /// How far from `maxScrollExtent` still counts as "resting at the bottom".
-  /// One logical pixel, i.e. the sub-pixel slack a jumpTo or a fling leaves
-  /// behind: any larger value would treat a user who scrolled up by a hair as
-  /// pinned to the bottom and drag their view down under them.
-  static const double _atBottomTolerance = 1.0;
-
-  /// Forgets the message list's last viewport height. Called from every
-  /// branch that does NOT mount the list (loading, error, empty thread): a
-  /// first measurement after the list comes back would otherwise be compared
-  /// with a height measured before it went away, and shift the view by a
-  /// delta that means nothing.
-  void _forgetViewportHeight() => _lastViewportHeight = null;
-
-  void _compensateViewportChange(double height) {
-    final previous = _lastViewportHeight;
-    _lastViewportHeight = height;
-    if (previous == null || previous == height) return;
-    if (_userDragging) return;
-    if (!_scrollController.hasClients ||
-        !_scrollController.position.hasContentDimensions) {
-      return;
-    }
-    final position = _scrollController.position;
-    final pixelsBefore = position.pixels;
-    final atBottom =
-        pixelsBefore >= position.maxScrollExtent - _atBottomTolerance;
-    final delta = previous - height;
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scrollController.hasClients) return;
-      _scrollController.jumpTo(
-        viewportCompensatedScrollOffset(
-          pixels: pixelsBefore,
-          viewportDelta: delta,
-          maxScrollExtent: _scrollController.position.maxScrollExtent,
-          atBottom: atBottom,
-        ),
-      );
-    });
+  /// The messages are on screen: their notifications have nothing left to say.
+  Future<void> _clearMessageNotifications(List<AppNotification> notifs) async {
+    final authState = ref.read(authNotifierProvider).valueOrNull;
+    if (authState is! AuthAuthenticated || !_threadVisible) return;
+    final seen = [
+      for (final n in notifs)
+        if (n.chatId == widget.chatId && n.type == 'new_message') n.id,
+    ];
+    if (seen.isEmpty) return;
+    await deleteNotifications(
+      db: ref.read(firestoreProvider),
+      uid: authState.user.id,
+      ids: seen,
+    );
   }
 
-  bool _trackUserDrag(ScrollNotification n) {
-    if (n is ScrollStartNotification) _userDragging = n.dragDetails != null;
-    if (n is ScrollEndNotification) _userDragging = false;
-    return false;
-  }
-
+  // The list is reversed, newest first: its start is the bottom of the thread.
   void _scrollToBottom() {
     if (!_scrollController.hasClients) return;
     _scrollController.animateTo(
-      _scrollController.position.maxScrollExtent,
+      0,
       duration: const Duration(milliseconds: 250),
       curve: Curves.easeOut,
     );
@@ -869,6 +787,14 @@ class _ChatPageState extends ConsumerState<ChatPage>
         if (hasUnread) _markRead();
       },
     );
+    // The server writes a message's notification just after the message: it goes as soon as it lands.
+    ref.listen<AsyncValue<List<AppNotification>>>(notificationsProvider, (
+      _,
+      next,
+    ) {
+      final notifs = next.valueOrNull;
+      if (notifs != null) _clearMessageNotifications(notifs);
+    });
     // ModalRoute.of rebuilds this page when it comes back on top: what arrived
     // while a page covered it is read now.
     if (ModalRoute.of(context)?.isCurrent ?? true) {
@@ -943,7 +869,6 @@ class _ChatPageState extends ConsumerState<ChatPage>
           Expanded(
             child: messagesAsync.when(
               loading: () {
-                _forgetViewportHeight();
                 return Center(
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
@@ -952,7 +877,6 @@ class _ChatPageState extends ConsumerState<ChatPage>
                 );
               },
               error: (_, __) {
-                _forgetViewportHeight();
                 return Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -984,7 +908,6 @@ class _ChatPageState extends ConsumerState<ChatPage>
                           .where((m) => !blocked.contains(m.senderId))
                           .toList();
                 if (messages.isEmpty) {
-                  _forgetViewportHeight();
                   if (booking == null) return const _EmptyChat();
                   return ListView(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -1020,63 +943,62 @@ class _ChatPageState extends ConsumerState<ChatPage>
                 final showBookingCard = !hasOlder && booking != null;
                 final headerCount = (hasOlder || showBookingCard) ? 1 : 0;
 
-                return NotificationListener<ScrollNotification>(
-                  onNotification: _trackUserDrag,
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      _compensateViewportChange(constraints.maxHeight);
-                      return ListView.builder(
-                        controller: _scrollController,
-                        keyboardDismissBehavior:
-                            ScrollViewKeyboardDismissBehavior.onDrag,
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                        itemCount: messages.length + headerCount,
-                        itemBuilder: (context, rawIndex) {
-                          if (showBookingCard && rawIndex == 0) {
-                            return ChatBookingCard(booking: booking);
-                          }
-                          if (hasOlder && rawIndex == 0) {
-                            return _LoadOlderButton(
-                              onPressed: () =>
-                                  ref
-                                          .read(
-                                            chatMessageLimitProvider(
-                                              widget.chatId,
-                                            ).notifier,
-                                          )
-                                          .state +=
-                                      chatMessagePageSize,
-                            );
-                          }
-                          final i = rawIndex - headerCount;
-                          final msg = messages[i];
-                          final isMe = msg.senderId == myUid;
-                          // Insert a day separator above the first message of each
-                          // calendar day so multi-day threads stay readable.
-                          final showDaySeparator =
-                              i == 0 ||
-                              date_utils.isDifferentDay(
-                                messages[i - 1].createdAt,
-                                msg.createdAt,
-                              );
-                          final bubble = _MessageBubble(
-                            message: msg,
-                            isMe: isMe,
-                            myUid: myUid,
-                            onLongPress: () => _showMessageActions(msg, isMe),
-                            onReactionTap: (emoji) => _react(msg, emoji),
-                          );
-                          if (!showDaySeparator) return bubble;
-                          return Column(
-                            children: [
-                              _DateSeparator(date: msg.createdAt),
-                              bubble,
-                            ],
-                          );
-                        },
+                // Anchored at the newest message, as messaging apps do: the
+                // thread opens on it and stays on it while images load above
+                // or the keyboard and banners take height from below.
+                final itemCount = messages.length + headerCount;
+                return ListView.builder(
+                  controller: _scrollController,
+                  reverse: true,
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  itemCount: itemCount,
+                  itemBuilder: (context, rawIndex) {
+                    final isHeader =
+                        headerCount == 1 && rawIndex == itemCount - 1;
+                    if (showBookingCard && isHeader) {
+                      return ChatBookingCard(booking: booking);
+                    }
+                    if (hasOlder && isHeader) {
+                      return _LoadOlderButton(
+                        onPressed: () =>
+                            ref
+                                    .read(
+                                      chatMessageLimitProvider(
+                                        widget.chatId,
+                                      ).notifier,
+                                    )
+                                    .state +=
+                                chatMessagePageSize,
                       );
-                    },
-                  ),
+                    }
+                    final i = messages.length - 1 - rawIndex;
+                    final msg = messages[i];
+                    final isMe = msg.senderId == myUid;
+                    // Insert a day separator above the first message of each
+                    // calendar day so multi-day threads stay readable.
+                    final showDaySeparator =
+                        i == 0 ||
+                        date_utils.isDifferentDay(
+                          messages[i - 1].createdAt,
+                          msg.createdAt,
+                        );
+                    final bubble = _MessageBubble(
+                      message: msg,
+                      isMe: isMe,
+                      myUid: myUid,
+                      onLongPress: () => _showMessageActions(msg, isMe),
+                      onReactionTap: (emoji) => _react(msg, emoji),
+                    );
+                    if (!showDaySeparator) return bubble;
+                    return Column(
+                      children: [
+                        _DateSeparator(date: msg.createdAt),
+                        bubble,
+                      ],
+                    );
+                  },
                 );
               },
             ),

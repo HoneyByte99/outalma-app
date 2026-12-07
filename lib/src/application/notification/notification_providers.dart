@@ -67,6 +67,23 @@ Future<void> markAllNotificationsRead({
   await batch.commit();
 }
 
+/// Deletes notifications for good: the owner may, the rules allow it.
+Future<void> deleteNotifications({
+  required FirebaseFirestore db,
+  required String uid,
+  required Iterable<String> ids,
+}) async {
+  final col = FirestoreCollections.notifications(db: db, uid: uid);
+  final list = ids.toList();
+  for (var i = 0; i < list.length; i += 400) {
+    final batch = db.batch();
+    for (final id in list.skip(i).take(400)) {
+      batch.delete(col.doc(id));
+    }
+    await batch.commit();
+  }
+}
+
 /// Best-effort existence probe for a notification's deep-link target, used to
 /// keep a tap from landing on a dead chat/booking screen.
 ///

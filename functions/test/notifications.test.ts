@@ -7,7 +7,12 @@ const tf = functionsTest({ projectId: 'demo-outalma', storageBucket: 'demo-outal
 
 import * as fns from '../src/index';
 import * as admin from 'firebase-admin';
-import { createNotification, resolveDisplayName, titleWithSender } from '../src/notify';
+import {
+  createNotification,
+  resolveDisplayName,
+  titleWithSender,
+  purgeStaleNotifications,
+} from '../src/notify';
 import {
   clearFirestore,
   seedBooking,
@@ -185,6 +190,57 @@ describe('onMessageCreate → notify the other participant', () => {
 
     const chat = await admin.firestore().collection('chats').doc('c1').get();
     expect(chat.data()?.lastMessageAt).toBeTruthy();
+  });
+
+  // Regression 2026-12-07: each message stacked its own notification.
+  it('keeps one unread notification per conversation, showing the latest message', async () => {
+    await seedChat({ participantIds: [customer, provider], customerId: customer });
+    await seedUser(provider, { pushToken: 'tok-prov' });
+
+    await fireMessage({ senderId: customer, text: 'Premier', type: 'text' });
+    await fireMessage({ senderId: customer, text: 'Second', type: 'text' });
+
+    const notifs = await getNotifications(provider);
+    expect(notifs).toHaveLength(1);
+    expect(notifs[0]?.body).toBe('Second');
+    expect(notifs[0]?.read).toBe(false);
+  });
+
+  it('starts a new notification once the previous one was read', async () => {
+    await seedChat({ participantIds: [customer, provider], customerId: customer });
+    await seedUser(provider, { pushToken: 'tok-prov' });
+    await seedNotification(provider, 'old', { chatId: 'c1', read: true, audience: 'provider' });
+
+    await fireMessage({ senderId: customer, text: 'Encore', type: 'text' });
+
+    const notifs = await getNotifications(provider);
+    expect(notifs).toHaveLength(2);
+    expect(notifs.filter((n) => n.read === false).map((n) => n.body)).toEqual(['Encore']);
+  });
+});
+
+describe('purgeStaleNotifications', () => {
+  const day = 24 * 60 * 60 * 1000;
+  const at = (daysAgo: number) => admin.firestore.Timestamp.fromMillis(Date.now() - daysAgo * day);
+
+  it('drops read notifications after a month and any after three, keeps the rest', async () => {
+    await seedNotification(customer, 'readOld', { read: true, createdAt: at(31) });
+    await seedNotification(customer, 'readRecent', { read: true, createdAt: at(5) });
+    await seedNotification(customer, 'unreadMid', { read: false, createdAt: at(60) });
+    await seedNotification(provider, 'unreadAncient', { read: false, createdAt: at(91) });
+
+    const deleted = await purgeStaleNotifications();
+
+    expect(deleted).toBe(2);
+    const left = [
+      ...(await getNotifications(customer)),
+      ...(await getNotifications(provider)),
+    ].map((n) => n.body + (n.read ? ':read' : ''));
+    expect(left).toHaveLength(2);
+    const ids = (
+      await admin.firestore().collectionGroup('items').get()
+    ).docs.map((d) => d.id).sort();
+    expect(ids).toEqual(['readRecent', 'unreadMid']);
   });
 });
 
