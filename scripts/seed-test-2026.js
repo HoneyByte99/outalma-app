@@ -65,6 +65,16 @@ async function createOnce(ref, data, label) {
   return true;
 }
 
+// Rewrites the listed fields of an existing document when they differ.
+async function syncFields(ref, want, fields, label) {
+  const have = (await ref.get()).data() || {};
+  const patch = {};
+  for (const f of fields) if (want[f] !== undefined && JSON.stringify(have[f]) !== JSON.stringify(want[f])) patch[f] = want[f];
+  if (!Object.keys(patch).length) return;
+  bump(label);
+  if (!DRY) await ref.update(patch);
+}
+
 const slug = (name) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '');
 
@@ -137,31 +147,31 @@ const ADDRESSES = {
 
 const NEW_SERVICES = (ahmed, pierre) => [
   {
-    id: 't26_svc_ahmed_jardin', providerId: ahmed, categoryId: 'jardinage',
-    title: 'Entretien de jardin et arrosage',
-    description: 'Tonte, taille des haies, désherbage et arrosage. Je viens avec mon matériel et j\'emporte les déchets verts.',
-    priceType: 'hourly', price: 4000, photos: ['https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=900&q=80'],
+    id: 't26_svc_ahmed_jardin', providerId: ahmed, categoryId: 'cuisine',
+    title: 'Cuisine sénégalaise pour la semaine',
+    description: 'Je cuisine chez vous les plats de la semaine, mis en boîtes et étiquetés. Courses possibles la veille.',
+    priceType: 'hourly', price: 3500, photos: ['seed/services/cuisine_01.jpg'],
     serviceZones: [{ label: 'Dakar Almadies', lat: 14.7448, lng: -17.5167, radiusKm: 15 }],
   },
   {
-    id: 't26_svc_ahmed_peinture', providerId: ahmed, categoryId: 'peinture',
-    title: 'Peinture intérieure, chambre ou salon',
-    description: 'Préparation des murs, deux couches, protection des meubles et des sols. Devis sur photo.',
-    priceType: 'fixed', price: 45000, photos: ['https://images.unsplash.com/photo-1562259949-e8e7689d7828?w=900&q=80'],
+    id: 't26_svc_ahmed_peinture', providerId: ahmed, categoryId: 'repassage',
+    title: 'Repassage à domicile, chemises et boubous',
+    description: 'Repassage soigné du linge de la famille, tenues de fête comprises, pliage et rangement.',
+    priceType: 'hourly', price: 2200, photos: ['seed/services/repassage_01.jpg'],
     serviceZones: [{ label: 'Dakar Mermoz', lat: 14.7086, lng: -17.4741, radiusKm: 12 }],
   },
   {
-    id: 't26_svc_pierre_plomberie', providerId: pierre, categoryId: 'plomberie',
-    title: 'Fuite, robinet, chasse d\'eau',
-    description: 'Dépannage plomberie dans la journée : fuites, robinets, chasses d\'eau, chauffe-eau. Pièces au prix coûtant.',
-    priceType: 'hourly', price: 6000, photos: ['https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?w=900&q=80'],
+    id: 't26_svc_pierre_plomberie', providerId: pierre, categoryId: 'menage',
+    title: 'Ménage de bureaux et d\'appartements',
+    description: 'Ménage régulier ou ponctuel, bureaux et logements. Je m\'adapte à vos horaires, même tôt le matin.',
+    priceType: 'hourly', price: 3000, photos: ['https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=900&q=80'],
     serviceZones: [{ label: 'Dakar Plateau', lat: 14.6681, lng: -17.4387, radiusKm: 15 }],
   },
   {
-    id: 't26_svc_pierre_elec', providerId: pierre, categoryId: 'electricite',
-    title: 'Électricité : prises, éclairage, tableau',
-    description: 'Pose de prises et de luminaires, recherche de panne, mise aux normes du tableau électrique.',
-    priceType: 'hourly', price: 7000, photos: ['https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=900&q=80'],
+    id: 't26_svc_pierre_elec', providerId: pierre, categoryId: 'gardeEnfants',
+    title: 'Garde d\'enfants le mercredi et le samedi',
+    description: 'Sorties au parc, jeux, goûter et devoirs. Papa de trois enfants, patient et ponctuel.',
+    priceType: 'hourly', price: 2000, photos: ['https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?w=900&q=80'],
     serviceZones: [{ label: 'Dakar Sacré-Coeur', lat: 14.7104, lng: -17.4611, radiusKm: 15 }],
   },
 ];
@@ -171,16 +181,24 @@ const NEW_SERVICES = (ahmed, pierre) => [
 // ---------------------------------------------------------------------------
 
 const PHOTO = (id) => `https://images.unsplash.com/${id}?w=900&q=80`;
+// Only the four categories the app shows during the MVP (CategoryId.visibleInClientFilter), two listings each.
 const CATALOGUE = {
-  menage: { title: 'Ménage complet à domicile', desc: 'Sols, cuisine, sanitaires et poussières. Produits fournis sur demande.', price: 2500, type: 'hourly', photo: PHOTO('photo-1581578731548-c64695cc6952') },
-  repassage: { title: 'Repassage et pliage du linge', desc: 'Repassage soigné, chemises et linge de maison, rangement compris.', price: 2000, type: 'hourly', photo: 'seed/services/repassage_01.jpg' },
-  cuisine: { title: 'Cuisine familiale à domicile', desc: 'Thiéboudienne, yassa, mafé : repas de la semaine préparés chez vous.', price: 3000, type: 'hourly', photo: 'seed/services/cuisine_01.jpg' },
-  gardeEnfants: { title: 'Garde d\'enfants et aide aux devoirs', desc: 'Garde après l\'école, goûter, devoirs et coucher. Expérience avec les petits.', price: 1800, type: 'hourly', photo: PHOTO('photo-1503454537195-1dcabb73ffb9') },
-  jardinage: { title: 'Entretien du jardin', desc: 'Tonte, taille, désherbage et arrosage, déchets verts emportés.', price: 3500, type: 'hourly', photo: PHOTO('photo-1416879595882-3373a0480b5b') },
-  plomberie: { title: 'Plomberie et dépannage', desc: 'Fuites, robinets, chasses d\'eau et chauffe-eau, intervention rapide.', price: 6000, type: 'hourly', photo: PHOTO('photo-1607472586893-edb57bdc0e39') },
-  electricite: { title: 'Petits travaux d\'électricité', desc: 'Prises, luminaires, recherche de panne et tableau électrique.', price: 6500, type: 'hourly', photo: PHOTO('photo-1621905251189-08b45d6a269e') },
-  peinture: { title: 'Peinture d\'une pièce', desc: 'Murs et plafonds, deux couches, protection des meubles comprise.', price: 40000, type: 'fixed', photo: PHOTO('photo-1562259949-e8e7689d7828') },
-  bricolage: { title: 'Montage de meubles et petites réparations', desc: 'Meubles en kit, étagères, rideaux, portes qui frottent.', price: 5000, type: 'fixed', photo: PHOTO('photo-1504148455328-c376907d081c') },
+  menage: [
+    { title: 'Ménage complet à domicile', desc: 'Sols, cuisine, sanitaires et poussières. Produits fournis sur demande.', price: 2500, type: 'hourly', photo: PHOTO('photo-1581578731548-c64695cc6952') },
+    { title: 'Grand ménage et vitres', desc: 'Ménage de fond, vitres, placards et terrasse, idéal avant une arrivée ou un départ.', price: 15000, type: 'fixed', photo: PHOTO('photo-1581578731548-c64695cc6952') },
+  ],
+  repassage: [
+    { title: 'Repassage et pliage du linge', desc: 'Repassage soigné, chemises et linge de maison, rangement compris.', price: 2000, type: 'hourly', photo: 'seed/services/repassage_01.jpg' },
+    { title: 'Linge repassé dans la journée', desc: 'Je passe le matin, votre linge est repassé et rangé le soir même. Boubous et tenues de fête bienvenus.', price: 2500, type: 'hourly', photo: 'seed/services/repassage_01.jpg' },
+  ],
+  cuisine: [
+    { title: 'Cuisine familiale à domicile', desc: 'Thiéboudienne, yassa, mafé : repas de la semaine préparés chez vous.', price: 3000, type: 'hourly', photo: 'seed/services/cuisine_01.jpg' },
+    { title: 'Repas de fête et réceptions', desc: 'Baptêmes, anniversaires, Tabaski : menus pour 10 à 40 personnes, courses comprises sur devis.', price: 35000, type: 'fixed', photo: 'seed/services/cuisine_01.jpg' },
+  ],
+  gardeEnfants: [
+    { title: 'Garde d\'enfants et aide aux devoirs', desc: 'Garde après l\'école, goûter, devoirs et coucher. Expérience avec les petits.', price: 1800, type: 'hourly', photo: PHOTO('photo-1503454537195-1dcabb73ffb9') },
+    { title: 'Baby-sitting en soirée', desc: 'Garde du soir et du week-end, repas des enfants et coucher. Références sur demande.', price: 2000, type: 'hourly', photo: PHOTO('photo-1503454537195-1dcabb73ffb9') },
+  ],
 };
 const CATS = Object.keys(CATALOGUE);
 const PLACES = [
@@ -250,7 +268,7 @@ async function history() {
       .map((d) => ({ id: d.id, categoryId: d.get('categoryId') }));
     for (let k = own.length; k < 2; k++) {
       const cat = pick(CATS, i * 2 + k);
-      const c = CATALOGUE[cat];
+      const c = pick(CATALOGUE[cat], i);
       const id = `h26_svc_${u.uid}_${k}`;
       await createOnce(db.collection('services').doc(id), {
         providerId: u.uid, categoryId: cat, title: c.title, description: c.desc, priceType: c.type, price: c.price,
@@ -361,6 +379,89 @@ async function history() {
   if (!DRY) await writer.close();
 }
 
+// Older seeds predate the MVP catalogue and the booking contract: listings in hidden categories,
+// bookings on another provider's listing, accepted ones without a chat, reviews filed under the wrong category.
+async function alignToMvp() {
+  const MVP = Object.keys(CATALOGUE);
+  const services = (await db.collection('services').get()).docs;
+  const catOf = new Map(services.map((d) => [d.id, d.get('categoryId')]));
+  const byProvider = {};
+  for (const d of services) (byProvider[d.get('providerId')] ??= []).push(d);
+  let k = 0;
+  for (const docs of Object.values(byProvider)) {
+    const used = new Set(docs.map((d) => d.get('categoryId')).filter((c) => MVP.includes(c)));
+    for (const d of docs) {
+      if (MVP.includes(d.get('categoryId'))) continue;
+      const cat = MVP.find((c) => !used.has(c)) ?? pick(MVP, k);
+      const c = pick(CATALOGUE[cat], k++);
+      used.add(cat);
+      catOf.set(d.id, cat);
+      bump('services moved to MVP');
+      if (!DRY) await d.ref.update({ categoryId: cat, title: c.title, description: c.desc, priceType: c.type, price: c.price, photos: [c.photo], updatedAt: FieldValue.serverTimestamp() });
+    }
+  }
+  const mine = {};
+  for (const d of services) if (MVP.includes(catOf.get(d.id)) && d.get('published') !== false) (mine[d.get('providerId')] ??= []).push(d.id);
+
+  const chats = new Set((await db.collection('chats').select().get()).docs.map((d) => d.id));
+  const writer = db.bulkWriter();
+  const serviceOfBooking = new Map();
+  const bookings = new Map();
+  let i = 0;
+  for (const b of (await db.collection('bookings').get()).docs) {
+    const x = b.data();
+    const patch = {};
+    const own = mine[x.providerId] || [];
+    i++;
+    if (own.length && !own.includes(x.serviceId)) patch.serviceId = pick(own, i);
+    const created = x.createdAt.toMillis();
+    const slot = x.scheduledAt ? x.scheduledAt.toMillis() : created + 2 * DAY;
+    const answered = Timestamp.fromMillis(created + Math.max(0, Math.min(2 * HOUR, (slot - created) / 2)));
+    const place = pick(PLACES, i);
+    if (!x.addressSnapshot) patch.addressSnapshot = { address: `Villa ${10 + (i % 90)}, ${place[0]}`, lat: place[1], lng: place[2] };
+    if (!x.requestMessage) patch.requestMessage = pick(REQUESTS, i);
+    if (x.schedule === undefined) patch.schedule = null;
+    if (x.reminded24h === undefined) patch.reminded24h = slot < now + DAY;
+    if (x.reminded1h === undefined) patch.reminded1h = slot < now + HOUR;
+    const live = ['accepted', 'in_progress', 'done'].includes(x.status);
+    if (live && !x.acceptedAt) patch.acceptedAt = answered;
+    if (['in_progress', 'done'].includes(x.status) && !x.startedAt) patch.startedAt = Timestamp.fromMillis(slot);
+    if (x.status === 'done' && !x.doneAt) patch.doneAt = Timestamp.fromMillis(slot + 3 * HOUR);
+    if (x.status === 'rejected' && !x.rejectedAt) patch.rejectedAt = answered;
+    if (x.status === 'cancelled' && !x.cancelledBy) Object.assign(patch, { cancelledBy: 'client', cancelReason: 'Je ne suis plus disponible ce jour-là.' });
+    if (x.status === 'cancelled' && !x.cancelledAt) patch.cancelledAt = answered;
+    if (live && !(x.chatId && chats.has(x.chatId))) {
+      const chat = db.collection('chats').doc('chat_' + b.id);
+      const accepted = (patch.acceptedAt || x.acceptedAt).toMillis();
+      const t0 = accepted + 15 * 60 * 1000;
+      patch.chatId = chat.id;
+      bump('chats added');
+      if (!DRY) {
+        writer.set(chat, { bookingId: b.id, participantIds: [x.customerId, x.providerId], customerId: x.customerId, providerId: x.providerId,
+          createdAt: Timestamp.fromMillis(accepted), lastMessageAt: Timestamp.fromMillis(t0 + (CHAT.length - 1) * 7 * 60 * 1000) });
+        CHAT.forEach(([who, text], m) => writer.set(chat.collection('messages').doc('m' + m), {
+          chatId: chat.id, senderId: who === 'c' ? x.customerId : x.providerId, type: 'text', text, mediaUrl: null,
+          readBy: [x.customerId, x.providerId], createdAt: Timestamp.fromMillis(t0 + m * 7 * 60 * 1000) }));
+      }
+    }
+    serviceOfBooking.set(b.id, patch.serviceId || x.serviceId);
+    bookings.set(b.id, x);
+    if (Object.keys(patch).length) { bump('bookings repaired'); if (!DRY) writer.update(b.ref, patch); }
+  }
+
+  for (const r of (await db.collection('reviews').get()).docs) {
+    const x = r.data();
+    const b = bookings.get(x.bookingId);
+    if (!b) continue;
+    const patch = {};
+    const cat = catOf.get(serviceOfBooking.get(x.bookingId));
+    if (cat && x.categoryId !== cat) patch.categoryId = cat;
+    if (!x.reviewerRole) patch.reviewerRole = x.reviewerId === b.customerId ? 'client' : 'provider';
+    if (Object.keys(patch).length) { bump('reviews repaired'); if (!DRY) writer.update(r.ref, patch); }
+  }
+  if (!DRY) await writer.close();
+}
+
 // Provider aggregates rebuilt from the reviews, with the server's own rule.
 async function recomputeRatings() {
   const bookings = new Map((await db.collection('bookings').get()).docs.map((d) => [d.id, d.data()]));
@@ -405,12 +506,16 @@ async function main() {
     }
   }
   const profiles = {
-    [ahmed]: { bio: 'Jardinier et peintre à Dakar depuis 10 ans. Travail propre, matériel fourni.', serviceArea: 'Dakar' },
-    [pierre]: { bio: 'Plombier électricien, 12 ans de métier. Dépannage dans la journée à Dakar.', serviceArea: 'Dakar' },
+    [ahmed]: { bio: 'Cuisinier à domicile à Dakar depuis 10 ans, je repasse aussi le linge de la maison.', serviceArea: 'Dakar' },
+    [pierre]: { bio: 'Ménage et garde d\'enfants à Dakar, 12 ans d\'expérience, disponible tôt le matin.', serviceArea: 'Dakar' },
   };
   for (const [uid, p] of Object.entries(profiles)) {
     const ref = db.collection('providers').doc(uid);
     const snap = await ref.get();
+    if (snap.exists && snap.get('bio') && snap.get('bio') !== p.bio && /jardin|plomb|peint|lectri/i.test(snap.get('bio'))) {
+      bump('provider bios');
+      if (!DRY) await ref.update({ bio: p.bio });
+    }
     if (snap.exists && !snap.get('bio')) {
       bump('provider bios');
       if (!DRY) await ref.set({ ...p, workingHourStart: 8, workingHourEnd: 19, active: true }, { merge: true });
@@ -423,10 +528,11 @@ async function main() {
 
   for (const s of NEW_SERVICES(ahmed, pierre)) {
     const { id, ...data } = s;
-    await createOnce(db.collection('services').doc(id), {
+    const ref = db.collection('services').doc(id);
+    if (!(await createOnce(ref, {
       ...data, published: true, extraTasks: [], pricingSchema: 2,
       createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
-    }, 'services');
+    }, 'services'))) await syncFields(ref, data, ['categoryId', 'title', 'description', 'priceType', 'price', 'photos'], 'scenario texts');
   }
 
   const serviceOf = async (uid, fallback) => {
@@ -437,8 +543,8 @@ async function main() {
   const svc = {
     [marie]: await serviceOf(marie),
     [fatou]: await serviceOf(fatou),
-    [ahmed]: { id: 't26_svc_ahmed_jardin', categoryId: 'jardinage' },
-    [pierre]: { id: 't26_svc_pierre_plomberie', categoryId: 'plomberie' },
+    [ahmed]: { id: 't26_svc_ahmed_jardin', categoryId: 'cuisine' },
+    [pierre]: { id: 't26_svc_pierre_plomberie', categoryId: 'menage' },
   };
   for (const uid of [marie, fatou]) if (!svc[uid]) throw new Error('No service for ' + names[uid]);
 
@@ -446,23 +552,23 @@ async function main() {
   const bookings = [
     { id: 't26_req_1', c: sophie, p: marie, status: 'requested', when: at(2, 10), addr: 'sacreCoeur', msg: 'Bonjour, ménage complet d\'un F3 avant l\'arrivée de ma famille.' },
     { id: 't26_req_2', c: mamadou, p: marie, status: 'requested', when: at(3, 15), addr: 'mermoz', msg: 'Pouvez-vous garder mes deux enfants de 15h à 19h ?' },
-    { id: 't26_req_3', c: sophie, p: ahmed, status: 'requested', when: at(1, 9), addr: 'almadies', msg: 'Le jardin a besoin d\'une bonne taille, environ 200 m².' },
+    { id: 't26_req_3', c: sophie, p: ahmed, status: 'requested', when: at(1, 9), addr: 'almadies', msg: 'Repas pour douze personnes samedi midi, thiéboudienne et bissap.' },
     { id: 't26_req_4', c: mamadou, p: fatou, status: 'requested', when: at(4, 11), addr: 'ouakam', msg: 'Repassage d\'une semaine de linge pour quatre personnes.' },
     { id: 't26_acc_now', c: sophie, p: marie, status: 'accepted', when: Timestamp.fromMillis(Math.ceil((now + HOUR / 2) / HOUR) * HOUR), addr: 'sacreCoeur', msg: 'Ménage de la cuisine et des sanitaires.', chat: true },
-    { id: 't26_acc_later', c: mamadou, p: pierre, status: 'accepted', when: at(2, 9), addr: 'plateau', msg: 'Fuite sous l\'évier de la cuisine.', chat: true },
+    { id: 't26_acc_later', c: mamadou, p: pierre, status: 'accepted', when: at(2, 9), addr: 'plateau', msg: 'Ménage complet avant un déménagement, trois pièces.', chat: true },
     { id: 't26_prog_1', c: sophie, p: fatou, status: 'in_progress', when: ago(2 * HOUR), startedAt: ago(90 * 60 * 1000), addr: 'sacreCoeur', msg: 'Repassage et rangement du linge.', chat: true },
     { id: 't26_prog_2', c: mamadou, p: marie, status: 'in_progress', when: ago(3 * HOUR), startedAt: ago(3 * HOUR), addr: 'mermoz', msg: 'Garde des enfants pour l\'après-midi.', chat: true },
     { id: 't26_done_fresh_1', c: sophie, p: marie, status: 'done', when: ago(DAY + 4 * HOUR), doneAt: ago(DAY), addr: 'sacreCoeur', msg: 'Grand ménage du salon.', chat: true },
-    { id: 't26_done_fresh_2', c: mamadou, p: ahmed, status: 'done', when: ago(2 * DAY + 5 * HOUR), doneAt: ago(2 * DAY), addr: 'almadies', msg: 'Tonte et taille des haies.', chat: true },
-    { id: 't26_done_1', c: sophie, p: pierre, status: 'done', when: fixed('2026-11-20T10:00:00Z'), doneAt: fixed('2026-11-20T13:00:00Z'), addr: 'sacreCoeur', msg: 'Le chauffe-eau ne chauffe plus.', chat: true,
-      reviews: [[5, 'Pierre a trouvé la panne en dix minutes et a tout expliqué. Je recommande.'], [5, 'Cliente très accueillante, accès facile, paiement sans souci.']] },
+    { id: 't26_done_fresh_2', c: mamadou, p: ahmed, status: 'done', when: ago(2 * DAY + 5 * HOUR), doneAt: ago(2 * DAY), addr: 'almadies', msg: 'Cuisine de la semaine pour quatre personnes.', chat: true },
+    { id: 't26_done_1', c: sophie, p: pierre, status: 'done', when: fixed('2026-11-20T10:00:00Z'), doneAt: fixed('2026-11-20T13:00:00Z'), addr: 'sacreCoeur', msg: 'Grand ménage de fin d\'année, vitres comprises.', chat: true,
+      reviews: [[5, 'Pierre a été rapide et méticuleux, l\'appartement brille. Je recommande.'], [5, 'Cliente très accueillante, accès facile, paiement sans souci.']] },
     { id: 't26_done_2', c: mamadou, p: fatou, status: 'done', when: fixed('2026-11-10T09:00:00Z'), doneAt: fixed('2026-11-10T12:00:00Z'), addr: 'ouakam', msg: 'Ménage et repassage.', chat: true,
       reviews: [[4, 'Travail soigné, un peu de retard à l\'arrivée.'], [5, 'Très bon contact, consignes claires.']] },
-    { id: 't26_done_3', c: sophie, p: ahmed, status: 'done', when: fixed('2026-10-15T08:00:00Z'), doneAt: fixed('2026-10-15T12:00:00Z'), addr: 'almadies', msg: 'Remise en état du jardin après la saison des pluies.', chat: true,
-      reviews: [[5, 'Jardin méconnaissable, Ahmed est très soigneux.']] },
-    { id: 't26_rej_1', c: mamadou, p: pierre, status: 'rejected', when: at(5, 16), addr: 'plateau', msg: 'Installation d\'un climatiseur.', rejectReason: 'Je ne pose pas de climatiseurs, désolé.' },
+    { id: 't26_done_3', c: sophie, p: ahmed, status: 'done', when: fixed('2026-10-15T08:00:00Z'), doneAt: fixed('2026-10-15T12:00:00Z'), addr: 'almadies', msg: 'Repas du baptême de ma nièce, trente personnes.', chat: true,
+      reviews: [[5, 'Repas délicieux, tous les invités ont adoré. Ahmed est très organisé.']] },
+    { id: 't26_rej_1', c: mamadou, p: pierre, status: 'rejected', when: at(5, 16), addr: 'plateau', msg: 'Garde de nuit de mon fils pendant une semaine.', rejectReason: 'Je ne fais pas de garde de nuit, désolé.' },
     { id: 't26_can_1', c: sophie, p: fatou, status: 'cancelled', when: at(6, 10), addr: 'sacreCoeur', msg: 'Ménage hebdomadaire.', chat: true, cancelledBy: 'client', cancelReason: 'Je serai en déplacement cette semaine.' },
-    { id: 't26_exp_1', c: mamadou, p: ahmed, status: 'cancelled', when: ago(3 * DAY), addr: 'mermoz', msg: 'Arrosage pendant mes vacances.', cancelledBy: 'system', cancelReason: 'expired' },
+    { id: 't26_exp_1', c: mamadou, p: ahmed, status: 'cancelled', when: ago(3 * DAY), addr: 'mermoz', msg: 'Repassage du linge en rentrant de vacances.', cancelledBy: 'system', cancelReason: 'expired' },
   ];
 
   const CHAT_LINES = [
@@ -486,7 +592,7 @@ async function main() {
       ...(b.rejectReason ? { rejectReason: b.rejectReason, rejectedAt: Timestamp.fromMillis(created.toMillis() + 2 * HOUR) } : {}),
       ...(b.cancelledBy ? { cancelledBy: b.cancelledBy, cancelReason: b.cancelReason, cancelledAt: b.cancelledBy === 'system' ? b.when : ago(HOUR) } : {}),
     };
-    await createOnce(ref, doc, 'bookings');
+    if (!(await createOnce(ref, doc, 'bookings'))) await syncFields(ref, doc, ['serviceId', 'requestMessage', 'rejectReason'], 'scenario texts');
 
     if (accepted && b.chat) {
       const chatRef = db.collection('chats').doc('chat_' + b.id);
@@ -517,7 +623,7 @@ async function main() {
         rating, comment, categoryId: svc[b.p].categoryId, hidden: false,
         createdAt: Timestamp.fromMillis(b.doneAt.toMillis() + (i + 1) * 3 * HOUR),
       };
-      if ((await reviewRef.get()).exists) continue;
+      if ((await reviewRef.get()).exists) { await syncFields(reviewRef, review, ['comment', 'categoryId'], 'scenario texts'); continue; }
       bump('reviews');
       if (DRY) continue;
       await db.runTransaction(async (tx) => {
@@ -535,7 +641,7 @@ async function main() {
   const notes = [
     [marie, 'provider', 'booking_requested', 'Nouvelle demande', 'Sophie demande un ménage dans deux jours.', 't26_req_1', false],
     [marie, 'provider', 'booking_requested', 'Nouvelle demande', 'Mamadou demande une garde d\'enfants.', 't26_req_2', false],
-    [ahmed, 'provider', 'booking_requested', 'Nouvelle demande', 'Sophie demande un entretien de jardin demain.', 't26_req_3', false],
+    [ahmed, 'provider', 'booking_requested', 'Nouvelle demande', 'Sophie demande un repas pour samedi.', 't26_req_3', false],
     [fatou, 'provider', 'booking_requested', 'Nouvelle demande', 'Mamadou demande du repassage.', 't26_req_4', false],
     [sophie, 'client', 'booking_accepted', 'Demande acceptée', 'Marie a accepté votre demande de ménage.', 't26_acc_now', false],
     [mamadou, 'client', 'booking_accepted', 'Demande acceptée', 'Pierre a accepté votre demande.', 't26_acc_later', true],
@@ -545,13 +651,16 @@ async function main() {
     [pierre, 'provider', 'review_received', 'Nouvel avis', 'Sophie vous a laissé 5 étoiles.', 't26_done_1', true],
   ];
   for (const [i, [uid, audience, type, title, body, bookingId, read]] of notes.entries()) {
-    await createOnce(db.collection('notifications').doc(uid).collection('items').doc('t26_n' + i), {
+    const nref = db.collection('notifications').doc(uid).collection('items').doc('t26_n' + i);
+    const ndoc = {
       type, title, body, bookingId, chatId: null, audience, senderId: null, senderName: null, read,
       createdAt: Timestamp.fromMillis(now - (notes.length - i) * 20 * 60 * 1000),
-    }, 'notifications');
+    };
+    if (!(await createOnce(nref, ndoc, 'notifications'))) await syncFields(nref, ndoc, ['body'], 'scenario texts');
   }
 
   await history();
+  await alignToMvp();
   await recomputeRatings();
 
   console.log(counts);
