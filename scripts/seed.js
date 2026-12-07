@@ -71,7 +71,7 @@ async function upsertDoc(collection, id, data) {
 // Test accounts
 // ---------------------------------------------------------------------------
 
-const TEST_PASSWORD = 'outalma2024!';
+const TEST_PASSWORD = 'outalma2026!';
 
 const users = [
   // Clients
@@ -367,7 +367,7 @@ async function main() {
   // 5. Print test credentials
   console.log('\n' + '─'.repeat(60));
   console.log('✅  Seed complete!\n');
-  console.log('TEST CREDENTIALS (password: outalma2024!)');
+  console.log('TEST CREDENTIALS (password: outalma2026!)');
   console.log('─'.repeat(60));
   console.log('CLIENTS');
   console.log(`  Sophie Martin  → client1@outalma.test`);
