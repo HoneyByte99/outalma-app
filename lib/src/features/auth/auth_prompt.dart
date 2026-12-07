@@ -1,10 +1,14 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../app/app_spacing.dart';
 import '../../app/app_theme.dart';
 import '../../app/router.dart';
+import '../../application/auth/auth_providers.dart';
+import '../../application/auth/auth_state.dart';
 import '../shared/app_sheet.dart';
 
 /// Carries the current `?redirect=` target onto another auth route, so hopping
@@ -14,6 +18,23 @@ String authRouteWithRedirect(BuildContext context, String base) {
   final redirect = GoRouterState.of(context).uri.queryParameters['redirect'];
   if (redirect == null || redirect.isEmpty) return base;
   return Uri(path: base, queryParameters: {'redirect': redirect}).toString();
+}
+
+/// Leaves an auth screen once a session opens. The router redirect alone misses
+/// it when the screen was pushed (home's "Se connecter"): go_router does not
+/// redirect pushed routes, and the visitor stayed on a form already signed in.
+void leaveAuthScreenOnSignIn(WidgetRef ref, BuildContext context) {
+  ref.listen<AsyncValue<AuthState>>(authNotifierProvider, (prev, next) {
+    if (next.valueOrNull is! AuthAuthenticated ||
+        prev?.valueOrNull is AuthAuthenticated) {
+      return;
+    }
+    // The pair just worked: hand it to Apple Passwords before the form goes.
+    TextInput.finishAutofillContext();
+    if (GoRouter.maybeOf(context) == null) return;
+    final target = RouterNotifier.postAuthTarget(GoRouterState.of(context).uri);
+    context.go(target ?? AppRoutes.home);
+  });
 }
 
 /// Invitation shown when a visitor with no account triggers a gated action.

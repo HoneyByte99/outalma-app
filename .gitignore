@@ -98,3 +98,4 @@ outalma_beta_invite.html
 
 # Dummy secrets for the local Functions emulator (docs/local-emulators.md)
 functions/.secret.local
+.firebase/

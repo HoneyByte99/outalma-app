@@ -262,6 +262,7 @@ class _SignInPageState extends ConsumerState<SignInPage>
 
   @override
   Widget build(BuildContext context) {
+    leaveAuthScreenOnSignIn(ref, context);
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
 

@@ -277,8 +277,8 @@ class RouterNotifier extends ChangeNotifier {
   /// back the original would mean approving a value on one spelling of itself
   /// and then shipping another, and would leave native (which folds nothing)
   /// and web (which folds everything) resolving one redirect to two different
-  /// places. Returns null when there is nothing safe to resume.
-  @visibleForTesting
+  /// places. Returns null when there is nothing safe to resume. Also used by
+  /// the auth screens, which leave by themselves when they were pushed.
   static String? postAuthTarget(Uri uri) {
     final target = uri.queryParameters['redirect'];
     if (target == null) return null;
