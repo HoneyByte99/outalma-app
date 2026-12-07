@@ -581,7 +581,8 @@ void main() {
       final notifier = await notifierOf(makeContainer());
 
       expect(await notifier.completeEmailVerification('oob-code'), isTrue);
-      verify(() => user.reload()).called(1);
+      // At least once: with no profile on file the session check reloads too.
+      verify(() => user.reload()).called(greaterThanOrEqualTo(1));
     });
 
     test(

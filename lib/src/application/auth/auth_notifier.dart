@@ -152,6 +152,10 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
         }
       }
       if (lastError != null) throw lastError;
+      if (appUser == null && await _sessionIsGone(firebaseUser)) {
+        await ref.read(firebaseAuthProvider).signOut();
+        return const AuthUnauthenticated();
+      }
       if (appUser == null) {
         // Defensive: phone signups and email magic-link signups both create
         // the Firestore user doc through dedicated paths (Cloud Function or
@@ -172,7 +176,30 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       return AuthAuthenticated(appUser);
     } catch (e, st) {
       debugPrint('[AuthNotifier] _resolveState error: $e\n$st');
+      // A profile the rules refuse will not load on a retry either: drop the
+      // session too, so Firebase and the app agree that nobody is signed in.
+      if (e is FirebaseException && e.code == 'permission-denied') {
+        await ref.read(firebaseAuthProvider).signOut();
+      }
       return const AuthUnauthenticated();
+    }
+  }
+
+  /// True when the server no longer knows this session's account (deleted or
+  /// disabled). A network failure is not proof of anything: false.
+  Future<bool> _sessionIsGone(User firebaseUser) async {
+    try {
+      await firebaseUser.reload();
+      return false;
+    } on FirebaseAuthException catch (e) {
+      return const {
+        'user-not-found',
+        'user-disabled',
+        'user-token-expired',
+        'invalid-user-token',
+      }.contains(e.code);
+    } catch (_) {
+      return false;
     }
   }
 

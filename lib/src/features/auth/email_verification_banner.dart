@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app/app_theme.dart';
 import '../../application/auth/auth_providers.dart';
+import '../../application/auth/auth_state.dart';
 
 /// Non-blocking nudge shown to email/password users whose address is not yet
 /// verified. Tapping "Resend" dispatches a fresh verification email.
@@ -65,8 +66,14 @@ class _EmailVerificationBannerState
 
   @override
   Widget build(BuildContext context) {
+    // Only for the account the app shows: a Firebase session the app did not
+    // accept (deleted account, unreadable profile) must not ask for anything.
+    final auth = ref.watch(authNotifierProvider).valueOrNull;
+    if (auth is! AuthAuthenticated) return const SizedBox.shrink();
     final user = _currentUser();
-    if (!_isUnverifiedEmailUser(user)) return const SizedBox.shrink();
+    if (user?.uid != auth.user.id || !_isUnverifiedEmailUser(user)) {
+      return const SizedBox.shrink();
+    }
 
     final oc = context.oc;
     final l10n = AppLocalizations.of(context)!;
