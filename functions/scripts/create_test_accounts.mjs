@@ -34,13 +34,13 @@ const db   = getFirestore();
 // ---------- account definitions ----------
 const TEST_ACCOUNTS = [
   {
-    email:       'admin.test@outalma-test.dev',
+    email:       'admin@outalma.test',
     password:    'OutalmaAdmin2026!',
     displayName: 'Admin Test',
     claims:      { admin: true, role: 'admin' },
   },
   {
-    email:       'mod.test@outalma-test.dev',
+    email:       'moderateur@outalma.test',
     password:    'OutalmaMod2026!',
     displayName: 'Moderator Test',
     claims:      { moderator: true, role: 'moderator' },

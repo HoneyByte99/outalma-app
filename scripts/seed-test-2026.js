@@ -1,6 +1,6 @@
-// Test data for outalmaservice-d1e59: seed passwords, and one booking in every state for the outalma.test accounts, dated around the run.
+// Test data for outalmaservice-d1e59: every seed account as prenom.nom@outalma.test with one password, both roles, a 2026 history and bookings in every state around the run.
 // Usage from the app folder: node scripts/seed-test-2026.js [--dry-run]. Credentials: GOOGLE_APPLICATION_CREDENTIALS, scripts/service-account.json or gcloud.
-// Safe to re-run: fixed t26_ ids, existing documents are left alone.
+// Safe to re-run: fixed t26_ and h26_ ids, existing documents are left alone, provider ratings are recomputed from the reviews.
 
 const fs = require('fs');
 const path = require('path');
@@ -33,8 +33,12 @@ function connect() {
 const { auth, db } = connect();
 
 const TEST_PASSWORDS = {
-  'admin.test@outalma-test.dev': 'OutalmaAdmin2026!',
-  'mod.test@outalma-test.dev': 'OutalmaMod2026!',
+  'admin@outalma.test': 'OutalmaAdmin2026!',
+  'moderateur@outalma.test': 'OutalmaMod2026!',
+};
+const STAFF_EMAILS = {
+  'admin.test@outalma-test.dev': 'admin@outalma.test',
+  'mod.test@outalma-test.dev': 'moderateur@outalma.test',
 };
 const DEFAULT_PASSWORD = 'outalma2026!';
 const SEED_EMAIL = /@(outalma\.test|outalma-test\.dev)$/;
@@ -61,6 +65,40 @@ async function createOnce(ref, data, label) {
   return true;
 }
 
+const slug = (name) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '');
+
+async function seedAccounts() {
+  const out = [];
+  let pageToken;
+  do {
+    const page = await auth.listUsers(1000, pageToken);
+    out.push(...page.users.filter((u) => SEED_EMAIL.test(u.email || '')));
+    pageToken = page.pageToken;
+  } while (pageToken);
+  return out;
+}
+
+// One address format for every seed, whatever its role: prenom.nom@outalma.test.
+async function renameSeeds() {
+  for (const u of await seedAccounts()) {
+    if (Object.values(STAFF_EMAILS).includes(u.email)) continue;
+    let email = STAFF_EMAILS[u.email];
+    if (!email) {
+      const doc = await db.collection('users').doc(u.uid).get();
+      const name = doc.exists ? doc.get('displayName') : u.displayName;
+      if (!name) continue;
+      email = slug(name) + '@outalma.test';
+    }
+    if (email === u.email && u.emailVerified) continue;
+    bump('emails');
+    if (DRY) { console.log('  ' + email); continue; }
+    await auth.updateUser(u.uid, { email, emailVerified: true });
+    const ref = db.collection('users').doc(u.uid);
+    if ((await ref.get()).exists) await ref.update({ email });
+  }
+}
+
 async function setPasswords() {
   let pageToken;
   do {
@@ -74,8 +112,19 @@ async function setPasswords() {
   } while (pageToken);
 }
 
+const OLD_EMAILS = {
+  'sophie.martin': 'client1', 'mamadou.diallo': 'client2', 'marie.leclerc': 'provider1',
+  'ahmed.sow': 'provider2', 'pierre.dubois': 'provider3', 'fatou.ndiaye': 'provider4',
+};
+
 async function uidOf(email) {
-  return (await auth.getUserByEmail(email)).uid;
+  try {
+    return (await auth.getUserByEmail(email)).uid;
+  } catch (e) {
+    const old = OLD_EMAILS[email.split('@')[0]];
+    if (!DRY || !old) throw e;
+    return (await auth.getUserByEmail(old + '@outalma.test')).uid;
+  }
 }
 
 const ADDRESSES = {
@@ -117,16 +166,235 @@ const NEW_SERVICES = (ahmed, pierre) => [
   },
 ];
 
+// ---------------------------------------------------------------------------
+// History: every seed is both a client and a provider, with a year of bookings
+// ---------------------------------------------------------------------------
+
+const PHOTO = (id) => `https://images.unsplash.com/${id}?w=900&q=80`;
+const CATALOGUE = {
+  menage: { title: 'Ménage complet à domicile', desc: 'Sols, cuisine, sanitaires et poussières. Produits fournis sur demande.', price: 2500, type: 'hourly', photo: PHOTO('photo-1581578731548-c64695cc6952') },
+  repassage: { title: 'Repassage et pliage du linge', desc: 'Repassage soigné, chemises et linge de maison, rangement compris.', price: 2000, type: 'hourly', photo: 'seed/services/repassage_01.jpg' },
+  cuisine: { title: 'Cuisine familiale à domicile', desc: 'Thiéboudienne, yassa, mafé : repas de la semaine préparés chez vous.', price: 3000, type: 'hourly', photo: 'seed/services/cuisine_01.jpg' },
+  gardeEnfants: { title: 'Garde d\'enfants et aide aux devoirs', desc: 'Garde après l\'école, goûter, devoirs et coucher. Expérience avec les petits.', price: 1800, type: 'hourly', photo: PHOTO('photo-1503454537195-1dcabb73ffb9') },
+  jardinage: { title: 'Entretien du jardin', desc: 'Tonte, taille, désherbage et arrosage, déchets verts emportés.', price: 3500, type: 'hourly', photo: PHOTO('photo-1416879595882-3373a0480b5b') },
+  plomberie: { title: 'Plomberie et dépannage', desc: 'Fuites, robinets, chasses d\'eau et chauffe-eau, intervention rapide.', price: 6000, type: 'hourly', photo: PHOTO('photo-1607472586893-edb57bdc0e39') },
+  electricite: { title: 'Petits travaux d\'électricité', desc: 'Prises, luminaires, recherche de panne et tableau électrique.', price: 6500, type: 'hourly', photo: PHOTO('photo-1621905251189-08b45d6a269e') },
+  peinture: { title: 'Peinture d\'une pièce', desc: 'Murs et plafonds, deux couches, protection des meubles comprise.', price: 40000, type: 'fixed', photo: PHOTO('photo-1562259949-e8e7689d7828') },
+  bricolage: { title: 'Montage de meubles et petites réparations', desc: 'Meubles en kit, étagères, rideaux, portes qui frottent.', price: 5000, type: 'fixed', photo: PHOTO('photo-1504148455328-c376907d081c') },
+};
+const CATS = Object.keys(CATALOGUE);
+const PLACES = [
+  ['Dakar Plateau', 14.6681, -17.4387], ['Dakar Mermoz', 14.7086, -17.4741], ['Dakar Almadies', 14.7448, -17.5167],
+  ['Dakar Sacré-Coeur', 14.7104, -17.4611], ['Dakar Ouakam', 14.7228, -17.4893], ['Dakar Point E', 14.6950, -17.4630],
+  ['Dakar Yoff', 14.7539, -17.4729], ['Dakar Liberté 6', 14.7266, -17.4565], ['Dakar Fann', 14.6890, -17.4670],
+];
+const REQUESTS = [
+  'Bonjour, êtes-vous disponible à cette date ?',
+  'Bonjour, c\'est pour un appartement de trois pièces.',
+  'Merci de m\'appeler en arrivant, l\'interphone ne marche pas.',
+  'Nous sommes deux à la maison, le travail est assez urgent.',
+];
+const CLIENT_REVIEWS = {
+  5: ['Excellent travail, ponctuel et très soigneux.', 'Parfait du début à la fin, je recommande.'],
+  4: ['Bon travail, un peu de retard à l\'arrivée.', 'Très bien, quelques détails à reprendre.'],
+  3: ['Correct, sans plus.', 'Le travail est fait mais il a fallu insister.'],
+  2: ['Déçu, le résultat ne correspond pas à l\'annonce.'],
+};
+const PROVIDER_REVIEWS = {
+  5: ['Client très accueillant, consignes claires.', 'Tout était prêt à mon arrivée, merci.'],
+  4: ['Bon contact, accès un peu compliqué.', 'Agréable, paiement rapide.'],
+  3: ['Consignes changées en cours de route.'],
+  2: ['Absent au rendez-vous, j\'ai dû attendre.'],
+};
+const CHAT = [
+  ['c', 'Bonjour, merci d\'avoir accepté. Je vous envoie l\'adresse exacte.'],
+  ['p', 'Bonjour, merci. Je serai là à l\'heure prévue.'],
+  ['c', 'Parfait. Le code du portail est 2580.'],
+  ['p', 'C\'est noté, à bientôt.'],
+];
+const START_2026 = Date.UTC(2026, 0, 1);
+const pick = (arr, k) => arr[k % arr.length];
+
+async function history() {
+  const seeds = [];
+  for (const u of await seedAccounts()) {
+    const doc = await db.collection('users').doc(u.uid).get();
+    if (doc.exists) seeds.push({ uid: u.uid, name: doc.get('displayName'), doc });
+  }
+  seeds.sort((a, b) => a.uid.localeCompare(b.uid));
+  const n = seeds.length;
+  const first = (x) => x.name.split(' ')[0];
+
+  // Both roles for everyone: a complete profile, a provider profile, two services at least.
+  const servicesOf = {};
+  for (const [i, u] of seeds.entries()) {
+    const patch = {};
+    if (!u.doc.get('phoneE164')) patch.phoneE164 = '+3363998' + String(1000 + i).slice(-4);
+    if (!u.doc.get('termsAcceptedAt')) patch.termsAcceptedAt = Timestamp.fromMillis(START_2026);
+    if (Object.keys(patch).length) { bump('profiles completed'); if (!DRY) await u.doc.ref.update(patch); }
+
+    const place = pick(PLACES, i);
+    const pref = db.collection('providers').doc(u.uid);
+    const psnap = await pref.get();
+    if (!psnap.exists || !psnap.get('bio')) {
+      bump('provider profiles');
+      if (!DRY) await pref.set({
+        uid: u.uid, bio: `${first(u)}, à votre service à ${place[0].replace('Dakar ', '')} et dans tout Dakar. Ponctualité et travail soigné.`,
+        serviceArea: place[0], active: true, suspended: false, workingHourStart: 8, workingHourEnd: 19,
+        ...(psnap.exists ? {} : { createdAt: Timestamp.fromMillis(START_2026) }),
+      }, { merge: true });
+    }
+
+    const own = (await db.collection('services').where('providerId', '==', u.uid).get()).docs
+      .filter((d) => d.get('published') !== false)
+      .map((d) => ({ id: d.id, categoryId: d.get('categoryId') }));
+    for (let k = own.length; k < 2; k++) {
+      const cat = pick(CATS, i * 2 + k);
+      const c = CATALOGUE[cat];
+      const id = `h26_svc_${u.uid}_${k}`;
+      await createOnce(db.collection('services').doc(id), {
+        providerId: u.uid, categoryId: cat, title: c.title, description: c.desc, priceType: c.type, price: c.price,
+        published: true, extraTasks: [], pricingSchema: 2, photos: [c.photo],
+        serviceZones: [{ label: place[0], lat: place[1], lng: place[2], radiusKm: 15 }],
+        createdAt: Timestamp.fromMillis(START_2026), updatedAt: Timestamp.fromMillis(START_2026),
+      }, 'services');
+      own.push({ id, categoryId: cat });
+    }
+    servicesOf[u.uid] = own;
+  }
+
+  const existing = new Set((await db.collection('bookings').where(Firestore.FieldPath.documentId(), '>=', 'h26_').where(Firestore.FieldPath.documentId(), '<', 'h27').select().get()).docs.map((d) => d.id));
+  const writer = db.bulkWriter();
+  const put = (ref, data, label) => { bump(label); if (!DRY) writer.set(ref, data); };
+
+  const book = (id, i, c, p, slot, status, extra = {}) => {
+    if (existing.has(id)) return null;
+    const svc = pick(servicesOf[p.uid], i);
+    const place = pick(PLACES, i + 3);
+    const created = Timestamp.fromMillis(Math.min(now - HOUR, slot - 3 * DAY));
+    const accepted = !['requested', 'rejected'].includes(status) && extra.cancelledBy !== 'system' && !extra.beforeAccept;
+    const { beforeAccept, ...fields } = extra;
+    const doc = {
+      customerId: c.uid, providerId: p.uid, serviceId: svc.id, status,
+      requestMessage: pick(REQUESTS, i), scheduledAt: Timestamp.fromMillis(slot), schedule: null,
+      addressSnapshot: { address: `Villa ${10 + (i % 90)}, ${place[0]}`, lat: place[1], lng: place[2] },
+      reminded24h: slot < now + DAY, reminded1h: slot < now + HOUR, createdAt: created,
+      ...(accepted ? { acceptedAt: Timestamp.fromMillis(created.toMillis() + 2 * HOUR), chatId: 'chat_' + id } : {}),
+      ...fields,
+    };
+    put(db.collection('bookings').doc(id), doc, 'history bookings');
+    if (accepted) {
+      const chat = db.collection('chats').doc('chat_' + id);
+      const t0 = doc.acceptedAt.toMillis() + 15 * 60 * 1000;
+      put(chat, { bookingId: id, participantIds: [c.uid, p.uid], customerId: c.uid, providerId: p.uid,
+        createdAt: doc.acceptedAt, lastMessageAt: Timestamp.fromMillis(t0 + (CHAT.length - 1) * 7 * 60 * 1000) }, 'history chats');
+      CHAT.forEach(([who, text], k) => {
+        const sender = who === 'c' ? c.uid : p.uid;
+        put(chat.collection('messages').doc('m' + k), { chatId: chat.id, senderId: sender, type: 'text', text, mediaUrl: null,
+          readBy: [c.uid, p.uid], createdAt: Timestamp.fromMillis(t0 + k * 7 * 60 * 1000) }, 'history messages');
+      });
+    }
+    return { doc, svc };
+  };
+
+  const review = (bookingId, b, byClient, rating, k) => {
+    const reviewer = byClient ? b.doc.customerId : b.doc.providerId;
+    const texts = (byClient ? CLIENT_REVIEWS : PROVIDER_REVIEWS)[rating];
+    put(db.collection('reviews').doc(`${bookingId}_${reviewer}`), {
+      bookingId, reviewerId: reviewer, revieweeId: byClient ? b.doc.providerId : b.doc.customerId,
+      reviewerRole: byClient ? 'client' : 'provider', rating, comment: pick(texts, k),
+      categoryId: b.svc.categoryId, hidden: false,
+      createdAt: Timestamp.fromMillis(b.doc.doneAt.toMillis() + (byClient ? 5 : 9) * HOUR),
+    }, 'history reviews');
+  };
+
+  const note = (uid, audience, type, title, body, bookingId, read, when) => {
+    put(db.collection('notifications').doc(uid).collection('items').doc('h26_n_' + bookingId + '_' + audience), {
+      type, title, body, bookingId, chatId: null, audience, senderId: null, senderName: null, read, createdAt: Timestamp.fromMillis(when),
+    }, 'history notifications');
+  };
+
+  for (const [i, c] of seeds.entries()) {
+    // Eight past bookings as a client, spread over the year, with seven different providers.
+    for (let m = 0; m < 8; m++) {
+      const p = seeds[(i + 1 + ((m * 5) % (n - 1))) % n];
+      const slot = START_2026 + (12 + m * 41 + ((i * 3) % 20)) * DAY + (8 + ((i + m) % 10)) * HOUR;
+      const id = `h26_${c.uid}_${m}`;
+      const kind = (i + m) % 10;
+      const rating = (i + m) % 11 === 0 ? 2 : 3 + ((i * 7 + m) % 3);
+      if (kind <= 6) {
+        const b = book(id, i + m, c, p, slot, 'done', { startedAt: Timestamp.fromMillis(slot), doneAt: Timestamp.fromMillis(slot + 3 * HOUR) });
+        if (b) {
+          if ((i + m) % 4 !== 3) review(id, b, true, rating, i + m);
+          if ((i + m) % 3 !== 2) review(id, b, false, 3 + ((i + 2 * m) % 3), i + m);
+        }
+      } else if (kind === 7) {
+        book(id, i + m, c, p, slot, 'cancelled', { beforeAccept: true, cancelledBy: 'client', cancelReason: 'Je ne suis plus disponible ce jour-là.', cancelledAt: Timestamp.fromMillis(slot - 2 * DAY) });
+      } else if (kind === 8) {
+        book(id, i + m, c, p, slot, 'rejected', { rejectReason: 'Je suis déjà pris sur ce créneau.', rejectedAt: Timestamp.fromMillis(slot - 2 * DAY) });
+      } else {
+        book(id, i + m, c, p, slot, 'cancelled', { cancelledBy: 'provider', cancelReason: 'Empêchement de dernière minute, désolé.', cancelledAt: Timestamp.fromMillis(slot - DAY) });
+      }
+    }
+
+    // What is going on now, so each account has something to do in both modes.
+    const p1 = seeds[(i + 1) % n];
+    const p2 = seeds[(i + 2) % n];
+    const day = (d, h) => { const x = new Date(now + d * DAY); x.setUTCHours(h, 0, 0, 0); return x.getTime(); };
+    const recent = `h26_${c.uid}_recent`;
+    if (book(recent, i, c, p2, now - 3 * DAY - 4 * HOUR, 'done', { startedAt: Timestamp.fromMillis(now - 3 * DAY - 4 * HOUR), doneAt: Timestamp.fromMillis(now - 3 * DAY) })) {
+      note(c.uid, 'client', 'booking_done', 'Prestation terminée', `Laissez un avis à ${first(p2)}.`, recent, false, now - 3 * DAY);
+    }
+    const req = `h26_${c.uid}_req`;
+    if (book(req, i, c, p1, day(1 + (i % 5), 9 + (i % 8)), 'requested')) {
+      note(p1.uid, 'provider', 'booking_requested', 'Nouvelle demande', `${first(c)} vous a envoyé une demande.`, req, false, now - (i + 1) * 20 * 60 * 1000);
+    }
+    const acc = `h26_${c.uid}_acc`;
+    if (book(acc, i, c, p2, day(2 + (i % 4), 14), 'accepted')) {
+      note(c.uid, 'client', 'booking_accepted', 'Demande acceptée', `${first(p2)} a accepté votre demande.`, acc, i % 2 === 0, now - (i + 2) * 30 * 60 * 1000);
+    }
+    if (i % 3 === 0) {
+      const prog = `h26_${c.uid}_prog`;
+      book(prog, i, c, p1, now - 2 * HOUR, 'in_progress', { startedAt: Timestamp.fromMillis(now - 90 * 60 * 1000) });
+    }
+  }
+  if (!DRY) await writer.close();
+}
+
+// Provider aggregates rebuilt from the reviews, with the server's own rule.
+async function recomputeRatings() {
+  const bookings = new Map((await db.collection('bookings').get()).docs.map((d) => [d.id, d.data()]));
+  const sums = {};
+  const writer = db.bulkWriter();
+  for (const r of (await db.collection('reviews').get()).docs) {
+    const x = r.data();
+    const b = bookings.get(x.bookingId);
+    const counted = !!b && !!x.reviewerId && b.customerId !== b.providerId && x.hidden !== true
+      && x.reviewerId === b.customerId && Number.isInteger(x.rating) && x.rating >= 1 && x.rating <= 5;
+    if (counted) {
+      const s = (sums[b.providerId] ??= { ratingSum: 0, ratingCount: 0 });
+      s.ratingSum += x.rating; s.ratingCount += 1;
+    }
+    if (!DRY) writer.set(db.collection('rating_events').doc(r.id), { counted, updatedAt: FieldValue.serverTimestamp() });
+  }
+  for (const [uid, s] of Object.entries(sums)) {
+    bump('ratings');
+    if (!DRY) writer.set(db.collection('provider_ratings').doc(uid), { ...s, updatedAt: FieldValue.serverTimestamp() });
+  }
+  if (!DRY) await writer.close();
+}
+
 async function main() {
   console.log(DRY ? 'Dry run, nothing is written.' : 'Writing to ' + projectId + '.');
+  await renameSeeds();
   await setPasswords();
 
-  const sophie = await uidOf('client1@outalma.test');
-  const mamadou = await uidOf('client2@outalma.test');
-  const marie = await uidOf('provider1@outalma.test');
-  const ahmed = await uidOf('provider2@outalma.test');
-  const pierre = await uidOf('provider3@outalma.test');
-  const fatou = await uidOf('provider4@outalma.test');
+  const sophie = await uidOf('sophie.martin@outalma.test');
+  const mamadou = await uidOf('mamadou.diallo@outalma.test');
+  const marie = await uidOf('marie.leclerc@outalma.test');
+  const ahmed = await uidOf('ahmed.sow@outalma.test');
+  const pierre = await uidOf('pierre.dubois@outalma.test');
+  const fatou = await uidOf('fatou.ndiaye@outalma.test');
   const names = { [sophie]: 'Sophie', [mamadou]: 'Mamadou', [marie]: 'Marie', [ahmed]: 'Ahmed', [pierre]: 'Pierre', [fatou]: 'Fatou' };
 
   if (!DRY) {
@@ -283,8 +551,11 @@ async function main() {
     }, 'notifications');
   }
 
+  await history();
+  await recomputeRatings();
+
   console.log(counts);
-  console.log('Seed accounts: ' + DEFAULT_PASSWORD + ' (admin.test and mod.test have their own, see TEST_PASSWORDS).');
+  console.log('Seed accounts: ' + DEFAULT_PASSWORD + ' (admin@ and moderateur@ have their own, see TEST_PASSWORDS).');
 }
 
 main().then(() => process.exit(0)).catch((e) => { console.error(e); process.exit(1); });

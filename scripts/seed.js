@@ -76,14 +76,14 @@ const TEST_PASSWORD = 'outalma2026!';
 const users = [
   // Clients
   {
-    email: 'client1@outalma.test',
+    email: 'sophie.martin@outalma.test',
     displayName: 'Sophie Martin',
     country: 'FR',
     phoneE164: '+33612345601',
     activeMode: 'client',
   },
   {
-    email: 'client2@outalma.test',
+    email: 'mamadou.diallo@outalma.test',
     displayName: 'Mamadou Diallo',
     country: 'SN',
     phoneE164: '+221771234501',
@@ -91,28 +91,28 @@ const users = [
   },
   // Providers (also have client mode available)
   {
-    email: 'provider1@outalma.test',
+    email: 'marie.leclerc@outalma.test',
     displayName: 'Marie Leclerc',
     country: 'FR',
     phoneE164: '+33698765401',
     activeMode: 'provider',
   },
   {
-    email: 'provider2@outalma.test',
+    email: 'ahmed.sow@outalma.test',
     displayName: 'Ahmed Sow',
     country: 'SN',
     phoneE164: '+221772345601',
     activeMode: 'provider',
   },
   {
-    email: 'provider3@outalma.test',
+    email: 'pierre.dubois@outalma.test',
     displayName: 'Pierre Dubois',
     country: 'FR',
     phoneE164: '+33611223344',
     activeMode: 'provider',
   },
   {
-    email: 'provider4@outalma.test',
+    email: 'fatou.ndiaye@outalma.test',
     displayName: 'Fatou Ndiaye',
     country: 'SN',
     phoneE164: '+221703456789',
@@ -370,13 +370,13 @@ async function main() {
   console.log('TEST CREDENTIALS (password: outalma2026!)');
   console.log('─'.repeat(60));
   console.log('CLIENTS');
-  console.log(`  Sophie Martin  → client1@outalma.test`);
-  console.log(`  Mamadou Diallo → client2@outalma.test`);
+  console.log(`  Sophie Martin  → sophie.martin@outalma.test`);
+  console.log(`  Mamadou Diallo → mamadou.diallo@outalma.test`);
   console.log('\nPRESTATAIRES');
-  console.log(`  Marie Leclerc  → provider1@outalma.test  (Ménage+Garde, Paris)`);
-  console.log(`  Ahmed Sow      → provider2@outalma.test  (Jardinage, Évry+Orléans)`);
-  console.log(`  Pierre Dubois  → provider3@outalma.test  (Plomberie+Élec+Bricolage, Étampes+Orléans)`);
-  console.log(`  Fatou Ndiaye   → provider4@outalma.test  (Ménage/Autre, Dakar)`);
+  console.log(`  Marie Leclerc  → marie.leclerc@outalma.test  (Ménage+Garde, Paris)`);
+  console.log(`  Ahmed Sow      → ahmed.sow@outalma.test  (Jardinage, Évry+Orléans)`);
+  console.log(`  Pierre Dubois  → pierre.dubois@outalma.test  (Plomberie+Élec+Bricolage, Étampes+Orléans)`);
+  console.log(`  Fatou Ndiaye   → fatou.ndiaye@outalma.test  (Ménage/Autre, Dakar)`);
   console.log('─'.repeat(60) + '\n');
 
   process.exit(0);
