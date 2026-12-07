@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -77,6 +78,8 @@ class _SignInPageState extends ConsumerState<SignInPage>
       await ref
           .read(authNotifierProvider.notifier)
           .signInWithEmailPassword(email: email, password: password);
+      // The pair worked: iOS may now offer to save or update it.
+      TextInput.finishAutofillContext();
     } on FirebaseAuthException catch (e) {
       _showError(_mapFirebaseError(e.code));
     } catch (_) {
@@ -270,6 +273,17 @@ class _SignInPageState extends ConsumerState<SignInPage>
           backgroundColor: Colors.transparent,
           elevation: 0,
           scrolledUnderElevation: 0,
+          // Always a way out: back where the visitor came from, or the public home.
+          leading: IconButton(
+            key: const Key('sign-in-leave'),
+            icon: Navigator.of(context).canPop()
+                ? const BackButtonIcon()
+                : const Icon(Icons.close_rounded),
+            tooltip: l10n.introContinueAsGuest,
+            onPressed: () => Navigator.of(context).canPop()
+                ? Navigator.of(context).pop()
+                : context.go(AppRoutes.home),
+          ),
           actions: const [_ThemeToggleButton(), SizedBox(width: 8)],
         ),
         body: SafeArea(
@@ -314,42 +328,54 @@ class _SignInPageState extends ConsumerState<SignInPage>
                 // ---- Form ----
                 if (_mode == _AuthMode.mail) ...[
                   // Email + password
-                  TextField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    autocorrect: false,
-                    autofillHints: const [AutofillHints.email],
-                    decoration: InputDecoration(
-                      hintText: l10n.signInEmailHint,
-                      prefixIcon: const Icon(Icons.email_outlined, size: 20),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _passwordController,
-                    obscureText: _obscurePassword,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const [AutofillHints.password],
-                    onSubmitted: (_) => _signInEmail(),
-                    decoration: InputDecoration(
-                      hintText: l10n.signInPasswordHint,
-                      prefixIcon: const Icon(
-                        Icons.lock_outline_rounded,
-                        size: 20,
-                      ),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _obscurePassword
-                              ? Icons.visibility_off_outlined
-                              : Icons.visibility_outlined,
-                          color: oc.icons,
-                          size: 20,
+                  AutofillGroup(
+                    // Saved to Apple Passwords only once the server accepted them.
+                    onDisposeAction: AutofillContextAction.cancel,
+                    child: Column(
+                      children: [
+                        TextField(
+                          controller: _emailController,
+                          keyboardType: TextInputType.emailAddress,
+                          textInputAction: TextInputAction.next,
+                          autocorrect: false,
+                          // username, not email: the account half of a saved password.
+                          autofillHints: const [AutofillHints.username],
+                          decoration: InputDecoration(
+                            hintText: l10n.signInEmailHint,
+                            prefixIcon: const Icon(
+                              Icons.email_outlined,
+                              size: 20,
+                            ),
+                          ),
                         ),
-                        onPressed: () => setState(
-                          () => _obscurePassword = !_obscurePassword,
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _passwordController,
+                          obscureText: _obscurePassword,
+                          textInputAction: TextInputAction.done,
+                          autofillHints: const [AutofillHints.password],
+                          onSubmitted: (_) => _signInEmail(),
+                          decoration: InputDecoration(
+                            hintText: l10n.signInPasswordHint,
+                            prefixIcon: const Icon(
+                              Icons.lock_outline_rounded,
+                              size: 20,
+                            ),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_off_outlined
+                                    : Icons.visibility_outlined,
+                                color: oc.icons,
+                                size: 20,
+                              ),
+                              onPressed: () => setState(
+                                () => _obscurePassword = !_obscurePassword,
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: AppSpacing.s),
@@ -478,7 +504,7 @@ class _SignInPageState extends ConsumerState<SignInPage>
                           fontWeight: FontWeight.w600,
                         ),
                         recognizer: TapGestureRecognizer()
-                          ..onTap = () => context.go(
+                          ..onTap = () => context.push(
                             authRouteWithRedirect(context, AppRoutes.signUp),
                           ),
                       ),

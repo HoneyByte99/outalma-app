@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -153,6 +154,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage>
           );
       // authStateChanges fires; router redirects to /home. The verification
       // mail has been dispatched and can be re-sent from the profile screen.
+      TextInput.finishAutofillContext();
     } on FirebaseAuthException catch (e) {
       _showError(_mapFirebaseError(e.code));
     } catch (_) {
@@ -361,13 +363,11 @@ class _SignUpPageState extends ConsumerState<SignUpPage>
           backgroundColor: Colors.transparent,
           elevation: 0,
           scrolledUnderElevation: 0,
-          // Explicit back button: context.go() to /sign-in replaces the stack
-          // so the default Material back arrow wouldn't be shown.
+          // Back to the sign-in it was opened from, or to one when opened directly.
           leading: IconButton(
             icon: const BackButtonIcon(),
             tooltip: l10n.signUpSignIn,
-            onPressed: () =>
-                context.go(authRouteWithRedirect(context, AppRoutes.signIn)),
+            onPressed: () => _backToSignIn(context),
           ),
           actions: const [_ThemeToggleButton(), SizedBox(width: 8)],
         ),
@@ -435,79 +435,91 @@ class _SignUpPageState extends ConsumerState<SignUpPage>
                     onChanged: (g) => setState(() => _gender = g),
                   ),
                   const SizedBox(height: 12),
-                  TextField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    autocorrect: false,
-                    autofillHints: const [AutofillHints.email],
-                    decoration: InputDecoration(
-                      hintText: l10n.signInEmailHint,
-                      prefixIcon: const Icon(Icons.email_outlined, size: 20),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _passwordController,
-                    obscureText: _obscurePassword,
-                    textInputAction: TextInputAction.next,
-                    // newPassword, not password: this is account creation,
-                    // so the OS should offer to generate/save a new one
-                    // rather than autofill an existing credential.
-                    autofillHints: const [AutofillHints.newPassword],
-                    decoration: InputDecoration(
-                      hintText: l10n.signUpPasswordHint,
-                      helperText: l10n.signUpPasswordHelper,
-                      prefixIcon: const Icon(
-                        Icons.lock_outline_rounded,
-                        size: 20,
-                      ),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _obscurePassword
-                              ? Icons.visibility_off_outlined
-                              : Icons.visibility_outlined,
-                          color: oc.icons,
-                          size: 20,
+                  AutofillGroup(
+                    // Saved to Apple Passwords only once the server accepted them.
+                    onDisposeAction: AutofillContextAction.cancel,
+                    child: Column(
+                      children: [
+                        TextField(
+                          controller: _emailController,
+                          keyboardType: TextInputType.emailAddress,
+                          textInputAction: TextInputAction.next,
+                          autocorrect: false,
+                          // username, not email: the account half of a saved password.
+                          autofillHints: const [AutofillHints.username],
+                          decoration: InputDecoration(
+                            hintText: l10n.signInEmailHint,
+                            prefixIcon: const Icon(
+                              Icons.email_outlined,
+                              size: 20,
+                            ),
+                          ),
                         ),
-                        tooltip: _obscurePassword
-                            ? l10n.signUpShowPassword
-                            : l10n.signUpHidePassword,
-                        onPressed: () => setState(
-                          () => _obscurePassword = !_obscurePassword,
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _passwordController,
+                          obscureText: _obscurePassword,
+                          textInputAction: TextInputAction.next,
+                          // newPassword, not password: this is account creation,
+                          // so the OS should offer to generate/save a new one
+                          // rather than autofill an existing credential.
+                          autofillHints: const [AutofillHints.newPassword],
+                          decoration: InputDecoration(
+                            hintText: l10n.signUpPasswordHint,
+                            helperText: l10n.signUpPasswordHelper,
+                            prefixIcon: const Icon(
+                              Icons.lock_outline_rounded,
+                              size: 20,
+                            ),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_off_outlined
+                                    : Icons.visibility_outlined,
+                                color: oc.icons,
+                                size: 20,
+                              ),
+                              tooltip: _obscurePassword
+                                  ? l10n.signUpShowPassword
+                                  : l10n.signUpHidePassword,
+                              onPressed: () => setState(
+                                () => _obscurePassword = !_obscurePassword,
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _passwordConfirmController,
-                    obscureText: _obscurePasswordConfirm,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const [AutofillHints.newPassword],
-                    onSubmitted: (_) => _signUpEmail(),
-                    decoration: InputDecoration(
-                      hintText: l10n.signUpPasswordConfirmHint,
-                      prefixIcon: const Icon(
-                        Icons.lock_reset_outlined,
-                        size: 20,
-                      ),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _obscurePasswordConfirm
-                              ? Icons.visibility_off_outlined
-                              : Icons.visibility_outlined,
-                          color: oc.icons,
-                          size: 20,
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _passwordConfirmController,
+                          obscureText: _obscurePasswordConfirm,
+                          textInputAction: TextInputAction.done,
+                          autofillHints: const [AutofillHints.newPassword],
+                          onSubmitted: (_) => _signUpEmail(),
+                          decoration: InputDecoration(
+                            hintText: l10n.signUpPasswordConfirmHint,
+                            prefixIcon: const Icon(
+                              Icons.lock_reset_outlined,
+                              size: 20,
+                            ),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscurePasswordConfirm
+                                    ? Icons.visibility_off_outlined
+                                    : Icons.visibility_outlined,
+                                color: oc.icons,
+                                size: 20,
+                              ),
+                              tooltip: _obscurePasswordConfirm
+                                  ? l10n.signUpShowPassword
+                                  : l10n.signUpHidePassword,
+                              onPressed: () => setState(
+                                () => _obscurePasswordConfirm =
+                                    !_obscurePasswordConfirm,
+                              ),
+                            ),
+                          ),
                         ),
-                        tooltip: _obscurePasswordConfirm
-                            ? l10n.signUpShowPassword
-                            : l10n.signUpHidePassword,
-                        onPressed: () => setState(
-                          () => _obscurePasswordConfirm =
-                              !_obscurePasswordConfirm,
-                        ),
-                      ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -769,9 +781,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage>
                           fontWeight: FontWeight.w600,
                         ),
                         recognizer: TapGestureRecognizer()
-                          ..onTap = () => context.go(
-                            authRouteWithRedirect(context, AppRoutes.signIn),
-                          ),
+                          ..onTap = () => _backToSignIn(context),
                       ),
                     ],
                   ),
@@ -1055,5 +1065,13 @@ class _ThemeToggleButton extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+void _backToSignIn(BuildContext context) {
+  if (Navigator.of(context).canPop()) {
+    Navigator.of(context).pop();
+  } else {
+    context.go(authRouteWithRedirect(context, AppRoutes.signIn));
   }
 }

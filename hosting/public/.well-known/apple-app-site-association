@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["88K4254XLD.com.honeybyte.outalmaApp"],
+        "components": [{ "/": "/__/auth/*" }]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": ["88K4254XLD.com.honeybyte.outalmaApp"]
+  }
+}
