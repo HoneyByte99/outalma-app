@@ -445,7 +445,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modeSwitchConfirmBody =>
-      'The tabs, bookings and chats shown change. You can switch back at any time with this same button.';
+      'The tabs, bookings and conversations shown change. You can switch back at any time with this same button.';
 
   @override
   String get modeSwitchConfirmCta => 'Switch mode';
@@ -804,7 +804,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingOtherPartyFallback => 'the other person';
 
   @override
-  String get bookingOpenChat => 'Open chat';
+  String get bookingOpenChat => 'Open conversation';
 
   @override
   String get bookingReviewSent => 'Review sent, thank you!';
@@ -1112,6 +1112,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'A conversation opens once the provider accepts a booking.';
 
   @override
+  String get chatEmptySubtitleProvider =>
+      'A conversation opens once you accept a booking.';
+
+  @override
   String get chatActiveEmpty => 'No active conversations';
 
   @override
@@ -1272,7 +1276,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inboxLoadError => 'Could not load data.';
 
   @override
-  String get inboxOpenChat => 'Open chat';
+  String get inboxOpenChat => 'Open conversation';
 
   @override
   String get inboxMoreDetails => 'More details';

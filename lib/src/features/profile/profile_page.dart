@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../shared/empty_state_view.dart';
+import '../../app/app_shell.dart';
 import '../shared/rating_format.dart';
 
 import '../../domain/review/review_roles.dart';
@@ -50,7 +51,7 @@ class ProfilePage extends ConsumerWidget {
         headerSliverBuilder: (context, _) => [
           LargeTitleSliverAppBar(
             title: l10n.profileTitle,
-            actions: const [ModeBadge(), SizedBox(width: 4)],
+            actions: const [ModeBadge(), BellIconButton(), SizedBox(width: 4)],
           ),
         ],
         body: SoftTopEdge(

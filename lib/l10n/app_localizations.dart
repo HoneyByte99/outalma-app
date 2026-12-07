@@ -935,7 +935,7 @@ abstract class AppLocalizations {
   /// No description provided for @modeSwitchConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'The tabs, bookings and chats shown change. You can switch back at any time with this same button.'**
+  /// **'The tabs, bookings and conversations shown change. You can switch back at any time with this same button.'**
   String get modeSwitchConfirmBody;
 
   /// No description provided for @modeSwitchConfirmCta.
@@ -1541,7 +1541,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookingOpenChat.
   ///
   /// In en, this message translates to:
-  /// **'Open chat'**
+  /// **'Open conversation'**
   String get bookingOpenChat;
 
   /// No description provided for @bookingReviewSent.
@@ -2102,6 +2102,12 @@ abstract class AppLocalizations {
   /// **'A conversation opens once the provider accepts a booking.'**
   String get chatEmptySubtitle;
 
+  /// No description provided for @chatEmptySubtitleProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'A conversation opens once you accept a booking.'**
+  String get chatEmptySubtitleProvider;
+
   /// No description provided for @chatActiveEmpty.
   ///
   /// In en, this message translates to:
@@ -2387,7 +2393,7 @@ abstract class AppLocalizations {
   /// No description provided for @inboxOpenChat.
   ///
   /// In en, this message translates to:
-  /// **'Open chat'**
+  /// **'Open conversation'**
   String get inboxOpenChat;
 
   /// No description provided for @inboxMoreDetails.

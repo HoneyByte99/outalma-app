@@ -9,6 +9,8 @@ import '../shared/gender_icon.dart';
 import '../shared/mode_badge.dart';
 import '../../app/router.dart';
 import '../shared/service_title.dart';
+import '../../application/user/user_providers.dart';
+import '../../domain/enums/active_mode.dart';
 import '../shared/empty_state_view.dart';
 import '../shared/list_loading_placeholder.dart';
 import '../shared/schedule_label.dart';
@@ -393,16 +395,19 @@ class _LastMessagePreview extends StatelessWidget {
 // Empty state
 // ---------------------------------------------------------------------------
 
-class _EmptyChats extends StatelessWidget {
+class _EmptyChats extends ConsumerWidget {
   const _EmptyChats();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
+    final asProvider = ref.watch(activeModeProvider) == ActiveMode.provider;
     return EmptyStateView(
       icon: Icons.chat_bubble_outline_rounded,
       title: l10n.chatEmpty,
-      message: l10n.chatEmptySubtitle,
+      message: asProvider
+          ? l10n.chatEmptySubtitleProvider
+          : l10n.chatEmptySubtitle,
     );
   }
 }

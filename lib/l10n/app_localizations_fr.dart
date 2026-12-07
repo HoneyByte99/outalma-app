@@ -453,7 +453,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get modeSwitchConfirmBody =>
-      'Les onglets, les réservations et les chats affichés changent. Vous pouvez revenir à tout moment avec ce même bouton.';
+      'Les onglets, les réservations et les conversations affichés changent. Vous pouvez revenir à tout moment avec ce même bouton.';
 
   @override
   String get modeSwitchConfirmCta => 'Changer de mode';
@@ -815,7 +815,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get bookingOtherPartyFallback => 'votre interlocuteur';
 
   @override
-  String get bookingOpenChat => 'Accéder au chat';
+  String get bookingOpenChat => 'Ouvrir la conversation';
 
   @override
   String get bookingReviewSent => 'Avis envoyé, merci !';
@@ -1127,6 +1127,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Une conversation s\'ouvre quand le prestataire accepte une réservation.';
 
   @override
+  String get chatEmptySubtitleProvider =>
+      'Une conversation s\'ouvre quand vous acceptez une réservation.';
+
+  @override
   String get chatActiveEmpty => 'Aucune conversation active';
 
   @override
@@ -1288,7 +1292,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get inboxLoadError => 'Impossible de charger les données.';
 
   @override
-  String get inboxOpenChat => 'Ouvrir le chat';
+  String get inboxOpenChat => 'Ouvrir la conversation';
 
   @override
   String get inboxMoreDetails => 'Plus de détails';
