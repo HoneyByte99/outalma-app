@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../shared/rating_format.dart';
 
 import '../../app/app_theme.dart';
 import '../../application/review/review_providers.dart';
@@ -140,7 +141,8 @@ class RatingSummary extends ConsumerWidget {
         : countLabel;
 
     return Semantics(
-      label: '${average.toStringAsFixed(1)} $trailing',
+      label:
+          '${formatRating(average, Localizations.localeOf(context).toString())} $trailing',
       child: Row(
         mainAxisSize: MainAxisSize.min,
         // Same reason as the branch above: the basis wraps at a large text
@@ -152,7 +154,7 @@ class RatingSummary extends ConsumerWidget {
           // Standalone, and never concatenated with the basis: two existing
           // tests match this exact string.
           Text(
-            average.toStringAsFixed(1),
+            formatRating(average, Localizations.localeOf(context).toString()),
             style: Theme.of(
               context,
             ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),

@@ -7,6 +7,8 @@ import 'package:table_calendar/table_calendar.dart';
 import '../shared/service_title.dart';
 import '../shared/booking_status_pill.dart';
 import '../shared/app_calendar_style.dart';
+import '../shared/calendar_day_marker.dart';
+import '../shared/calendar_header.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app/app_shell.dart';
 import '../../app/app_spacing.dart';
@@ -16,6 +18,7 @@ import '../shared/mode_badge.dart';
 import '../shared/soft_top_edge.dart';
 import '../shared/large_title_app_bar.dart';
 import '../shared/scroll_fold.dart';
+import '../shared/schedule_label.dart';
 import '../../application/booking/booking_providers.dart';
 import '../../application/provider/provider_providers.dart';
 import '../../application/service/service_providers.dart';
@@ -185,6 +188,23 @@ class _ActiveBookingsWithCalendarState
   DateTime _focusedDay = DateTime.now();
   DateTime? _selectedDay;
   CalendarFormat _format = CalendarFormat.twoWeeks;
+  PageController? _pages;
+
+  // Appointment days are those of the service location, as in the provider calendar.
+  List<Booking> _bookingsOn(DateTime day) => widget.bookings
+      .where(
+        (b) => b.scheduledAt != null && isOnServiceDay(b.scheduledAt!, day),
+      )
+      .toList();
+
+  void _turnPage(bool forward) {
+    const duration = Duration(milliseconds: 300);
+    if (forward) {
+      _pages?.nextPage(duration: duration, curve: Curves.easeOut);
+    } else {
+      _pages?.previousPage(duration: duration, curve: Curves.easeOut);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -195,13 +215,7 @@ class _ActiveBookingsWithCalendarState
     // Filter by selected day if any
     var displayed = widget.bookings;
     if (_selectedDay != null) {
-      displayed = displayed
-          .where(
-            (b) =>
-                b.scheduledAt != null &&
-                isSameDay(b.scheduledAt!, _selectedDay!),
-          )
-          .toList();
+      displayed = _bookingsOn(_selectedDay!);
     }
     // Sort by scheduledAt (upcoming first), fallback to createdAt
     displayed.sort((a, b) {
@@ -218,18 +232,30 @@ class _ActiveBookingsWithCalendarState
 
     return CustomScrollView(
       slivers: [
-        // Mini calendar
+        SliverToBoxAdapter(
+          child: AppCalendarHeader(
+            focusedDay: _focusedDay,
+            format: _format,
+            onFormatChanged: (format) => setState(() => _format = format),
+            onPrevious: () => _turnPage(false),
+            onNext: () => _turnPage(true),
+          ),
+        ),
         SliverToBoxAdapter(
           child: TableCalendar<Booking>(
             locale: locale,
             startingDayOfWeek: StartingDayOfWeek.monday,
-            // The format button only works with onFormatChanged wired back.
+            headerVisible: false,
             calendarFormat: _format,
             onFormatChanged: (format) => setState(() => _format = format),
             availableCalendarFormats: {
               CalendarFormat.twoWeeks: l10n.calendarFormatTwoWeeks,
               CalendarFormat.month: l10n.calendarFormatMonth,
             },
+            // A vertical drag scrolls the page; the view changes only through its switch.
+            availableGestures: AvailableGestures.horizontalSwipe,
+            onCalendarCreated: (controller) => _pages = controller,
+            rowHeight: appCalendarRowHeight,
             firstDay: DateTime.now().subtract(const Duration(days: 365)),
             lastDay: DateTime.now().add(const Duration(days: 365)),
             focusedDay: _focusedDay,
@@ -246,22 +272,18 @@ class _ActiveBookingsWithCalendarState
               });
             },
             onPageChanged: (focused) => setState(() => _focusedDay = focused),
-            eventLoader: (day) => widget.bookings
-                .where(
-                  (b) =>
-                      b.scheduledAt != null && isSameDay(b.scheduledAt!, day),
-                )
-                .toList(),
-            calendarStyle: appCalendarStyle(context, markerColor: oc.primary),
+            eventLoader: _bookingsOn,
+            calendarStyle: appCalendarStyle(context, format: _format),
             daysOfWeekStyle: appDaysOfWeekStyle(context),
-            headerStyle: HeaderStyle(
-              formatButtonVisible: true,
-              titleCentered: true,
-              formatButtonDecoration: BoxDecoration(
-                border: Border.all(color: oc.border),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              titleTextStyle: Theme.of(context).textTheme.titleSmall!,
+            calendarBuilders: CalendarBuilders(
+              markerBuilder: (context, day, events) => events.isEmpty
+                  ? null
+                  : CalendarDayMarker(
+                      count: events.length,
+                      muted:
+                          _format == CalendarFormat.month &&
+                          day.month != _focusedDay.month,
+                    ),
             ),
           ),
         ),
@@ -396,12 +418,14 @@ class _BookingCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).toString();
     final oc = context.oc;
     final serviceAsync = ref.watch(serviceDetailProvider(booking.serviceId));
 
     final serviceTitle = serviceAsync.titleOr(AppLocalizations.of(context)!);
-    final dateLabel = date_utils.formatAbsoluteDate(booking.createdAt);
+    final dateLabel = date_utils.formatAbsoluteDate(
+      booking.createdAt,
+      l10n.localeName,
+    );
 
     // Card hierarchy A.4:
     //   Dominant   = service title + status chip
@@ -438,7 +462,7 @@ class _BookingCard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.s),
-                BookingStatusPill(status: booking.status),
+                BookingStatusPill.of(booking),
               ],
             ),
             if (booking.scheduledAt != null) ...[
@@ -453,10 +477,10 @@ class _BookingCard extends ConsumerWidget {
                   const SizedBox(width: AppSpacing.xs),
                   Text(
                     l10n.bookingScheduledAt(
-                      DateFormat(
-                        'd MMM, HH:mm',
-                        locale,
-                      ).format(toServiceTime(booking.scheduledAt!)),
+                      formatScheduleShort(
+                        booking.scheduledAt!,
+                        l10n.localeName,
+                      ),
                     ),
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: oc.primary,

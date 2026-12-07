@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../shared/rating_format.dart';
 
-import '../../domain/review/rating_display.dart';
+import '../../domain/review/review_roles.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -725,7 +726,7 @@ class _ModeToggleState extends ConsumerState<_ModeToggle> {
             label: l10n.modeProvider,
             subtitle: l10n.modeProviderSubtitle,
             isActive: activeMode == ActiveMode.provider,
-            color: oc.success,
+            color: oc.primary,
             onTap: () => _select(ActiveMode.provider),
           ),
         ),
@@ -1142,9 +1143,17 @@ class _MyReviewsTile extends ConsumerWidget {
     // "Mes avis" is a self view over every review received, both roles, so it
     // reads the review-derived reputation and not the provider aggregate. Same
     // floor as everywhere else, so the tile cannot contradict the page it opens.
-    final display = ref.watch(clientReputationProvider(uid)).valueOrNull;
-    final avg = (display != null && !display.isNew) ? display.average : null;
-    final reviewsCount = display?.count ?? 0;
+    // Same source and same role as the page it opens: the active mode's
+    // reviews, so the number here is the first number there.
+    final asProvider = ref.watch(activeModeProvider) == ActiveMode.provider;
+    final display = ratingOfReviews(
+      reviewsReceivedAs(
+        ref.watch(reviewsForUserProvider(uid)).valueOrNull ?? const [],
+        asProvider: asProvider,
+      ),
+    );
+    final avg = display.average;
+    final reviewsCount = display.count;
 
     return Container(
       decoration: BoxDecoration(
@@ -1169,7 +1178,7 @@ class _MyReviewsTile extends ConsumerWidget {
               ),
               if (avg != null)
                 Text(
-                  '${avg.toStringAsFixed(1)} ($reviewsCount)',
+                  '${formatRating(avg, Localizations.localeOf(context).toString())} ($reviewsCount)',
                   style: Theme.of(
                     context,
                   ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
@@ -1229,7 +1238,9 @@ class MyReviewsSection extends ConsumerWidget {
           child: CircularProgressIndicator(),
         ),
       ),
-      error: (_, __) => const SizedBox.shrink(),
+      error: (_, __) => _ReviewsLoadError(
+        onRetry: () => ref.invalidate(reviewsForUserProvider(uid)),
+      ),
       data: (reviews) {
         final l10n = AppLocalizations.of(context)!;
         if (reviews.isEmpty) {
@@ -1255,76 +1266,143 @@ class MyReviewsSection extends ConsumerWidget {
           );
         }
 
-        // The same rule as the tile above, so a user never sees two different
-        // numbers one tap apart for the same account.
-        final display = ratingDisplay(
-          sum: reviews.map((r) => r.rating).reduce((a, b) => a + b),
-          count: reviews.length,
-        );
-        // Below the floor there is no average to state. Printing 0.0 with
-        // five empty stars, right above the user's own five-star reviews, is
-        // worse than saying nothing.
-        final avg = display.average;
+        // One section per role, the active mode first: a provider's praise
+        // never stands for a client's reputation, and the first average here
+        // is the one on the profile tile.
+        final providerFirst =
+            ref.watch(activeModeProvider) == ActiveMode.provider;
+        final sections = [
+          for (final asProvider in [providerFirst, !providerFirst])
+            (
+              asProvider: asProvider,
+              reviews: reviewsReceivedAs(reviews, asProvider: asProvider),
+            ),
+        ].where((s) => s.reviews.isNotEmpty);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Stats bar
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: BoxDecoration(
-                color: oc.cardSurface,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: oc.border),
+            for (final section in sections) ...[
+              Padding(
+                padding: const EdgeInsets.only(top: 8, bottom: 8),
+                child: Text(
+                  section.asProvider ? l10n.modeProvider : l10n.modeClient,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                ),
               ),
-              child: Row(
-                children: [
-                  Text(
-                    avg?.toStringAsFixed(1) ?? l10n.ratingNew,
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: avg == null ? oc.secondaryText : oc.primaryText,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // No stars at all below the floor: five empty ones read
-                      // as a rating of zero, which is a claim we are not
-                      // making.
-                      if (avg != null) ...[
-                        Row(
-                          children: List.generate(
-                            5,
-                            (i) => Icon(
-                              i < avg.round()
-                                  ? Icons.star_rounded
-                                  : Icons.star_outline_rounded,
-                              size: 18,
-                              color: context.oc.star,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                      ],
-                      Text(
-                        l10n.reviewsCount(reviews.length),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: oc.secondaryText,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            // Review tiles
-            ...reviews.map((r) => _ReviewTile(review: r)),
+              _ReviewStats(reviews: section.reviews),
+              const SizedBox(height: 10),
+              ...section.reviews.map((r) => _ReviewTile(review: r)),
+              const SizedBox(height: 16),
+            ],
           ],
         );
       },
+    );
+  }
+}
+
+class _ReviewsLoadError extends StatelessWidget {
+  const _ReviewsLoadError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final oc = context.oc;
+    final l10n = AppLocalizations.of(context)!;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 32),
+      child: Column(
+        children: [
+          Icon(Icons.cloud_off_rounded, size: 40, color: oc.icons),
+          const SizedBox(height: 12),
+          Text(
+            l10n.errorGeneral,
+            textAlign: TextAlign.center,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: oc.secondaryText),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh_rounded, size: 18),
+            label: Text(l10n.retry),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewStats extends StatelessWidget {
+  const _ReviewStats({required this.reviews});
+
+  final List<Review> reviews;
+
+  @override
+  Widget build(BuildContext context) {
+    final oc = context.oc;
+    final l10n = AppLocalizations.of(context)!;
+    // Below the floor there is no average to state.
+    final avg = ratingOfReviews(reviews).average;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: oc.cardSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: oc.border),
+      ),
+      child: Row(
+        children: [
+          Text(
+            (avg == null
+                    ? null
+                    : formatRating(
+                        avg,
+                        Localizations.localeOf(context).toString(),
+                      )) ??
+                l10n.ratingNew,
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: avg == null ? oc.secondaryText : oc.primaryText,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // No stars at all below the floor: five empty ones read
+              // as a rating of zero, which is a claim we are not
+              // making.
+              if (avg != null) ...[
+                Row(
+                  children: List.generate(
+                    5,
+                    (i) => Icon(
+                      i < avg.round()
+                          ? Icons.star_rounded
+                          : Icons.star_outline_rounded,
+                      size: 18,
+                      color: context.oc.star,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2),
+              ],
+              Text(
+                l10n.reviewsCount(reviews.length),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

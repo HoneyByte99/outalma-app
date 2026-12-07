@@ -63,7 +63,7 @@ Scope MVP : 100-1 000 users. Pas de paiement intégré.
 - CRUD services (photos, multi-zones d'intervention, prix)
 - Inbox de demandes + accept/reject avec notifications
 - Marquer un booking en cours (in_progress)
-- Calendrier provider (TableCalendar mois) avec markers bookings (bleu) + créneaux bloqués (rouge)
+- Calendrier provider (TableCalendar, vue mois ou 2 semaines) avec le nombre de rendez-vous par jour (pastille teal) + créneaux bloqués (signe rouge, sans nombre)
 - Gestion des créneaux bloqués (1-7 jours, avec raison optionnelle)
 - Gestion bookings (actifs + historique)
 - Chat (par booking) : texte, images, vocaux

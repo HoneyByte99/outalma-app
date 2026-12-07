@@ -1077,7 +1077,10 @@ class _TimelineRow extends StatelessWidget {
     final oc = context.oc;
     final color = isActive ? oc.primary : oc.border;
     final dateLabel = date != null
-        ? date_utils.formatAbsoluteDateTime(date!)
+        ? date_utils.formatAbsoluteDateTime(
+            date!,
+            AppLocalizations.of(context)!.localeName,
+          )
         : '';
 
     return IntrinsicHeight(
@@ -1261,10 +1264,7 @@ class _StatusHeader extends StatelessWidget {
       key: const Key('booking-status-header'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        BookingStatusPill(
-          status: booking.status,
-          label: booking.expired ? l10n.timelineExpired : null,
-        ),
+        BookingStatusPill.of(booking),
         if (line != null) ...[
           const SizedBox(height: 8),
           Text(

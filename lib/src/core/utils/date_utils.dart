@@ -1,27 +1,29 @@
 import 'package:intl/intl.dart';
 
-// Formatters for event times (messages, timeline, notifications), shown in the
-// device's zone. Appointment times go through toServiceTime instead.
+import '../../../l10n/app_localizations.dart';
 
-/// Returns a human-readable relative time string.
-/// Falls back to absolute date for older timestamps.
-String formatRelativeTime(DateTime dt) {
+// Formatters for event times (messages, timeline, notifications), shown in the
+// device's zone and in the app language. Appointment times go through
+// schedule_label.dart instead.
+
+/// Relative time in the app language: now, minutes, hours, yesterday, the
+/// weekday within a week, then a short date.
+String formatRelativeTime(DateTime dt, AppLocalizations l10n) {
   dt = dt.toLocal();
-  final now = DateTime.now();
-  final diff = now.difference(dt);
-  if (diff.inSeconds < 60) return 'maintenant';
-  if (diff.inMinutes < 60) return 'il y a ${diff.inMinutes} min';
-  if (diff.inHours < 24) return 'il y a ${diff.inHours} h';
-  if (diff.inDays == 1) return 'hier';
-  if (diff.inDays < 7) return DateFormat('EEEE', 'fr').format(dt);
-  return DateFormat('d MMM', 'fr').format(dt);
+  final diff = DateTime.now().difference(dt);
+  if (diff.inSeconds < 60) return l10n.notificationTimeNow;
+  if (diff.inMinutes < 60) return l10n.notificationTimeMinutes(diff.inMinutes);
+  if (diff.inHours < 24) return l10n.notificationTimeHours(diff.inHours);
+  if (diff.inDays == 1) return l10n.notificationTimeYesterday;
+  if (diff.inDays < 7) return DateFormat('EEEE', l10n.localeName).format(dt);
+  return DateFormat('d MMM', l10n.localeName).format(dt);
 }
 
-String formatAbsoluteDate(DateTime dt) =>
-    DateFormat('d MMM yyyy', 'fr').format(dt.toLocal());
+String formatAbsoluteDate(DateTime dt, String locale) =>
+    DateFormat('d MMM yyyy', locale).format(dt.toLocal());
 
-String formatAbsoluteDateTime(DateTime dt) =>
-    DateFormat('d MMM, HH:mm', 'fr').format(dt.toLocal());
+String formatAbsoluteDateTime(DateTime dt, String locale) =>
+    DateFormat('d MMM yyyy, HH:mm', locale).format(dt.toLocal());
 
 String formatTime(DateTime dt) => DateFormat('HH:mm').format(dt.toLocal());
 
@@ -32,6 +34,7 @@ String formatChatDaySeparator(
   DateTime dt, {
   required String today,
   required String yesterday,
+  required String locale,
 }) {
   dt = dt.toLocal();
   final now = DateTime.now();
@@ -40,8 +43,8 @@ String formatChatDaySeparator(
   final diffDays = todayDay.difference(day).inDays;
   if (diffDays <= 0) return today;
   if (diffDays == 1) return yesterday;
-  if (diffDays < 7) return DateFormat('EEEE', 'fr').format(dt);
-  return DateFormat('d MMMM yyyy', 'fr').format(dt);
+  if (diffDays < 7) return DateFormat('EEEE', locale).format(dt);
+  return DateFormat('d MMMM yyyy', locale).format(dt);
 }
 
 /// True when [a] and [b] fall on different calendar days on the device.

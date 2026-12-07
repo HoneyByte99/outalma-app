@@ -1121,6 +1121,16 @@
   "profileIdentitySection": "Identity verification",
   "calendarFormatMonth": "Month",
   "calendarFormatTwoWeeks": "2 weeks",
+  "calendarDayBookings": "{count, plural, =1{1 booking} other{{count} bookings}}",
+  "@calendarDayBookings": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calendarPreviousPeriod": "Previous period",
+  "calendarNextPeriod": "Next period",
   "serviceSeeReviews": "See reviews",
   "homeGuestGreeting": "Find a trusted provider near you",
   "guestSignIn": "Sign in",

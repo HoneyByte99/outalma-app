@@ -148,11 +148,23 @@ final userBlockServiceProvider = Provider<UserBlockService>((ref) {
   );
 });
 
-/// Unread messages count across all chats (messages not sent by me and not in readBy).
+/// Messages in [messages] someone else sent and [uid] has not read yet.
+int unreadCountIn(Iterable<ChatMessage> messages, String uid) =>
+    messages.where((m) => m.senderId != uid && !m.readBy.contains(uid)).length;
+
+/// Unread messages of one conversation for the signed-in user.
+final unreadInChatProvider = Provider.autoDispose.family<int, String>((
+  ref,
+  chatId,
+) {
+  final uid = ref.watch(_stableChatUidProvider);
+  if (uid == null) return 0;
+  final messages = ref.watch(chatMessagesProvider(chatId)).valueOrNull;
+  return messages == null ? 0 : unreadCountIn(messages, uid);
+});
+
+/// Conversations of the active mode with something unread: the Chats tab badge.
 final totalUnreadMessagesCountProvider = Provider<int>((ref) {
-  // We use the chat list to know which chats exist; detailed unread count
-  // per chat requires per-chat message subscriptions which is expensive.
-  // For now: count of chats that have lastMessageAt set (proxy for activity).
-  // A proper per-chat unread count would require watching each chat's messages.
-  return 0; // placeholder, badge driven by notifications instead
+  final chats = ref.watch(chatsForModeProvider).valueOrNull ?? const [];
+  return chats.where((c) => ref.watch(unreadInChatProvider(c.id)) > 0).length;
 });

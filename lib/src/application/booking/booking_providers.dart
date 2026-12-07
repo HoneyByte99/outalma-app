@@ -28,16 +28,12 @@ final bookingDetailProvider = StreamProvider.autoDispose
       return ref.watch(bookingRepositoryProvider).watchById(bookingId);
     });
 
-/// Count of client bookings that require attention (accepted or in_progress).
+/// Client bookings waiting on the client: a started service to confirm. Like
+/// the provider's badge, it counts what asks for a gesture, not what is merely
+/// upcoming.
 final clientActiveBookingsCountProvider = Provider<int>((ref) {
   final list = ref.watch(customerBookingsProvider).valueOrNull ?? [];
-  return list
-      .where(
-        (b) =>
-            b.status == BookingStatus.accepted ||
-            b.status == BookingStatus.inProgress,
-      )
-      .length;
+  return list.where((b) => b.status == BookingStatus.inProgress).length;
 });
 
 /// Injectable use case: features layer must consume this, never instantiate

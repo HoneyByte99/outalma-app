@@ -2368,6 +2368,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calendarFormatTwoWeeks => '2 weeks';
 
   @override
+  String calendarDayBookings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bookings',
+      one: '1 booking',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get calendarPreviousPeriod => 'Previous period';
+
+  @override
+  String get calendarNextPeriod => 'Next period';
+
+  @override
   String get serviceSeeReviews => 'See reviews';
 
   @override

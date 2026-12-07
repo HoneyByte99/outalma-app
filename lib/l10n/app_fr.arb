@@ -1066,7 +1066,17 @@
   "hubIdentityActionRequiredSub": "Action requise : recommencez la vérification",
   "profileIdentitySection": "Vérification d'identité",
   "calendarFormatMonth": "Mois",
-  "calendarFormatTwoWeeks": "2 sem.",
+  "calendarFormatTwoWeeks": "2 semaines",
+  "calendarDayBookings": "{count, plural, =1{1 rendez-vous} other{{count} rendez-vous}}",
+  "@calendarDayBookings": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calendarPreviousPeriod": "Période précédente",
+  "calendarNextPeriod": "Période suivante",
   "serviceSeeReviews": "Voir les avis",
   "homeGuestGreeting": "Trouvez un prestataire de confiance près de chez vous",
   "guestSignIn": "Se connecter",

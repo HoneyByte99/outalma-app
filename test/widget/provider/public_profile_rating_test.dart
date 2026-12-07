@@ -40,7 +40,7 @@ void main() {
     await tester.pumpWidget(wrap(48, 12));
     await tester.pump();
     await tester.pump();
-    expect(find.textContaining('4.0'), findsOneWidget);
+    expect(find.textContaining('4,0'), findsOneWidget);
   });
 
   testWidgets('two five-star reviews do NOT become "5.0 (2)" here', (
@@ -51,7 +51,7 @@ void main() {
     await tester.pumpWidget(wrap(10, 2));
     await tester.pump();
     await tester.pump();
-    expect(find.textContaining('5.0'), findsNothing);
+    expect(find.textContaining('5,0'), findsNothing);
     expect(
       find.text('Nouveau'),
       findsOneWidget,
@@ -69,7 +69,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('4.3'), findsOneWidget);
+    expect(find.text('4,3'), findsOneWidget);
     expect(find.textContaining('3 avis de clients'), findsOneWidget);
     expect(
       find.text('Identité non vérifiée'),

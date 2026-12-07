@@ -4352,6 +4352,24 @@ abstract class AppLocalizations {
   /// **'2 weeks'**
   String get calendarFormatTwoWeeks;
 
+  /// No description provided for @calendarDayBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 booking} other{{count} bookings}}'**
+  String calendarDayBookings(int count);
+
+  /// No description provided for @calendarPreviousPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous period'**
+  String get calendarPreviousPeriod;
+
+  /// No description provided for @calendarNextPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Next period'**
+  String get calendarNextPeriod;
+
   /// No description provided for @serviceSeeReviews.
   ///
   /// In en, this message translates to:

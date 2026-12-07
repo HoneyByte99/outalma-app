@@ -1,5 +1,6 @@
 import '../enums/reviewer_role.dart';
 import '../models/review.dart';
+import 'rating_display.dart';
 
 /// Reviews a user received in one role only: as a provider they are written by
 /// clients, as a client by providers. One account works in both modes, and a
@@ -13,3 +14,9 @@ List<Review> reviewsReceivedAs(
   final author = asProvider ? ReviewerRole.client : ReviewerRole.provider;
   return reviews.where((r) => r.reviewerRole == author).toList();
 }
+
+/// The rating these reviews add up to, under the app-wide floor.
+RatingDisplay ratingOfReviews(Iterable<Review> reviews) => ratingDisplay(
+  sum: reviews.fold<int>(0, (acc, r) => acc + r.rating),
+  count: reviews.length,
+);

@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/app_theme.dart';
+import '../../app/app_shell.dart';
 import '../../app/router.dart';
 import '../../core/utils/date_utils.dart' as date_utils;
+import '../shared/schedule_label.dart';
 import '../shared/service_title.dart';
 import '../shared/notification_prompt.dart';
 import '../shared/booking_status_pill.dart';
@@ -15,7 +16,6 @@ import '../../application/provider/provider_providers.dart';
 import '../../application/service/service_providers.dart';
 import '../../application/user/public_profile_providers.dart';
 import '../../domain/booking/booking_order.dart';
-import '../../domain/booking/service_time.dart';
 import '../../domain/models/booking.dart';
 import '../shared/soft_top_edge.dart';
 import '../shared/large_title_app_bar.dart';
@@ -93,6 +93,7 @@ class _ProviderInboxPageState extends ConsumerState<ProviderInboxPage>
                   icon: const Icon(Icons.calendar_month_outlined),
                   tooltip: l10n.inboxCalendarTooltip,
                 ),
+                const BellIconButton(),
                 const SizedBox(width: 4),
               ],
               bottom: tabBar,
@@ -173,8 +174,7 @@ class _ActiveTab extends ConsumerWidget {
         if (bookings.isEmpty) {
           return const _EmptyState(kind: _InboxEmptyKind.active);
         }
-        final sorted = [...bookings]
-          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        final sorted = [...bookings]..sort(byAppointment);
         return ListView.separated(
           padding: EdgeInsets.fromLTRB(
             20,
@@ -299,7 +299,12 @@ class _InboxCard extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
-                        date_utils.formatAbsoluteDate(booking.createdAt),
+                        l10n.bookingRequestedAt(
+                          date_utils.formatAbsoluteDate(
+                            booking.createdAt,
+                            l10n.localeName,
+                          ),
+                        ),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: oc.secondaryText,
                         ),
@@ -307,10 +312,10 @@ class _InboxCard extends ConsumerWidget {
                       if (booking.scheduledAt != null)
                         Text(
                           l10n.bookingScheduledAt(
-                            DateFormat(
-                              'd MMM à HH:mm',
-                              'fr_FR',
-                            ).format(toServiceTime(booking.scheduledAt!)),
+                            formatScheduleShort(
+                              booking.scheduledAt!,
+                              l10n.localeName,
+                            ),
                           ),
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
@@ -328,10 +333,7 @@ class _InboxCard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Flexible(
-                  flex: 0,
-                  child: BookingStatusPill(status: booking.status),
-                ),
+                Flexible(flex: 0, child: BookingStatusPill.of(booking)),
                 Icon(Icons.chevron_right_rounded, color: oc.icons, size: 20),
               ],
             ),

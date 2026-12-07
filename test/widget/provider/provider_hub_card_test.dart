@@ -161,7 +161,7 @@ void main() {
       expect(border.isUniform, isTrue);
       expect(
         border.top.color,
-        OutalmaColors.light.success.withValues(alpha: 0.55),
+        OutalmaColors.light.primary.withValues(alpha: 0.55),
       );
       expect(border.top.width, 1.5);
 
@@ -256,7 +256,7 @@ void main() {
       final border = _hubDecoration(tester).border! as Border;
       expect(
         border.top.color,
-        OutalmaColors.dark.success.withValues(alpha: 0.55),
+        OutalmaColors.dark.primary.withValues(alpha: 0.55),
       );
     });
   });

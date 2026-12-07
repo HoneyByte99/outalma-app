@@ -30,7 +30,12 @@ void main() {
     test('today returns the today label', () {
       final now = DateTime.now();
       expect(
-        formatChatDaySeparator(now, today: 'Today', yesterday: 'Yesterday'),
+        formatChatDaySeparator(
+          now,
+          today: 'Today',
+          yesterday: 'Yesterday',
+          locale: 'en',
+        ),
         'Today',
       );
     });
@@ -38,7 +43,12 @@ void main() {
     test('yesterday returns the yesterday label', () {
       final y = DateTime.now().subtract(const Duration(days: 1));
       expect(
-        formatChatDaySeparator(y, today: 'Today', yesterday: 'Yesterday'),
+        formatChatDaySeparator(
+          y,
+          today: 'Today',
+          yesterday: 'Yesterday',
+          locale: 'en',
+        ),
         'Yesterday',
       );
     });
@@ -49,6 +59,7 @@ void main() {
         old,
         today: 'Today',
         yesterday: 'Yesterday',
+        locale: 'en',
       );
       expect(label, isNot('Today'));
       expect(label, isNot('Yesterday'));

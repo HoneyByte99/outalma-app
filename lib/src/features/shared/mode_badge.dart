@@ -13,8 +13,7 @@ import '../../domain/enums/active_mode.dart';
 ///
 /// Drop this into the `actions:` of any top-level [AppBar]. Tapping it toggles
 /// the mode with a quick fade, haptic feedback, and a snackbar confirmation.
-/// The color reflects the mode (primary = client, success-green = provider)
-/// and animates smoothly during transitions.
+/// Both modes wear the brand color (design-bar.md: no role tint).
 class ModeBadge extends ConsumerStatefulWidget {
   const ModeBadge({super.key});
 

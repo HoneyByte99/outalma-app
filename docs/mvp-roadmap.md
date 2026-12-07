@@ -60,7 +60,7 @@ Dernière mise à jour : 2026-04-04
 - [x] Booking request flow: date picker structuré (`scheduledAt`) + adresse autocomplete + message
 - [x] Détection de conflits (bookings existants + créneaux bloqués)
 - [x] Booking history: active + completed tabs
-- [x] Mini calendrier client (TableCalendar 2 semaines, markers, filtre par jour)
+- [x] Mini calendrier client (TableCalendar, sélecteur « 2 semaines / Mois » qui montre la vue affichée, nombre de réservations par jour, filtre par jour)
 - [x] Booking detail / status timeline
 - [x] Annulation booking (tant qu'elle est active, motif facultatif après acceptation)
 - [ ] Service detail: affichage carte avec zones de service (Google Maps widget)
@@ -75,7 +75,7 @@ Dernière mise à jour : 2026-04-04
 - [x] Provider inbox: list of booking requests + active bookings (tabs Demandes / En cours)
 - [x] Accept / reject booking
 - [x] Provider booking history
-- [x] Calendrier provider (TableCalendar mois): markers bookings (bleu) + blocked slots (rouge)
+- [x] Calendrier provider (TableCalendar, même en-tête et même sélecteur de vue): nombre de rendez-vous par jour (pastille teal) + jours bloqués (signe rouge, sans nombre)
 - [x] Gestion créneaux bloqués (1-7 jours, raison, dates UTC noon)
 - [x] Detail jour: bookings + blocked slots du jour sélectionné
 - [x] Lien calendrier depuis l'inbox

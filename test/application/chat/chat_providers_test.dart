@@ -11,6 +11,8 @@ import 'package:outalma_app/src/domain/enums/active_mode.dart';
 import 'package:outalma_app/src/domain/models/app_user.dart';
 import 'package:outalma_app/src/domain/models/public_profile.dart';
 import 'package:outalma_app/src/domain/models/chat.dart';
+import 'package:outalma_app/src/domain/enums/message_type.dart';
+import 'package:outalma_app/src/domain/models/chat_message.dart';
 
 class _AuthedNotifier extends AuthNotifier {
   _AuthedNotifier(this._user);
@@ -133,10 +135,31 @@ void main() {
     expect(chats.map((c) => c.id), isNot(contains('withBob')));
   });
 
-  test('totalUnreadMessagesCountProvider is a stable placeholder (0)', () {
+  test('totalUnreadMessagesCountProvider is 0 with no conversation', () {
     final container = _container(db);
     addTearDown(container.dispose);
     expect(container.read(totalUnreadMessagesCountProvider), 0);
+  });
+
+  test('unreadCountIn counts what others sent and I have not read', () {
+    ChatMessage m(String from, List<String> readBy) => ChatMessage(
+      id: '$from${readBy.length}',
+      chatId: 'c1',
+      senderId: from,
+      type: MessageType.text,
+      text: 'x',
+      createdAt: DateTime.utc(2026),
+      readBy: readBy,
+    );
+    expect(
+      unreadCountIn([
+        m('other', const []),
+        m('other', const ['me']),
+        m('me', const []),
+        m('other', const []),
+      ], 'me'),
+      2,
+    );
   });
 
   test('chatDetailProvider streams the chat document', () async {

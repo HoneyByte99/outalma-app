@@ -1213,6 +1213,7 @@ class _DateSeparator extends StatelessWidget {
       date,
       today: l10n.chatDateToday,
       yesterday: l10n.chatDateYesterday,
+      locale: l10n.localeName,
     );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),

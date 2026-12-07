@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../shared/rating_format.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show RenderProxyBox;
@@ -1509,7 +1510,10 @@ class RatingRow extends ConsumerWidget {
           // The number alone on the card: the count lives on the detail and on
           // the reviews page, and every character it takes here is taken from
           // the provider's name, which has about forty pixels to begin with.
-          rating.average!.toStringAsFixed(1),
+          formatRating(
+            rating.average!,
+            Localizations.localeOf(context).toString(),
+          ),
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: oc.secondaryText,
             fontWeight: FontWeight.w500,

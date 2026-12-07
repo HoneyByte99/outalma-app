@@ -98,7 +98,7 @@ void main() {
     expect(find.byType(Card), findsNothing); // tiles are Containers, not Cards
     expect(find.textContaining('Client reviewer_'), findsNWidgets(6));
 
-    expect(find.text('4.3'), findsOneWidget);
+    expect(find.text('4,3'), findsOneWidget);
     expect(
       find.textContaining('3 avis de clients'),
       findsOneWidget,

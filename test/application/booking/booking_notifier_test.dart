@@ -3,7 +3,7 @@
 // Covered:
 //   - customerBookingsProvider: streams bookings for the authenticated user
 //   - bookingDetailProvider: single booking lookup by id
-//   - clientActiveBookingsCountProvider: counts accepted + inProgress only
+//   - clientActiveBookingsCountProvider: counts inProgress only (a gesture awaits the client)
 
 import 'dart:async';
 
@@ -169,11 +169,11 @@ void main() {
   // -------------------------------------------------------------------------
 
   group('clientActiveBookingsCountProvider', () {
-    test('counts accepted + inProgress bookings only', () async {
+    test('counts only bookings waiting on the client (inProgress)', () async {
       final bookings = [
         _makeBooking('b1', BookingStatus.requested), // not active
-        _makeBooking('b2', BookingStatus.accepted), // active
-        _makeBooking('b3', BookingStatus.inProgress), // active
+        _makeBooking('b2', BookingStatus.accepted), // upcoming, no gesture
+        _makeBooking('b3', BookingStatus.inProgress), // end to confirm
         _makeBooking('b4', BookingStatus.done), // not active
         _makeBooking('b5', BookingStatus.cancelled), // not active
         _makeBooking('b6', BookingStatus.rejected), // not active
@@ -188,11 +188,7 @@ void main() {
       await container.read(customerBookingsProvider.future);
 
       final count = container.read(clientActiveBookingsCountProvider);
-      expect(
-        count,
-        2,
-        reason: 'Only b2 (accepted) and b3 (inProgress) are active',
-      );
+      expect(count, 1, reason: 'Only b3 (inProgress) waits on the client');
     });
 
     test('returns 0 when no bookings', () async {

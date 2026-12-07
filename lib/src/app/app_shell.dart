@@ -10,6 +10,7 @@ import 'package:uikit_tab_bar/uikit_tab_bar.dart';
 import '../application/auth/auth_providers.dart';
 import '../application/auth/auth_state.dart';
 import '../application/booking/booking_providers.dart';
+import '../application/chat/chat_providers.dart';
 import '../application/notification/notification_providers.dart';
 import '../application/provider/provider_providers.dart';
 import '../application/user/user_providers.dart';
@@ -138,10 +139,11 @@ class _AppShellState extends ConsumerState<AppShell>
     final providerInboxCount =
         ref.watch(providerInboxProvider).valueOrNull?.length ?? 0;
     final clientActiveCount = ref.watch(clientActiveBookingsCountProvider);
+    final chatsUnread = ref.watch(totalUnreadMessagesCountProvider);
 
     final destinations = isProvider
-        ? _providerDestinations(l10n, providerInboxCount)
-        : _clientDestinations(l10n, clientActiveCount);
+        ? _providerDestinations(l10n, providerInboxCount, chatsUnread)
+        : _clientDestinations(l10n, clientActiveCount, chatsUnread);
 
     final oc = context.oc;
     final accent = oc.primary;
@@ -175,8 +177,18 @@ class _AppShellState extends ConsumerState<AppShell>
           controller: _barController,
           tabBar: UIKitTabBar(
             tabs: isProvider
-                ? nativeProviderTabs(l10n, providerInboxCount, remeasure)
-                : nativeClientTabs(l10n, clientActiveCount, remeasure),
+                ? nativeProviderTabs(
+                    l10n,
+                    providerInboxCount,
+                    remeasure,
+                    chatsUnread,
+                  )
+                : nativeClientTabs(
+                    l10n,
+                    clientActiveCount,
+                    remeasure,
+                    chatsUnread,
+                  ),
             selectedId: '$currentLogical',
             // A guest tap leaves selectedId unchanged, so the bar snaps back.
             onSelected: (id) => onTap(int.parse(id)),
@@ -268,6 +280,7 @@ String _guestTabTarget(int logicalIndex) {
 List<NavigationDestination> _clientDestinations(
   AppLocalizations l10n,
   int activeCount,
+  int chatsUnread,
 ) {
   return [
     NavigationDestination(
@@ -287,8 +300,14 @@ List<NavigationDestination> _clientDestinations(
       label: l10n.navBookings,
     ),
     NavigationDestination(
-      icon: const Icon(Icons.chat_bubble_outline_rounded),
-      selectedIcon: const Icon(Icons.chat_bubble_rounded),
+      icon: _BadgedIcon(
+        count: chatsUnread,
+        icon: Icons.chat_bubble_outline_rounded,
+      ),
+      selectedIcon: _BadgedIcon(
+        count: chatsUnread,
+        icon: Icons.chat_bubble_rounded,
+      ),
       label: l10n.navChats,
     ),
     NavigationDestination(
@@ -302,6 +321,7 @@ List<NavigationDestination> _clientDestinations(
 List<NavigationDestination> _providerDestinations(
   AppLocalizations l10n,
   int inboxCount,
+  int chatsUnread,
 ) {
   return [
     NavigationDestination(
@@ -315,8 +335,14 @@ List<NavigationDestination> _providerDestinations(
       label: l10n.navMissions,
     ),
     NavigationDestination(
-      icon: const Icon(Icons.chat_bubble_outline_rounded),
-      selectedIcon: const Icon(Icons.chat_bubble_rounded),
+      icon: _BadgedIcon(
+        count: chatsUnread,
+        icon: Icons.chat_bubble_outline_rounded,
+      ),
+      selectedIcon: _BadgedIcon(
+        count: chatsUnread,
+        icon: Icons.chat_bubble_rounded,
+      ),
       label: l10n.navChats,
     ),
     NavigationDestination(
@@ -333,6 +359,7 @@ List<UIKitTab> nativeClientTabs(
   AppLocalizations l10n,
   int activeCount, [
   String remeasure = '',
+  int chatsUnread = 0,
 ]) => [
   UIKitTab(
     id: '0',
@@ -346,7 +373,7 @@ List<UIKitTab> nativeClientTabs(
     icon: const UIKitTabIcon.symbol('calendar'),
     badge: _badge(activeCount),
   ),
-  ..._sharedNativeTabs(l10n, remeasure),
+  ..._sharedNativeTabs(l10n, remeasure, chatsUnread),
 ];
 
 /// Tabs of the native bar in provider mode, ids being the logical indexes.
@@ -355,6 +382,7 @@ List<UIKitTab> nativeProviderTabs(
   AppLocalizations l10n,
   int inboxCount, [
   String remeasure = '',
+  int chatsUnread = 0,
 ]) => [
   UIKitTab(
     id: '0',
@@ -369,13 +397,17 @@ List<UIKitTab> nativeProviderTabs(
     selectedIcon: const UIKitTabIcon.symbol('tray.fill'),
     badge: _badge(inboxCount),
   ),
-  ..._sharedNativeTabs(l10n, remeasure),
+  ..._sharedNativeTabs(l10n, remeasure, chatsUnread),
 ];
 
 /// Invisible mark appended to the labels to make UIKit lay them out again.
 const nativeLabelRemeasure = '\u200B';
 
-List<UIKitTab> _sharedNativeTabs(AppLocalizations l10n, String remeasure) => [
+List<UIKitTab> _sharedNativeTabs(
+  AppLocalizations l10n,
+  String remeasure,
+  int chatsUnread,
+) => [
   UIKitTab(
     id: '2',
     label: l10n.navChats + remeasure,
@@ -383,6 +415,7 @@ List<UIKitTab> _sharedNativeTabs(AppLocalizations l10n, String remeasure) => [
     selectedIcon: const UIKitTabIcon.symbol(
       'bubble.left.and.bubble.right.fill',
     ),
+    badge: _badge(chatsUnread),
   ),
   UIKitTab(
     id: '3',

@@ -8,6 +8,9 @@ import '../../app/app_theme.dart';
 import '../shared/gender_icon.dart';
 import '../shared/mode_badge.dart';
 import '../../app/router.dart';
+import '../shared/service_title.dart';
+import '../shared/schedule_label.dart';
+import '../../application/service/service_providers.dart';
 import '../../application/auth/auth_providers.dart';
 import '../../application/auth/auth_state.dart';
 import '../../application/booking/booking_providers.dart';
@@ -207,11 +210,21 @@ class _ChatTile extends ConsumerWidget {
     final messagesAsync = ref.watch(chatMessagesProvider(chat.id));
     final lastMsg = messagesAsync.valueOrNull?.lastOrNull;
 
-    final hasUnread =
-        lastMsg != null &&
-        myUid != null &&
-        lastMsg.senderId != myUid &&
-        !lastMsg.readBy.contains(myUid);
+    final unread = ref.watch(unreadInChatProvider(chat.id));
+    final hasUnread = unread > 0;
+    // Which booking this is: two bookings with the same person must not look
+    // alike here when the chat header tells them apart.
+    final booking = ref
+        .watch(bookingDetailProvider(chat.bookingId))
+        .valueOrNull;
+    final serviceTitle = booking == null
+        ? null
+        : ref.watch(serviceDetailProvider(booking.serviceId)).titleOrNull(l10n);
+    final context2 = [
+      ?serviceTitle,
+      if (booking?.scheduledAt != null)
+        formatScheduleShort(booking!.scheduledAt!, l10n.localeName),
+    ].join(' · ');
 
     final otherUid = chat.participantIds.firstWhere(
       (id) => id != myUid,
@@ -259,7 +272,10 @@ class _ChatTile extends ConsumerWidget {
                       const Spacer(),
                       if (chat.lastMessageAt != null)
                         Text(
-                          date_utils.formatRelativeTime(chat.lastMessageAt!),
+                          date_utils.formatRelativeTime(
+                            chat.lastMessageAt!,
+                            AppLocalizations.of(context)!,
+                          ),
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
                                 color: hasUnread ? oc.primary : oc.icons,
@@ -271,6 +287,18 @@ class _ChatTile extends ConsumerWidget {
                         ),
                     ],
                   ),
+                  if (context2.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      context2,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: oc.secondaryText,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 4),
                   Row(
                     children: [
@@ -283,11 +311,22 @@ class _ChatTile extends ConsumerWidget {
                       ),
                       if (hasUnread)
                         Container(
-                          width: 10,
-                          height: 10,
+                          key: const Key('chat-unread-count'),
+                          constraints: const BoxConstraints(minWidth: 20),
+                          height: 20,
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: oc.primary,
-                            shape: BoxShape.circle,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            unread > 99 ? '99+' : '$unread',
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(
+                                  color: oc.onFill,
+                                  fontWeight: FontWeight.w700,
+                                ),
                           ),
                         ),
                     ],

@@ -1,4 +1,6 @@
 import 'dart:async';
+import '../shared/glass_footer.dart';
+import '../shared/rating_format.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -91,6 +93,7 @@ class _ServiceDetailContent extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: oc.background,
+      extendBody: true,
       body: CustomScrollView(
         slivers: [
           // ---- Collapsible hero header ----
@@ -245,6 +248,13 @@ class _ServiceDetailContent extends ConsumerWidget {
                   ],
                 ],
               ),
+            ),
+          ),
+          // Room for the glass footer: with extendBody the scaffold reports
+          // its height as bottom padding.
+          SliverToBoxAdapter(
+            child: Builder(
+              builder: (c) => SizedBox(height: MediaQuery.paddingOf(c).bottom),
             ),
           ),
         ],
@@ -638,21 +648,10 @@ class _BookingBottomBarState extends ConsumerState<_BookingBottomBar> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final oc = context.oc;
-    final bottomPadding = MediaQuery.of(context).padding.bottom;
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.m,
-        AppSpacing.xl,
-        AppSpacing.m + bottomPadding,
-      ),
-      decoration: BoxDecoration(
-        color: oc.cardSurface,
-        border: Border(top: BorderSide(color: oc.border)),
-      ),
+    return GlassFooter(
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const MarketplaceDisclaimer(dense: true),
           const SizedBox(height: AppSpacing.m),
@@ -729,19 +728,7 @@ class _EditBottomBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final oc = context.oc;
-    final bottomPadding = MediaQuery.of(context).padding.bottom;
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.m,
-        AppSpacing.xl,
-        AppSpacing.m + bottomPadding,
-      ),
-      decoration: BoxDecoration(
-        color: oc.cardSurface,
-        border: Border(top: BorderSide(color: oc.border)),
-      ),
+    return GlassFooter(
       child: ElevatedButton.icon(
         onPressed: () => _edit(context, ref),
         icon: const Icon(Icons.edit_outlined, size: 18),
@@ -934,7 +921,7 @@ class ProviderRatingLink extends ConsumerWidget {
               Text(
                 rating.isNew
                     ? l10n.ratingNew
-                    : '${rating.average!.toStringAsFixed(1)} '
+                    : '${formatRating(rating.average!, Localizations.localeOf(context).toString())} '
                           '(${rating.count})',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: oc.secondaryText,

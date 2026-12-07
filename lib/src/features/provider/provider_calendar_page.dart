@@ -6,6 +6,8 @@ import 'package:table_calendar/table_calendar.dart';
 
 import '../shared/service_title.dart';
 import '../shared/app_calendar_style.dart';
+import '../shared/calendar_day_marker.dart';
+import '../shared/calendar_header.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app/app_spacing.dart';
 import '../../app/app_theme.dart';
@@ -33,6 +35,17 @@ class ProviderCalendarPage extends ConsumerStatefulWidget {
 class _ProviderCalendarPageState extends ConsumerState<ProviderCalendarPage> {
   DateTime _focusedDay = DateTime.now();
   DateTime? _selectedDay;
+  CalendarFormat _format = CalendarFormat.month;
+  PageController? _pages;
+
+  void _turnPage(bool forward) {
+    const duration = Duration(milliseconds: 300);
+    if (forward) {
+      _pages?.nextPage(duration: duration, curve: Curves.easeOut);
+    } else {
+      _pages?.previousPage(duration: duration, curve: Curves.easeOut);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -99,13 +112,29 @@ class _ProviderCalendarPageState extends ConsumerState<ProviderCalendarPage> {
               ),
             ),
           SliverToBoxAdapter(
+            child: AppCalendarHeader(
+              focusedDay: _focusedDay,
+              format: _format,
+              onFormatChanged: (format) => setState(() => _format = format),
+              onPrevious: () => _turnPage(false),
+              onNext: () => _turnPage(true),
+            ),
+          ),
+          SliverToBoxAdapter(
             child: TableCalendar<Object>(
               locale: locale,
               startingDayOfWeek: StartingDayOfWeek.monday,
-              calendarFormat: CalendarFormat.month,
+              headerVisible: false,
+              calendarFormat: _format,
+              onFormatChanged: (format) => setState(() => _format = format),
               availableCalendarFormats: {
+                CalendarFormat.twoWeeks: l10n.calendarFormatTwoWeeks,
                 CalendarFormat.month: l10n.calendarFormatMonth,
               },
+              // A vertical drag scrolls the page; the view changes only through its switch.
+              availableGestures: AvailableGestures.horizontalSwipe,
+              onCalendarCreated: (controller) => _pages = controller,
+              rowHeight: appCalendarRowHeight,
               firstDay: DateTime.now().subtract(const Duration(days: 365)),
               lastDay: DateTime.now().add(const Duration(days: 365)),
               focusedDay: _focusedDay,
@@ -116,45 +145,21 @@ class _ProviderCalendarPageState extends ConsumerState<ProviderCalendarPage> {
                   _focusedDay = focused;
                 });
               },
-              onPageChanged: (focused) => _focusedDay = focused,
+              onPageChanged: (focused) => setState(() => _focusedDay = focused),
               eventLoader: (day) => _eventsForDay(day, bookings, blockedSlots),
-              calendarStyle: appCalendarStyle(context, markerColor: oc.primary),
+              calendarStyle: appCalendarStyle(context, format: _format),
               daysOfWeekStyle: appDaysOfWeekStyle(context),
-              headerStyle: HeaderStyle(
-                formatButtonVisible: false,
-                titleCentered: true,
-                titleTextStyle: Theme.of(context).textTheme.titleSmall!,
-              ),
               calendarBuilders: CalendarBuilders(
-                markerBuilder: (context, day, events) {
-                  if (events.isEmpty) return null;
-                  final hasBooking = events.any((e) => e is Booking);
-                  final hasBlocked = events.any((e) => e is BlockedSlot);
-                  return Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (hasBooking)
-                        Container(
-                          width: 6,
-                          height: 6,
-                          margin: const EdgeInsets.only(right: 2),
-                          decoration: BoxDecoration(
-                            color: oc.primary,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      if (hasBlocked)
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: oc.error,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                    ],
-                  );
-                },
+                // A blocked day carries its own sign, never a number.
+                markerBuilder: (context, day, events) => events.isEmpty
+                    ? null
+                    : CalendarDayMarker(
+                        count: events.whereType<Booking>().length,
+                        blocked: events.any((e) => e is BlockedSlot),
+                        muted:
+                            _format == CalendarFormat.month &&
+                            day.month != _focusedDay.month,
+                      ),
               ),
             ),
           ),
@@ -163,16 +168,16 @@ class _ProviderCalendarPageState extends ConsumerState<ProviderCalendarPage> {
           // Legend
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
               child: Row(
                 children: [
-                  _LegendDot(
-                    color: oc.primary,
+                  _LegendItem(
+                    mark: const CalendarCountBadge(count: 1),
                     label: l10n.calendarLegendBooking,
                   ),
-                  const SizedBox(width: 16),
-                  _LegendDot(
-                    color: oc.error,
+                  const SizedBox(width: 20),
+                  _LegendItem(
+                    mark: const CalendarBlockedMark(),
                     label: l10n.calendarLegendBlocked,
                   ),
                 ],
@@ -596,7 +601,7 @@ class _BookingTile extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
-                    '$timeStr - ${booking.status.labelOf(l10n)}',
+                    '$timeStr - ${booking.statusLabelOf(l10n)}',
                     style: Theme.of(
                       context,
                     ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
@@ -993,9 +998,9 @@ class _HourSelector extends StatelessWidget {
   }
 }
 
-class _LegendDot extends StatelessWidget {
-  const _LegendDot({required this.color, required this.label});
-  final Color color;
+class _LegendItem extends StatelessWidget {
+  const _LegendItem({required this.mark, required this.label});
+  final Widget mark;
   final String label;
 
   @override
@@ -1003,12 +1008,8 @@ class _LegendDot extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 4),
+        ExcludeSemantics(child: mark),
+        const SizedBox(width: 6),
         Text(label, style: Theme.of(context).textTheme.labelSmall),
       ],
     );

@@ -44,8 +44,8 @@ void main() {
     await tester.pumpWidget(wrap(RatingSource.provider));
     await tester.pump();
     await tester.pump();
-    expect(find.text('4.0'), findsOneWidget);
-    expect(find.text('3.0'), findsNothing);
+    expect(find.text('4,0'), findsOneWidget);
+    expect(find.text('3,0'), findsNothing);
   });
 
   testWidgets('opened as a client, it shows the review-derived reputation', (
@@ -54,9 +54,9 @@ void main() {
     await tester.pumpWidget(wrap(RatingSource.client));
     await tester.pump();
     await tester.pump();
-    expect(find.text('3.0'), findsOneWidget);
+    expect(find.text('3,0'), findsOneWidget);
     expect(
-      find.text('4.0'),
+      find.text('4,0'),
       findsNothing,
       reason: 'no aggregate is ever written for a client',
     );

@@ -34,7 +34,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('4.0'), findsOneWidget);
+    expect(find.text('4,0'), findsOneWidget);
     expect(find.textContaining('(3)'), findsNothing);
   });
 
@@ -46,7 +46,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Nouveau'), findsOneWidget);
-    expect(find.text('5.0'), findsNothing);
+    expect(find.text('5,0'), findsNothing);
   });
 
   testWidgets('an unresolved read claims nothing at all (U1)', (tester) async {

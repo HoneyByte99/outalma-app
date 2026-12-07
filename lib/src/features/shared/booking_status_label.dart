@@ -1,5 +1,6 @@
 import '../../../l10n/app_localizations.dart';
 import '../../domain/enums/booking_status.dart';
+import '../../domain/models/booking.dart';
 
 /// Localized labels for [BookingStatus], shared so the inbox chip and the
 /// calendar tile never drift (M2): a provider must never see a raw enum token
@@ -22,4 +23,11 @@ extension BookingStatusLabel on BookingStatus {
       this == BookingStatus.requested ||
       this == BookingStatus.accepted ||
       this == BookingStatus.inProgress;
+}
+
+/// A booking's status as every screen names it: a request that expired
+/// unanswered says so instead of a bare « Annulée ».
+extension BookingDisplayLabel on Booking {
+  String statusLabelOf(AppLocalizations l10n) =>
+      expired ? l10n.timelineExpired : status.labelOf(l10n);
 }

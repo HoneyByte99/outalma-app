@@ -20,7 +20,7 @@ Future<(CalendarStyle, DaysOfWeekStyle, BuildContext)> _styles(
       home: Builder(
         builder: (context) {
           ctx = context;
-          calendar = appCalendarStyle(context, markerColor: Colors.green);
+          calendar = appCalendarStyle(context);
           days = appDaysOfWeekStyle(context);
           return const SizedBox();
         },

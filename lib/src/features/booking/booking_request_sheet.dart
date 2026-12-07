@@ -1203,7 +1203,7 @@ class _StepSchedule extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
-    final dateFmt = DateFormat('EEE d MMMM yyyy', 'fr_FR');
+    final dateFmt = DateFormat('EEE d MMMM yyyy', l10n.localeName);
     final dateLabel = selectedDate != null
         ? dateFmt.format(selectedDate!)
         : l10n.bookingStep2PickDate;

@@ -63,7 +63,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.textContaining('4.0'), findsOneWidget);
+    expect(find.textContaining('4,0'), findsOneWidget);
 
     await tester.tap(find.text('Voir les avis'));
     await tester.pumpAndSettle();
@@ -96,7 +96,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Nouveau'), findsOneWidget);
-    expect(find.textContaining('5.0'), findsNothing);
+    expect(find.textContaining('5,0'), findsNothing);
   });
 
   testWidgets('it says nothing at all while the read is in flight (U1)', (

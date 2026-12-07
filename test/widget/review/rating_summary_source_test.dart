@@ -46,7 +46,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    expect(find.text('4.0'), findsOneWidget);
+    expect(find.text('4,0'), findsOneWidget);
   });
 
   testWidgets('a client with one review stays "Nouveau"', (tester) async {
@@ -93,8 +93,8 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    expect(find.text('3.0'), findsOneWidget);
-    expect(find.text('5.0'), findsNothing);
+    expect(find.text('3,0'), findsOneWidget);
+    expect(find.text('5,0'), findsNothing);
   });
 
   testWidgets('an unresolved read shows nothing, it does not claim "Nouveau"', (
@@ -186,7 +186,7 @@ void _basisTests() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.text('4.3'), findsOneWidget, reason: 'standalone Text');
+      expect(find.text('4,3'), findsOneWidget, reason: 'standalone Text');
       expect(find.textContaining('3 avis de clients'), findsOneWidget);
     });
 
@@ -237,7 +237,7 @@ void _basisTests() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.text('4.0'), findsOneWidget);
+      expect(find.text('4,0'), findsOneWidget);
       expect(find.text('3 avis'), findsOneWidget);
       expect(find.textContaining('de clients'), findsNothing);
     });
@@ -255,7 +255,7 @@ void _basisTests() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.text('4.3'), findsOneWidget);
+      expect(find.text('4,3'), findsOneWidget);
       expect(find.text('3 avis'), findsOneWidget);
       expect(find.textContaining('de clients'), findsNothing);
     });

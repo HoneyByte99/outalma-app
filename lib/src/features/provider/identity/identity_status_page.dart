@@ -112,7 +112,10 @@ class _StatusBody extends StatelessWidget {
         title = l10n.trustPendingLabel;
         body = record?.submittedAt != null
             ? l10n.identityStatusPendingBody(
-                formatAbsoluteDate(record!.submittedAt!.toLocal()),
+                formatAbsoluteDate(
+                  record!.submittedAt!,
+                  AppLocalizations.of(context)!.localeName,
+                ),
               )
             : l10n.identityStatusPendingBodyNoDate;
       case IdentityStatusView.verified:
@@ -121,7 +124,10 @@ class _StatusBody extends StatelessWidget {
         title = l10n.trustVerifiedLabel;
         body = record?.reviewedAt != null
             ? l10n.identityStatusVerifiedBody(
-                formatAbsoluteDate(record!.reviewedAt!.toLocal()),
+                formatAbsoluteDate(
+                  record!.reviewedAt!,
+                  AppLocalizations.of(context)!.localeName,
+                ),
               )
             : l10n.identityStatusVerifiedBodyNoDate;
       case IdentityStatusView.rejected:

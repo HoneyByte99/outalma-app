@@ -3,10 +3,16 @@ import 'package:table_calendar/table_calendar.dart';
 
 import '../../app/app_theme.dart';
 
+/// Height of a week row: the day circle on top, the day's mark under it.
+const double appCalendarRowHeight = 60;
+
 /// Day styles of every TableCalendar, from the theme: the package's own greys assume a light background.
+///
+/// The bottom cell margin leaves room under the day circle for its mark,
+/// so a count never covers the day number, selected or not.
 CalendarStyle appCalendarStyle(
   BuildContext context, {
-  required Color markerColor,
+  CalendarFormat format = CalendarFormat.month,
 }) {
   final oc = context.oc;
   final day = TextStyle(color: oc.primaryText, fontSize: 16);
@@ -14,16 +20,23 @@ CalendarStyle appCalendarStyle(
     color: oc.secondaryText.withValues(alpha: 0.55),
     fontSize: 16,
   );
+  // Two weeks across a month change are one stretch: no day reads as outside.
+  final outside = format == CalendarFormat.month ? muted : day;
   return CalendarStyle(
+    cellMargin: const EdgeInsets.fromLTRB(6, 4, 6, 20),
     defaultTextStyle: day,
     weekendTextStyle: day,
-    outsideTextStyle: muted,
+    outsideTextStyle: outside,
     disabledTextStyle: muted,
     todayDecoration: BoxDecoration(
       color: oc.primary.withValues(alpha: 0.15),
       shape: BoxShape.circle,
     ),
-    todayTextStyle: TextStyle(color: oc.primary, fontSize: 16),
+    todayTextStyle: TextStyle(
+      color: oc.primary,
+      fontSize: 16,
+      fontWeight: FontWeight.w600,
+    ),
     selectedDecoration: BoxDecoration(
       color: oc.primary,
       shape: BoxShape.circle,
@@ -33,9 +46,6 @@ CalendarStyle appCalendarStyle(
       fontSize: 16,
       fontWeight: FontWeight.w600,
     ),
-    markerDecoration: BoxDecoration(color: markerColor, shape: BoxShape.circle),
-    markerSize: 6,
-    markersMaxCount: 3,
   );
 }
 

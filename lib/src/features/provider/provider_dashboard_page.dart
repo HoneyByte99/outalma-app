@@ -1,3 +1,4 @@
+import '../shared/confirm_sheet.dart';
 import '../shared/network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,7 +23,6 @@ import '../../domain/models/provider_profile.dart';
 import '../shared/category_icon.dart';
 import '../shared/user_avatar.dart';
 import '../../domain/models/service.dart';
-import '../shared/app_sheet.dart';
 import '../shared/soft_top_edge.dart';
 import '../shared/large_title_app_bar.dart';
 
@@ -195,21 +195,11 @@ class _ProviderHubCardState extends ConsumerState<_ProviderHubCard> {
         0;
     // Toggling "Disponible" only makes sense once at least one listing is live.
     final canToggle = publishedCount > 0;
-    final accent = available ? oc.success : oc.warning;
+    final accent = available ? oc.primary : oc.warning;
 
-    // The state accent rings the WHOLE card instead of the 3px top strip it
-    // used to paint. What blocked a per-side accent was a border whose sides
-    // DIFFER, which Flutter refuses to combine with a borderRadius; a uniform
-    // Border.all has never had that limitation, so the strip was a workaround
-    // that ended up reading as a decorative tab rather than as a state.
-    // alpha 0.55: at full saturation a 1.5px ring of `success` around the hero
-    // card of the page competes with the availability pill and the CTA; muted
-    // to 0.55 over cardSurface it lands on #73CEB5 (light) / #278458 (dark),
-    // still unmistakably the state colour next to the #CDD8DE / #2B323D
-    // neutral border, but "legerement" as asked.
-    // canToggle false keeps the previous behaviour exactly (the strip was
-    // transparent then): no accent at all, the card falls back to oc.border at
-    // the 1px every other card on this page uses.
+    // The state accent rings the whole card, muted to 0.55 so it does not
+    // compete with the availability pill and the CTA; nothing published
+    // keeps the plain 1px border of the other cards.
     final borderWidth = canToggle ? 1.5 : 1.0;
     final borderColor = canToggle ? accent.withValues(alpha: 0.55) : oc.border;
 
@@ -377,23 +367,11 @@ class _ProviderHubCardState extends ConsumerState<_ProviderHubCard> {
       await _apply(true);
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      final oc = context.oc;
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
         ..showSnackBar(
           SnackBar(
-            content: Row(
-              children: [
-                const Icon(
-                  Icons.check_circle_rounded,
-                  color: Colors.white,
-                  size: 18,
-                ),
-                const SizedBox(width: 8),
-                Expanded(child: Text(l10n.hubResumed)),
-              ],
-            ),
-            backgroundColor: oc.success,
+            content: Text(l10n.hubResumed),
             duration: const Duration(seconds: 2),
           ),
         );
@@ -420,66 +398,12 @@ class _ProviderHubCardState extends ConsumerState<_ProviderHubCard> {
 
   Future<bool?> _showPauseSheet(int count) {
     final l10n = AppLocalizations.of(context)!;
-    final oc = context.oc;
-    return showAppSheet<bool>(
-      context: context,
-      useSafeArea: false,
-      showDragHandle: true,
-      // isScrollControlled drops the SDK's 9/16 cap: with a keyboard open the
-      // usable height goes from 84 px to 667 - 291 = 376 px on a 375x667
-      // device, which fits this sheet's own ~289 px.
-      isScrollControlled: true,
-      // The drag handle sits outside this builder, so the whole body may
-      // scroll. It stays the safety net for what 376 px still does not fit
-      // (a taller keyboard, a large text scale): a fixed Column would
-      // overflow instead.
-      builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.storefront_rounded, size: 48, color: oc.warning),
-                const SizedBox(height: 16),
-                Text(
-                  l10n.hubPauseTitle,
-                  style: Theme.of(ctx).textTheme.titleMedium,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  count > 0
-                      ? l10n.hubPauseBody(count)
-                      : l10n.hubPauseBodyNoCount,
-                  style: Theme.of(
-                    ctx,
-                  ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.of(ctx).pop(true),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: oc.warning,
-                      foregroundColor: context.oc.onFill,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                    child: Text(l10n.hubPauseCta),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                TextButton(
-                  onPressed: () => Navigator.of(ctx).pop(false),
-                  child: Text(l10n.cancel),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return showConfirmSheet(
+      context,
+      title: l10n.hubPauseTitle,
+      message: count > 0 ? l10n.hubPauseBody(count) : l10n.hubPauseBodyNoCount,
+      confirmLabel: l10n.hubPauseCta,
+      cancelLabel: l10n.cancel,
     );
   }
 }
@@ -498,7 +422,7 @@ class _AvailabilityPill extends StatelessWidget {
     final track = !enabled
         ? oc.border
         : available
-        ? oc.success
+        ? oc.primary
         : oc.warning.withValues(alpha: 0.28);
     return Container(
       width: 72,
@@ -526,7 +450,7 @@ class _AvailabilityPill extends StatelessWidget {
               color: !enabled
                   ? oc.secondaryText
                   : available
-                  ? oc.success
+                  ? oc.primary
                   : oc.warning,
             ),
           ),
@@ -676,7 +600,7 @@ class _ServiceTileState extends ConsumerState<_ServiceTile> {
                             height: 12,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: published ? oc.success : oc.border,
+                              color: published ? oc.primary : oc.border,
                             ),
                           ),
                         const SizedBox(width: 6),
@@ -691,7 +615,7 @@ class _ServiceTileState extends ConsumerState<_ServiceTile> {
                                 color: widget.providerPaused
                                     ? oc.warning
                                     : published
-                                    ? oc.success
+                                    ? oc.primary
                                     : oc.secondaryText,
                                 fontWeight: FontWeight.w600,
                               ),

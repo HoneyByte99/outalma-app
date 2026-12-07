@@ -47,7 +47,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('0.0'), findsNothing, reason: 'the round-1 regression');
+    expect(find.text('0,0'), findsNothing, reason: 'the round-1 regression');
     expect(find.text('Nouveau'), findsOneWidget);
     expect(
       find.byIcon(Icons.star_outline_rounded),
@@ -63,7 +63,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('4.0'), findsOneWidget);
+    expect(find.text('4,0'), findsOneWidget);
     expect(find.byIcon(Icons.star_rounded), findsWidgets);
   });
 }

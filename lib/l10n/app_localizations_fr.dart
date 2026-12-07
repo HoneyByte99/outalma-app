@@ -2393,7 +2393,24 @@ class AppLocalizationsFr extends AppLocalizations {
   String get calendarFormatMonth => 'Mois';
 
   @override
-  String get calendarFormatTwoWeeks => '2 sem.';
+  String get calendarFormatTwoWeeks => '2 semaines';
+
+  @override
+  String calendarDayBookings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rendez-vous',
+      one: '1 rendez-vous',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get calendarPreviousPeriod => 'Période précédente';
+
+  @override
+  String get calendarNextPeriod => 'Période suivante';
 
   @override
   String get serviceSeeReviews => 'Voir les avis';

@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../app/app_theme.dart';
 import '../../app/notification_route.dart';
+import '../../core/utils/date_utils.dart' as date_utils;
 import '../../app/router.dart';
+import '../../domain/enums/booking_status.dart';
+import '../shared/booking_status_pill.dart';
 import '../../application/auth/auth_providers.dart';
 import '../../application/auth/auth_state.dart';
 import '../../application/notification/notification_providers.dart';
@@ -384,20 +386,6 @@ class _NotificationTile extends StatelessWidget {
   final dynamic db;
   final VoidCallback onTap;
 
-  String _relativeTime(DateTime dt, AppLocalizations l10n) {
-    final diff = DateTime.now().difference(dt);
-    if (diff.inSeconds < 60) return l10n.notificationTimeNow;
-    if (diff.inMinutes < 60) {
-      return l10n.notificationTimeMinutes(diff.inMinutes);
-    }
-    if (diff.inHours < 24) return l10n.notificationTimeHours(diff.inHours);
-    if (diff.inDays == 1) return l10n.notificationTimeYesterday;
-    if (diff.inDays < 7) return l10n.notificationTimeDays(diff.inDays);
-    // Locale-aware numeric date (fr → d/M/y, en → M/d/y) instead of a hardcoded
-    // order.
-    return DateFormat.yMd(l10n.localeName).format(dt.toLocal());
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -473,7 +461,7 @@ class _NotificationTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    _relativeTime(notification.createdAt, l10n),
+                    date_utils.formatRelativeTime(notification.createdAt, l10n),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       fontSize: 11,
                       color: oc.icons,
@@ -531,22 +519,35 @@ class _EmptyNotifications extends StatelessWidget {
 
 IconData _notifIcon(String type) {
   return switch (type) {
+    'booking_requested' => Icons.move_to_inbox_outlined,
     'booking_accepted' => Icons.check_circle_outline_rounded,
     'booking_rejected' => Icons.cancel_outlined,
+    'booking_cancelled' => Icons.event_busy_outlined,
     'booking_in_progress' => Icons.play_circle_outline_rounded,
     'booking_done' => Icons.verified_outlined,
+    'booking_reminder' => Icons.alarm_rounded,
     'new_message' => Icons.chat_bubble_outline_rounded,
+    'review_received' => Icons.star_outline_rounded,
+    'service_approved' => Icons.storefront_outlined,
+    'service_rejected' => Icons.report_gmailerrorred_outlined,
+    'provider_suspended' => Icons.block_rounded,
     _ => Icons.notifications_outlined,
   };
 }
 
+/// A booking notice wears its status color, as the pills do.
 Color _iconColor(String type, OutalmaColors oc) {
   return switch (type) {
-    'booking_accepted' => oc.success,
-    'booking_rejected' => oc.error,
-    'booking_in_progress' => oc.warning,
-    'booking_done' => oc.success,
-    'new_message' => oc.primary,
+    'booking_requested' => bookingStatusColor(oc, BookingStatus.requested),
+    'booking_accepted' => bookingStatusColor(oc, BookingStatus.accepted),
+    'booking_rejected' => bookingStatusColor(oc, BookingStatus.rejected),
+    'booking_cancelled' => bookingStatusColor(oc, BookingStatus.cancelled),
+    'booking_in_progress' => bookingStatusColor(oc, BookingStatus.inProgress),
+    'booking_done' => bookingStatusColor(oc, BookingStatus.done),
+    'booking_reminder' || 'new_message' => oc.primary,
+    'review_received' => oc.star,
+    'service_approved' => oc.success,
+    'service_rejected' || 'provider_suspended' => oc.error,
     _ => oc.icons,
   };
 }
