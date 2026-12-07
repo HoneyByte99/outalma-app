@@ -521,9 +521,6 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
               style: FilledButton.styleFrom(
                 backgroundColor: oc.primary,
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
               ),
               child: _saving
                   ? SizedBox(

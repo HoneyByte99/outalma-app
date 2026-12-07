@@ -373,9 +373,7 @@ abstract final class AppTheme {
           backgroundColor: AppColors.primary,
           foregroundColor: AppColors.surface,
           minimumSize: const Size(double.infinity, 52),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          shape: const StadiumBorder(),
           textStyle: GoogleFonts.inter(
             fontSize: 16,
             fontWeight: FontWeight.w600,
@@ -387,9 +385,7 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.primary,
           minimumSize: const Size(double.infinity, 52),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          shape: const StadiumBorder(),
           side: const BorderSide(color: AppColors.primary),
           textStyle: GoogleFonts.inter(
             fontSize: 16,
@@ -399,6 +395,7 @@ abstract final class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
+          shape: const StadiumBorder(),
           foregroundColor: AppColors.primary,
           textStyle: GoogleFonts.inter(
             fontSize: 14,
@@ -421,9 +418,11 @@ abstract final class AppTheme {
         thickness: 1,
         space: 0,
       ),
+      chipTheme: _chipTheme(oc, dark: false),
+      checkboxTheme: _checkboxTheme(oc),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         backgroundColor: AppColors.primaryText,
         contentTextStyle: GoogleFonts.inter(
           color: AppColors.surface,
@@ -526,9 +525,7 @@ abstract final class AppTheme {
           backgroundColor: oc.primary,
           foregroundColor: oc.background,
           minimumSize: const Size(double.infinity, 52),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          shape: const StadiumBorder(),
           textStyle: GoogleFonts.inter(
             fontSize: 16,
             fontWeight: FontWeight.w600,
@@ -540,9 +537,7 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: oc.primary,
           minimumSize: const Size(double.infinity, 52),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          shape: const StadiumBorder(),
           side: BorderSide(color: oc.primary),
           textStyle: GoogleFonts.inter(
             fontSize: 16,
@@ -552,6 +547,7 @@ abstract final class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
+          shape: const StadiumBorder(),
           foregroundColor: oc.primary,
           textStyle: GoogleFonts.inter(
             fontSize: 14,
@@ -569,9 +565,11 @@ abstract final class AppTheme {
         margin: EdgeInsets.zero,
       ),
       dividerTheme: DividerThemeData(color: oc.border, thickness: 1, space: 0),
+      chipTheme: _chipTheme(oc, dark: true),
+      checkboxTheme: _checkboxTheme(oc),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         backgroundColor: oc.surfaceVariant,
         contentTextStyle: GoogleFonts.inter(
           color: oc.primaryText,
@@ -598,6 +596,56 @@ abstract final class AppTheme {
           fontWeight: FontWeight.w400,
         ),
       ),
+    );
+  }
+
+  /// Choice chips as capsules: the glass track at rest, the neutral lens of the native tab bar once selected.
+  static ChipThemeData _chipTheme(OutalmaColors oc, {required bool dark}) {
+    bool on(Set<WidgetState> s) => s.contains(WidgetState.selected);
+    return ChipThemeData(
+      shape: const StadiumBorder(),
+      showCheckmark: false,
+      backgroundColor: oc.surface.withValues(alpha: 0.85),
+      selectedColor: oc.primaryText.withValues(alpha: dark ? 0.14 : 0.07),
+      side: WidgetStateBorderSide.resolveWith(
+        (s) => on(s)
+            ? const BorderSide(color: Colors.transparent, width: 0.5)
+            : BorderSide(color: oc.border.withValues(alpha: 0.6), width: 0.5),
+      ),
+      labelStyle: GoogleFonts.inter(
+        fontSize: 14,
+        color: WidgetStateColor.resolveWith(
+          (s) => on(s) ? oc.primary : oc.primaryText,
+        ),
+        fontWeight: FontWeight.w500,
+      ),
+      iconTheme: IconThemeData(size: 18, color: oc.icons),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    );
+  }
+
+  /// Rounded boxes filled with the brand color, like the switches.
+  static CheckboxThemeData _checkboxTheme(OutalmaColors oc) {
+    return CheckboxThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+      side: WidgetStateBorderSide.resolveWith(
+        (s) => s.contains(WidgetState.selected)
+            ? BorderSide(color: oc.primary, width: 1.5)
+            : BorderSide(
+                color: s.contains(WidgetState.disabled)
+                    ? oc.border
+                    : oc.secondaryText,
+                width: 1.5,
+              ),
+      ),
+      fillColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected)
+            ? (s.contains(WidgetState.disabled)
+                  ? oc.primary.withValues(alpha: 0.4)
+                  : oc.primary)
+            : Colors.transparent,
+      ),
+      checkColor: WidgetStatePropertyAll(oc.onFill),
     );
   }
 

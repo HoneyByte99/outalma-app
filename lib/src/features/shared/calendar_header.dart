@@ -4,6 +4,7 @@ import 'package:table_calendar/table_calendar.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../app/app_theme.dart';
+import 'capsule_segments.dart';
 
 /// Header of every calendar: the month on the left with its arrows, the view on the right.
 ///
@@ -93,7 +94,7 @@ class _Arrow extends StatelessWidget {
   }
 }
 
-/// Two-week or month view, as a segmented control: the highlighted option is the view on screen.
+/// Two-week or month view, drawn like the other capsule controls: the lens marks the view on screen.
 class CalendarFormatSwitch extends StatelessWidget {
   const CalendarFormatSwitch({
     super.key,
@@ -129,10 +130,7 @@ class CalendarFormatSwitch extends StatelessWidget {
       child: Container(
         height: _height,
         padding: const EdgeInsets.all(_inset),
-        decoration: BoxDecoration(
-          color: oc.primaryText.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(_height / 2),
-        ),
+        decoration: capsuleTrack(context, _height),
         child: Stack(
           children: [
             AnimatedPositioned(
@@ -143,10 +141,7 @@ class CalendarFormatSwitch extends StatelessWidget {
               top: 0,
               bottom: 0,
               child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: oc.primary.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(_height / 2 - _inset),
-                ),
+                decoration: capsuleLens(context, _height - 2 * _inset),
               ),
             ),
             Row(

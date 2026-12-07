@@ -1,3 +1,4 @@
+import '../shared/app_switch.dart';
 import '../shared/confirm_sheet.dart';
 import '../shared/empty_state_view.dart';
 import '../shared/network_image.dart';
@@ -634,7 +635,7 @@ class _ServiceTileState extends ConsumerState<_ServiceTile> {
                           : l10n.serviceToggleActivate(service.title),
                       // Disabled while the whole profile is paused - a live-looking
                       // switch that does nothing visible to clients would confuse.
-                      child: Switch(
+                      child: AppSwitch(
                         value: published,
                         onChanged: widget.providerPaused
                             ? null

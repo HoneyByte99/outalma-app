@@ -4,6 +4,7 @@ import '../../app/app_spacing.dart';
 import '../../app/app_theme.dart';
 import '../../domain/enums/category_id.dart';
 import '../../../l10n/app_localizations.dart';
+import 'capsule_segments.dart';
 import 'category_icon.dart';
 
 /// Horizontal, scrollable task filter shown on the client home.
@@ -77,7 +78,7 @@ class CategoryFilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final oc = context.oc;
-    final color = isActive ? oc.surface : oc.primaryText;
+    final color = isActive ? oc.primary : oc.primaryText;
     return Semantics(
       label: label,
       button: true,
@@ -90,11 +91,10 @@ class CategoryFilterChip extends StatelessWidget {
             minHeight: AppSpacing.minTouchTarget,
           ),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: isActive ? oc.primary : oc.surface,
-            borderRadius: BorderRadius.circular(AppSpacing.radiusXLarge),
-            border: Border.all(color: isActive ? oc.primary : oc.border),
-          ),
+          // Chosen like a tab of the native bar: tinted content on the neutral lens.
+          decoration: isActive
+              ? capsuleLens(context, AppSpacing.minTouchTarget)
+              : capsuleTrack(context, AppSpacing.minTouchTarget),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

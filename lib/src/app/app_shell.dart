@@ -325,9 +325,9 @@ List<NavigationDestination> _providerDestinations(
 ) {
   return [
     NavigationDestination(
-      icon: const Icon(Icons.dashboard_outlined),
-      selectedIcon: const Icon(Icons.dashboard_rounded),
-      label: l10n.navDashboard,
+      icon: const Icon(Icons.home_outlined),
+      selectedIcon: const Icon(Icons.home_rounded),
+      label: l10n.navHome,
     ),
     NavigationDestination(
       icon: _BadgedIcon(count: inboxCount, icon: Icons.inbox_outlined),
@@ -386,9 +386,9 @@ List<UIKitTab> nativeProviderTabs(
 ]) => [
   UIKitTab(
     id: '0',
-    label: l10n.navDashboard + remeasure,
-    icon: const UIKitTabIcon.symbol('square.grid.2x2'),
-    selectedIcon: const UIKitTabIcon.symbol('square.grid.2x2.fill'),
+    label: l10n.navHome + remeasure,
+    icon: const UIKitTabIcon.symbol('house'),
+    selectedIcon: const UIKitTabIcon.symbol('house.fill'),
   ),
   UIKitTab(
     id: '1',

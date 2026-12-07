@@ -16,6 +16,8 @@ import '../../data/services/service_photo_upload_service.dart';
 import '../../domain/enums/category_id.dart';
 import '../../domain/enums/price_type.dart';
 import '../../domain/pricing/pricing_config.dart';
+import '../shared/app_switch.dart';
+import '../shared/capsule_segments.dart';
 import '../shared/category_icon.dart';
 import '../../domain/models/service.dart';
 import '../../domain/models/service_zone.dart';
@@ -687,11 +689,9 @@ class _ServiceFormPageState extends ConsumerState<ServiceFormPage> {
                               ],
                             ),
                           ),
-                          Switch(
+                          AppSwitch(
                             value: _published,
                             onChanged: (v) => setState(() => _published = v),
-                            activeThumbColor: oc.success,
-                            activeTrackColor: oc.success.withValues(alpha: 0.4),
                           ),
                         ],
                       ),
@@ -1437,7 +1437,6 @@ class _CategorySelector extends StatelessWidget {
           ),
           label: Text(c.labelOf(l10n)),
           selected: selected,
-          selectedColor: oc.primary.withValues(alpha: 0.12),
           labelStyle: TextStyle(
             color: selected ? oc.primary : oc.primaryText,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
@@ -1461,17 +1460,15 @@ class _ModeSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return SegmentedButton<PriceType>(
+    return CapsuleChoice<PriceType>(
+      values: const [PriceType.hourly, PriceType.daily, PriceType.monthly],
+      selected: value,
+      onChanged: onChanged,
       segments: [
-        ButtonSegment(value: PriceType.hourly, label: Text(l10n.priceHourly)),
-        ButtonSegment(value: PriceType.daily, label: Text(l10n.priceDaily)),
-        ButtonSegment(value: PriceType.monthly, label: Text(l10n.priceMonthly)),
+        CapsuleSegment(label: l10n.priceHourly),
+        CapsuleSegment(label: l10n.priceDaily),
+        CapsuleSegment(label: l10n.priceMonthly),
       ],
-      selected: {value},
-      showSelectedIcon: false,
-      onSelectionChanged: (s) {
-        if (s.isNotEmpty) onChanged(s.first);
-      },
     );
   }
 }

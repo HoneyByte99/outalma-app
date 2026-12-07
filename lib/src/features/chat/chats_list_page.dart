@@ -30,6 +30,7 @@ import '../shared/user_avatar.dart';
 import '../shared/soft_top_edge.dart';
 import '../shared/large_title_app_bar.dart';
 import '../shared/scroll_fold.dart';
+import '../shared/capsule_segments.dart';
 
 // ---------------------------------------------------------------------------
 // Combined booking-status map: avoids N+1 Firestore reads in the chat list.
@@ -75,11 +76,11 @@ class _ChatsListPageState extends ConsumerState<ChatsListPage>
     final oc = context.oc;
     final chatsAsync = ref.watch(chatsForModeProvider);
 
-    final tabBar = TabBar(
+    final tabBar = CapsuleTabBar(
       controller: _tabController,
-      tabs: [
-        Tab(text: l10n.chatTabActive),
-        Tab(text: l10n.chatTabDone),
+      segments: [
+        CapsuleSegment(label: l10n.chatTabActive),
+        CapsuleSegment(label: l10n.chatTabDone),
       ],
     );
     return Scaffold(

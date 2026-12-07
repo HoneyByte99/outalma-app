@@ -16,6 +16,7 @@ import 'package:outalma_app/src/application/user/user_providers.dart';
 import 'package:outalma_app/src/domain/enums/active_mode.dart';
 import 'package:outalma_app/src/domain/models/app_user.dart';
 import 'package:outalma_app/src/features/provider/provider_inbox_page.dart';
+import 'package:outalma_app/src/features/shared/capsule_segments.dart';
 
 class _FakeAuthNotifier extends AuthNotifier {
   @override
@@ -55,11 +56,11 @@ void main() {
       expect(find.byType(ProviderInboxPage), findsOneWidget);
     });
 
-    testWidgets('TabBar with three tabs is present', (tester) async {
+    testWidgets('capsule tab bar with three tabs is present', (tester) async {
       await tester.pumpWidget(_wrap());
       await tester.pump();
-      expect(find.byType(TabBar), findsOneWidget);
-      expect(find.byType(Tab), findsNWidgets(3));
+      final bar = tester.widget<CapsuleTabBar>(find.byType(CapsuleTabBar));
+      expect(bar.segments, hasLength(3));
     });
 
     testWidgets('empty state renders for requests tab', (tester) async {

@@ -30,6 +30,7 @@ import '../../core/utils/date_utils.dart' as date_utils;
 import '../../domain/booking/service_time.dart';
 import '../../domain/enums/booking_status.dart';
 import '../../domain/models/booking.dart';
+import '../shared/capsule_segments.dart';
 
 class BookingListPage extends ConsumerStatefulWidget {
   const BookingListPage({super.key});
@@ -58,11 +59,11 @@ class _BookingListPageState extends ConsumerState<BookingListPage>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
-    final tabBar = TabBar(
+    final tabBar = CapsuleTabBar(
       controller: _tabController,
-      tabs: [
-        Tab(text: l10n.tabActive),
-        Tab(text: l10n.tabDone),
+      segments: [
+        CapsuleSegment(label: l10n.tabActive),
+        CapsuleSegment(label: l10n.tabDone),
       ],
     );
     return Scaffold(

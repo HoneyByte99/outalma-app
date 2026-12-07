@@ -166,9 +166,6 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                   onPressed: () => _next(l10n),
                   style: ElevatedButton.styleFrom(
                     minimumSize: const Size(0, 52),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
                   ),
                   child: Text(
                     // The consent slide's CTA names where it leads. It used to

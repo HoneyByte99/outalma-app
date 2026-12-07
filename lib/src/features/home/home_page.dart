@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../shared/capsule_segments.dart';
 import '../shared/rating_format.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -367,18 +368,14 @@ class _LocationPill extends ConsumerWidget {
     return Semantics(
       label: label,
       button: true,
-      child: InkWell(
+      child: GestureDetector(
         onTap: () => _showLocationSheet(context, ref),
-        borderRadius: BorderRadius.circular(AppSpacing.radiusXLarge),
+        behavior: HitTestBehavior.opaque,
         child: Container(
-          constraints: const BoxConstraints(
-            minHeight: AppSpacing.minTouchTarget,
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: oc.primary.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(AppSpacing.radiusXLarge),
-          ),
+          height: headerCapsuleHeight,
+          margin: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: capsuleTrack(context, headerCapsuleHeight),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
@@ -1010,8 +1007,18 @@ class _SearchBarState extends ConsumerState<_SearchBar> {
             ref.read(_searchQueryProvider.notifier).state = v.trim();
           });
         },
+        // A capsule, as the iOS search field and the tab bar above it.
         decoration: InputDecoration(
           hintText: l10n.homeSearchHint,
+          contentPadding: const EdgeInsets.symmetric(vertical: 12),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(999),
+            borderSide: BorderSide(color: oc.border),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(999),
+            borderSide: BorderSide(color: oc.primary, width: 1.5),
+          ),
           prefixIcon: const Icon(Icons.search_rounded, size: 20),
           suffixIcon: query.isNotEmpty
               ? IconButton(
@@ -1249,14 +1256,12 @@ class ServiceCard extends ConsumerWidget {
                         left: AppSpacing.s,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.s,
-                            vertical: 2,
+                            horizontal: 10,
+                            vertical: 3,
                           ),
                           decoration: BoxDecoration(
                             color: Colors.black.withValues(alpha: 0.55),
-                            borderRadius: BorderRadius.circular(
-                              AppSpacing.radiusSmall,
-                            ),
+                            borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
                             service.categoryId.labelOf(l10n),

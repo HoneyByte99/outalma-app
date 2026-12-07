@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 
+import '../shared/app_switch.dart';
 import '../shared/service_title.dart';
 import '../shared/app_calendar_style.dart';
 import '../shared/calendar_day_marker.dart';
@@ -816,7 +817,6 @@ class _BlockSlotSheetState extends State<_BlockSlotSheet> {
                 return ChoiceChip(
                   label: Text(label),
                   selected: active,
-                  selectedColor: oc.primary.withValues(alpha: 0.12),
                   labelStyle: TextStyle(
                     color: active ? oc.primary : oc.primaryText,
                     fontWeight: active ? FontWeight.w600 : FontWeight.w400,
@@ -847,10 +847,9 @@ class _BlockSlotSheetState extends State<_BlockSlotSheet> {
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                   ),
-                  Switch(
+                  AppSwitch(
                     value: _fullDay,
                     onChanged: (v) => setState(() => _fullDay = v),
-                    activeThumbColor: oc.primary,
                   ),
                 ],
               ),

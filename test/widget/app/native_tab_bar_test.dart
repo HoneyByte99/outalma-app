@@ -29,12 +29,20 @@ void main() {
     test('provider mode badges the missions tab with the inbox size', () {
       final tabs = nativeProviderTabs(l10n, 2);
       expect(tabs.map((t) => t.label), [
-        l10n.navDashboard,
+        l10n.navHome,
         l10n.navMissions,
         l10n.navChats,
         l10n.navProfile,
       ]);
       expect(tabs.map((t) => t.badge), [null, '2', null, null]);
+    });
+
+    test('both modes show the same home tab', () {
+      final client = nativeClientTabs(l10n, 0).first;
+      final provider = nativeProviderTabs(l10n, 0).first;
+      expect(provider.label, client.label);
+      expect(provider.icon, client.icon);
+      expect(provider.selectedIcon, client.selectedIcon);
     });
   });
 

@@ -24,6 +24,7 @@ import '../shared/large_title_app_bar.dart';
 import '../shared/scroll_fold.dart';
 import '../review/rating_summary.dart';
 import '../../../l10n/app_localizations.dart';
+import '../shared/capsule_segments.dart';
 
 class ProviderInboxPage extends ConsumerStatefulWidget {
   const ProviderInboxPage({super.key});
@@ -61,22 +62,12 @@ class _ProviderInboxPageState extends ConsumerState<ProviderInboxPage>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
-    final tabBar = TabBar(
+    final tabBar = CapsuleTabBar(
       controller: _tabController,
-      // Fill the full width: 3 fixed tabs share the bar evenly.
-      tabs: [
-        Tab(
-          icon: const Icon(Icons.inbox_outlined, size: 18),
-          text: l10n.inboxTabRequests,
-        ),
-        Tab(
-          icon: const Icon(Icons.hourglass_empty_outlined, size: 18),
-          text: l10n.inboxTabActive,
-        ),
-        Tab(
-          icon: const Icon(Icons.history_rounded, size: 18),
-          text: l10n.inboxTabCompleted,
-        ),
+      segments: [
+        CapsuleSegment(label: l10n.inboxTabRequests),
+        CapsuleSegment(label: l10n.inboxTabActive),
+        CapsuleSegment(label: l10n.inboxTabCompleted),
       ],
     );
     return Scaffold(

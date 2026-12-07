@@ -8,6 +8,7 @@ import '../../app/app_theme.dart';
 import '../../application/auth/auth_providers.dart';
 import '../../application/user/user_providers.dart';
 import '../../domain/enums/active_mode.dart';
+import 'capsule_segments.dart';
 import 'confirm_sheet.dart';
 
 /// Persistent indicator of the user's active mode (client/provider).
@@ -39,22 +40,15 @@ class _ModeBadgeState extends ConsumerState<ModeBadge> {
       label: '$label. ${l10n.modeBadgeTapToSwitch}',
       child: GestureDetector(
         onTap: _switching ? null : () => _toggle(isClient, l10n),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          height: headerCapsuleHeight,
           margin: const EdgeInsets.symmetric(
-            vertical: AppSpacing.s,
             horizontal: AppSpacing.xs,
+            vertical: 6,
           ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.m,
-            vertical: AppSpacing.xs + 1,
-          ),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(AppSpacing.radiusXLarge),
-            border: Border.all(color: color.withValues(alpha: 0.35)),
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
+          decoration: capsuleTrack(context, headerCapsuleHeight),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

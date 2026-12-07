@@ -121,6 +121,9 @@ void main() {
         // The form ListView is the outermost scrollable of the page.
         scrollable: find.byType(Scrollable).first,
       );
+      // Clear of the glass footer that covers the bottom of the form.
+      await Scrollable.ensureVisible(tester.element(addZone), alignment: 0.5);
+      await tester.pumpAndSettle();
       await tester.tap(addZone);
       await tester.pumpAndSettle();
 
