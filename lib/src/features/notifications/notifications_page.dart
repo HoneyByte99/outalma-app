@@ -9,6 +9,7 @@ import '../../app/notification_route.dart';
 import '../../core/utils/date_utils.dart' as date_utils;
 import '../../app/router.dart';
 import '../../domain/enums/booking_status.dart';
+import '../shared/empty_state_view.dart';
 import '../shared/booking_status_pill.dart';
 import '../../application/auth/auth_providers.dart';
 import '../../application/auth/auth_state.dart';
@@ -127,7 +128,11 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
               ),
               Expanded(
                 child: list.isEmpty
-                    ? _EmptyNotifications()
+                    ? EmptyStateView(
+                        icon: Icons.notifications_none_rounded,
+                        title: l10n.notificationsEmpty,
+                        message: l10n.notificationsEmptySubtitle,
+                      )
                     : ListView.separated(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         itemCount: list.length,
@@ -480,38 +485,6 @@ class _NotificationTile extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // Empty state
 // ---------------------------------------------------------------------------
-
-class _EmptyNotifications extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final oc = context.oc;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.notifications_none_rounded, size: 56, color: oc.icons),
-            const SizedBox(height: 16),
-            Text(
-              l10n.notificationsEmpty,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l10n.notificationsEmptySubtitle,
-              textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Helpers

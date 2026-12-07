@@ -15,7 +15,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get navBookings => 'Réservations';
 
   @override
-  String get navChats => 'Chats';
+  String get navChats => 'Messages';
 
   @override
   String get navProfile => 'Profil';
@@ -295,11 +295,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get categoryRepassage => 'Repassage';
 
   @override
-  String get servicesEmpty => 'Aucun service disponible\npour le moment';
+  String get servicesEmpty => 'Aucune annonce\npour le moment';
 
   @override
   String homeCategoryEmpty(String category) {
-    return 'Aucune fiche « $category »\npour le moment';
+    return 'Aucune annonce « $category »\npour le moment';
   }
 
   @override
@@ -391,7 +391,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get profileTitle => 'Profil & Paramètres';
+  String get profileTitle => 'Profil';
 
   @override
   String get profileMyReviews => 'Mes avis';
@@ -446,6 +446,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get modeSwitchError => 'Impossible de changer de mode. Réessayez.';
 
   @override
+  String get modeSwitchConfirmToProvider => 'Passer en mode prestataire ?';
+
+  @override
+  String get modeSwitchConfirmToClient => 'Passer en mode client ?';
+
+  @override
+  String get modeSwitchConfirmBody =>
+      'Les onglets, les réservations et les chats affichés changent. Vous pouvez revenir à tout moment avec ce même bouton.';
+
+  @override
+  String get modeSwitchConfirmCta => 'Changer de mode';
+
+  @override
   String get signOutTitle => 'Se déconnecter ?';
 
   @override
@@ -477,10 +490,10 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get dashboardTitle => 'Tableau de bord';
+  String get dashboardTitle => 'Accueil';
 
   @override
-  String get dashboardMyServices => 'Mes services';
+  String get dashboardMyServices => 'Mes annonces';
 
   @override
   String get dashboardAdd => 'Ajouter';
@@ -555,17 +568,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get serviceMaskedPaused => 'En pause';
 
   @override
-  String get dashboardServicesError => 'Impossible de charger vos services.';
-
-  @override
-  String get serviceEmptyTitle => 'Aucun service publié';
+  String get serviceEmptyTitle => 'Aucune annonce publiée';
 
   @override
   String get serviceEmptyBody =>
-      'Créez votre premier service pour commencer\nà recevoir des demandes.';
+      'Créez votre première annonce pour commencer\nà recevoir des demandes.';
 
   @override
-  String get serviceCreate => 'Créer un service';
+  String get serviceCreate => 'Créer une annonce';
 
   @override
   String get published => 'Publié';
@@ -599,14 +609,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get serviceDelete => 'Supprimer';
 
   @override
-  String get serviceDeleteTitle => 'Supprimer ce service ?';
+  String get serviceDeleteTitle => 'Supprimer cette annonce ?';
 
   @override
   String get serviceDeleteBody =>
       'Cette annonce sera définitivement supprimée.';
 
   @override
-  String get serviceDeleted => 'Service supprimé';
+  String get serviceDeleted => 'Annonce supprimée';
 
   @override
   String get ratingNew => 'Nouveau';
@@ -639,13 +649,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get tooltipProviderProfile => 'Mon profil prestataire';
 
   @override
-  String get bookingsTitle => 'Mes réservations';
+  String get bookingsTitle => 'Réservations';
 
   @override
-  String get tabActive => 'En cours';
+  String get tabActive => 'À venir';
 
   @override
-  String get tabDone => 'Terminées';
+  String get tabDone => 'Historique';
 
   @override
   String get statusPending => 'En attente';
@@ -666,10 +676,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get statusCancelled => 'Annulée';
 
   @override
-  String get bookingsActiveEmpty => 'Aucune réservation en cours';
+  String get bookingsActiveEmpty => 'Aucune réservation à venir';
 
   @override
-  String get bookingsDoneEmpty => 'Aucune réservation terminée';
+  String get bookingsDoneEmpty => 'Votre historique est vide';
+
+  @override
+  String get bookingsExploreCta => 'Découvrir les annonces';
 
   @override
   String get bookingNoDateToday => 'Aucune réservation ce jour';
@@ -1107,17 +1120,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String get messagesTitle => 'Messages';
 
   @override
-  String get chatEmpty => 'Aucun chat actif';
+  String get chatEmpty => 'Aucune conversation';
 
   @override
   String get chatEmptySubtitle =>
-      'Les conversations démarrent après\nl\'acceptation d\'une réservation.';
+      'Une conversation s\'ouvre quand le prestataire accepte une réservation.';
 
   @override
-  String get chatActiveEmpty => 'Aucune conversation en cours';
+  String get chatActiveEmpty => 'Aucune conversation active';
 
   @override
-  String get chatDoneEmpty => 'Aucune conversation terminée';
+  String get chatDoneEmpty => 'Aucune conversation dans l\'historique';
 
   @override
   String get chatStartConversation => 'Démarrez la conversation';
@@ -1141,10 +1154,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get chatErrorSend => 'Impossible d\'envoyer.';
 
   @override
-  String get chatTabActive => 'En cours';
+  String get chatTabActive => 'Actives';
 
   @override
-  String get chatTabDone => 'Terminées';
+  String get chatTabDone => 'Historique';
 
   @override
   String get notificationsTitle => 'Notifications';
@@ -1233,9 +1246,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get calendarLegendBlocked => 'Indisponibilité';
 
   @override
-  String get calendarServiceFallback => 'Service';
-
-  @override
   String get calendarDeleteSlotTitle => 'Supprimer ce blocage ?';
 
   @override
@@ -1248,10 +1258,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get inboxTabRequests => 'Demandes';
 
   @override
-  String get inboxTabActive => 'En cours';
+  String get inboxTabActive => 'À venir';
 
   @override
-  String get inboxTabCompleted => 'Terminées';
+  String get inboxTabCompleted => 'Historique';
 
   @override
   String get inboxEmptyRequests => 'Aucune demande en attente';
@@ -1261,14 +1271,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les nouvelles demandes clients apparaîtront ici.';
 
   @override
-  String get inboxEmptyActive => 'Aucune mission en cours';
+  String get inboxEmptyActive => 'Aucune mission à venir';
 
   @override
   String get inboxEmptyActiveSubtitle =>
       'Les missions acceptées apparaîtront ici.';
 
   @override
-  String get inboxEmptyCompleted => 'Aucune mission terminée';
+  String get inboxEmptyCompleted => 'Votre historique est vide';
 
   @override
   String get inboxEmptyCompletedSubtitle =>
@@ -1378,7 +1388,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get serviceEditListing => 'Modifier cette annonce';
 
   @override
-  String get serviceNotFound => 'Service introuvable';
+  String get serviceNotFound => 'Annonce introuvable';
 
   @override
   String get seeMore => 'Voir plus';
@@ -1436,13 +1446,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get onboardingError => 'Impossible d\'activer le profil. Réessayez.';
 
   @override
-  String get serviceFormCreateTitle => 'Nouveau service';
+  String get serviceFormCreateTitle => 'Nouvelle annonce';
 
   @override
-  String get serviceFormEditTitle => 'Modifier le service';
+  String get serviceFormEditTitle => 'Modifier l\'annonce';
 
   @override
-  String get serviceFormTitleLabel => 'Titre du service';
+  String get serviceFormTitleLabel => 'Titre de l\'annonce';
 
   @override
   String get serviceFormTitleHint => 'Ex: Nettoyage complet d\'appartement';
@@ -1476,7 +1486,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ajoutez au moins une zone d\'intervention.';
 
   @override
-  String get serviceFormPublish => 'Publier ce service';
+  String get serviceFormPublish => 'Publier cette annonce';
 
   @override
   String get serviceFormPublishSubtitle => 'Visible par les clients';
@@ -1485,7 +1495,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get serviceFormSave => 'Enregistrer';
 
   @override
-  String get serviceFormCreate => 'Créer le service';
+  String get serviceFormCreate => 'Créer l\'annonce';
 
   @override
   String get serviceFormPhotoError =>
@@ -1801,7 +1811,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get reviewsLabel => 'Avis';
 
   @override
-  String get servicesOffered => 'Services proposés';
+  String get servicesOffered => 'Annonces';
 
   @override
   String get bookingAddressLabel => 'Adresse d\'intervention';
@@ -2679,6 +2689,20 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get statusLineCancelled => 'Cette réservation est annulée.';
+
+  @override
+  String get statusLineRejectedProvider => 'Vous avez refusé cette demande.';
+
+  @override
+  String get statusLineCancelledByYou => 'Vous avez annulé cette réservation.';
+
+  @override
+  String get statusLineCancelledByClient =>
+      'Le client a annulé cette réservation.';
+
+  @override
+  String get statusLineCancelledByProvider =>
+      'Le prestataire a annulé cette réservation.';
 
   @override
   String get statusLineExpired =>

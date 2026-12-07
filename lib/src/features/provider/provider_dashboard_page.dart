@@ -1,4 +1,5 @@
 import '../shared/confirm_sheet.dart';
+import '../shared/empty_state_view.dart';
 import '../shared/network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -78,8 +79,13 @@ class ProviderDashboardPage extends ConsumerWidget {
                           padding: EdgeInsets.all(32),
                           child: CircularProgressIndicator(),
                         ),
-                        error: (_, __) =>
-                            _ErrorState(message: l10n.dashboardServicesError),
+                        error: (_, __) => EmptyStateView.error(
+                          inline: true,
+                          onRetry: () {
+                            ref.invalidate(currentProviderProfileProvider);
+                            ref.invalidate(providerServicesProvider);
+                          },
+                        ),
                         data: (_) => const _EmptyServices(),
                       ),
                     ],
@@ -798,44 +804,6 @@ class _EmptyServices extends StatelessWidget {
               onPressed: () => GoRouter.of(context).push(AppRoutes.serviceNew),
               icon: const Icon(Icons.add_rounded, size: 18),
               label: Text(l10n.serviceCreate),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ErrorState extends ConsumerWidget {
-  const _ErrorState({required this.message});
-  final String message;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
-    final oc = context.oc;
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.xxxl),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.wifi_off_outlined, size: 40, color: oc.icons),
-            const SizedBox(height: AppSpacing.m),
-            Text(
-              message,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppSpacing.m),
-            TextButton(
-              onPressed: () {
-                ref.invalidate(currentProviderProfileProvider);
-                ref.invalidate(providerServicesProvider);
-              },
-              child: Text(l10n.retry),
             ),
           ],
         ),

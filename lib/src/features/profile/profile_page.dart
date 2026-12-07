@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../shared/empty_state_view.dart';
 import '../shared/rating_format.dart';
 
 import '../../domain/review/review_roles.dart';
@@ -1238,7 +1239,8 @@ class MyReviewsSection extends ConsumerWidget {
           child: CircularProgressIndicator(),
         ),
       ),
-      error: (_, __) => _ReviewsLoadError(
+      error: (_, __) => EmptyStateView.error(
+        inline: true,
         onRetry: () => ref.invalidate(reviewsForUserProvider(uid)),
       ),
       data: (reviews) {
@@ -1300,40 +1302,6 @@ class MyReviewsSection extends ConsumerWidget {
           ],
         );
       },
-    );
-  }
-}
-
-class _ReviewsLoadError extends StatelessWidget {
-  const _ReviewsLoadError({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final oc = context.oc;
-    final l10n = AppLocalizations.of(context)!;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 32),
-      child: Column(
-        children: [
-          Icon(Icons.cloud_off_rounded, size: 40, color: oc.icons),
-          const SizedBox(height: 12),
-          Text(
-            l10n.errorGeneral,
-            textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: oc.secondaryText),
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: onRetry,
-            icon: const Icon(Icons.refresh_rounded, size: 18),
-            label: Text(l10n.retry),
-          ),
-        ],
-      ),
     );
   }
 }

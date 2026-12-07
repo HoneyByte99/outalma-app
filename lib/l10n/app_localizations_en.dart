@@ -15,7 +15,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navBookings => 'Bookings';
 
   @override
-  String get navChats => 'Chats';
+  String get navChats => 'Messages';
 
   @override
   String get navProfile => 'Profile';
@@ -254,7 +254,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String homeSearchEmpty(String query) {
-    return 'No results for « $query »';
+    return 'No results for “$query”';
   }
 
   @override
@@ -288,11 +288,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get categoryRepassage => 'Ironing';
 
   @override
-  String get servicesEmpty => 'No services available\nright now';
+  String get servicesEmpty => 'No listings\nright now';
 
   @override
   String homeCategoryEmpty(String category) {
-    return 'No « $category » listings\nyet';
+    return 'No $category listings\nyet';
   }
 
   @override
@@ -383,7 +383,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get profileTitle => 'Profile & Settings';
+  String get profileTitle => 'Profile';
 
   @override
   String get profileMyReviews => 'My reviews';
@@ -438,6 +438,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modeSwitchError => 'Could not switch mode. Please try again.';
 
   @override
+  String get modeSwitchConfirmToProvider => 'Switch to provider mode?';
+
+  @override
+  String get modeSwitchConfirmToClient => 'Switch to client mode?';
+
+  @override
+  String get modeSwitchConfirmBody =>
+      'The tabs, bookings and chats shown change. You can switch back at any time with this same button.';
+
+  @override
+  String get modeSwitchConfirmCta => 'Switch mode';
+
+  @override
   String get signOutTitle => 'Sign out?';
 
   @override
@@ -472,7 +485,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboardTitle => 'Dashboard';
 
   @override
-  String get dashboardMyServices => 'My services';
+  String get dashboardMyServices => 'My listings';
 
   @override
   String get dashboardAdd => 'Add';
@@ -546,17 +559,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serviceMaskedPaused => 'Paused';
 
   @override
-  String get dashboardServicesError => 'Could not load your services.';
-
-  @override
-  String get serviceEmptyTitle => 'No services published';
+  String get serviceEmptyTitle => 'No listings published';
 
   @override
   String get serviceEmptyBody =>
-      'Create your first service to start receiving requests.';
+      'Create your first listing to start receiving requests.';
 
   @override
-  String get serviceCreate => 'Create a service';
+  String get serviceCreate => 'Create a listing';
 
   @override
   String get published => 'Published';
@@ -590,13 +600,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serviceDelete => 'Delete';
 
   @override
-  String get serviceDeleteTitle => 'Delete this service?';
+  String get serviceDeleteTitle => 'Delete this listing?';
 
   @override
   String get serviceDeleteBody => 'This listing will be permanently removed.';
 
   @override
-  String get serviceDeleted => 'Service deleted';
+  String get serviceDeleted => 'Listing deleted';
 
   @override
   String get ratingNew => 'New';
@@ -629,13 +639,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tooltipProviderProfile => 'My provider profile';
 
   @override
-  String get bookingsTitle => 'My bookings';
+  String get bookingsTitle => 'Bookings';
 
   @override
-  String get tabActive => 'In progress';
+  String get tabActive => 'Upcoming';
 
   @override
-  String get tabDone => 'Completed';
+  String get tabDone => 'Past';
 
   @override
   String get statusPending => 'Pending';
@@ -656,10 +666,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusCancelled => 'Cancelled';
 
   @override
-  String get bookingsActiveEmpty => 'No active bookings';
+  String get bookingsActiveEmpty => 'No upcoming bookings';
 
   @override
-  String get bookingsDoneEmpty => 'No completed bookings';
+  String get bookingsDoneEmpty => 'Your history is empty';
+
+  @override
+  String get bookingsExploreCta => 'Browse listings';
 
   @override
   String get bookingNoDateToday => 'No bookings on this day';
@@ -952,7 +965,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String bookingDefaultMessage(String serviceTitle) {
-    return 'Hello, I am interested in your service « $serviceTitle ». Could you contact me to arrange an appointment? Thank you!';
+    return 'Hello, I am interested in your service “$serviceTitle”. Could you contact me to arrange an appointment? Thank you!';
   }
 
   @override
@@ -1092,17 +1105,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagesTitle => 'Messages';
 
   @override
-  String get chatEmpty => 'No active chats';
+  String get chatEmpty => 'No conversations';
 
   @override
   String get chatEmptySubtitle =>
-      'Conversations start after\na booking is accepted.';
+      'A conversation opens once the provider accepts a booking.';
 
   @override
   String get chatActiveEmpty => 'No active conversations';
 
   @override
-  String get chatDoneEmpty => 'No completed conversations';
+  String get chatDoneEmpty => 'No past conversations';
 
   @override
   String get chatStartConversation => 'Start the conversation';
@@ -1126,10 +1139,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatErrorSend => 'Could not send.';
 
   @override
-  String get chatTabActive => 'In progress';
+  String get chatTabActive => 'Active';
 
   @override
-  String get chatTabDone => 'Completed';
+  String get chatTabDone => 'Past';
 
   @override
   String get notificationsTitle => 'Notifications';
@@ -1218,9 +1231,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calendarLegendBlocked => 'Unavailable';
 
   @override
-  String get calendarServiceFallback => 'Service';
-
-  @override
   String get calendarDeleteSlotTitle => 'Remove this block?';
 
   @override
@@ -1233,10 +1243,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inboxTabRequests => 'Requests';
 
   @override
-  String get inboxTabActive => 'In progress';
+  String get inboxTabActive => 'Upcoming';
 
   @override
-  String get inboxTabCompleted => 'Completed';
+  String get inboxTabCompleted => 'Past';
 
   @override
   String get inboxEmptyRequests => 'No pending requests';
@@ -1246,13 +1256,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'New client requests will appear here.';
 
   @override
-  String get inboxEmptyActive => 'No active missions';
+  String get inboxEmptyActive => 'No upcoming missions';
 
   @override
   String get inboxEmptyActiveSubtitle => 'Accepted missions will appear here.';
 
   @override
-  String get inboxEmptyCompleted => 'No completed missions';
+  String get inboxEmptyCompleted => 'Your history is empty';
 
   @override
   String get inboxEmptyCompletedSubtitle =>
@@ -1362,7 +1372,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serviceEditListing => 'Edit this listing';
 
   @override
-  String get serviceNotFound => 'Service not found';
+  String get serviceNotFound => 'Listing not found';
 
   @override
   String get seeMore => 'See more';
@@ -1420,13 +1430,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingError => 'Could not activate profile. Please try again.';
 
   @override
-  String get serviceFormCreateTitle => 'New service';
+  String get serviceFormCreateTitle => 'New listing';
 
   @override
-  String get serviceFormEditTitle => 'Edit service';
+  String get serviceFormEditTitle => 'Edit listing';
 
   @override
-  String get serviceFormTitleLabel => 'Service title';
+  String get serviceFormTitleLabel => 'Listing title';
 
   @override
   String get serviceFormTitleHint => 'E.g. Full apartment cleaning';
@@ -1459,7 +1469,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serviceFormZonesRequired => 'Add at least one service area.';
 
   @override
-  String get serviceFormPublish => 'Publish this service';
+  String get serviceFormPublish => 'Publish this listing';
 
   @override
   String get serviceFormPublishSubtitle => 'Visible to clients';
@@ -1468,7 +1478,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serviceFormSave => 'Save';
 
   @override
-  String get serviceFormCreate => 'Create service';
+  String get serviceFormCreate => 'Create listing';
 
   @override
   String get serviceFormPhotoError =>
@@ -1780,7 +1790,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewsLabel => 'Reviews';
 
   @override
-  String get servicesOffered => 'Services offered';
+  String get servicesOffered => 'Listings';
 
   @override
   String get bookingAddressLabel => 'Service address';
@@ -2288,7 +2298,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get identityStatusNoneBody =>
-      'Get the « Verified profile » badge so clients can trust you before booking.';
+      'Get the “Verified profile” badge so clients can trust you before booking.';
 
   @override
   String get identityStatusStartCta => 'Verify my identity';
@@ -2352,7 +2362,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hubIdentityVerifyCta => 'Verify my identity';
 
   @override
-  String get hubIdentityVerifySub => 'Get the « Verified profile » badge';
+  String get hubIdentityVerifySub => 'Get the “Verified profile” badge';
 
   @override
   String get hubIdentityActionRequiredSub =>
@@ -2647,6 +2657,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statusLineCancelled => 'This booking is cancelled.';
+
+  @override
+  String get statusLineRejectedProvider => 'You declined this request.';
+
+  @override
+  String get statusLineCancelledByYou => 'You cancelled this booking.';
+
+  @override
+  String get statusLineCancelledByClient =>
+      'The client cancelled this booking.';
+
+  @override
+  String get statusLineCancelledByProvider =>
+      'The provider cancelled this booking.';
 
   @override
   String get statusLineExpired =>

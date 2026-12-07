@@ -9,6 +9,8 @@ import '../shared/gender_icon.dart';
 import '../shared/mode_badge.dart';
 import '../../app/router.dart';
 import '../shared/service_title.dart';
+import '../shared/empty_state_view.dart';
+import '../shared/list_loading_placeholder.dart';
 import '../shared/schedule_label.dart';
 import '../../application/service/service_providers.dart';
 import '../../application/auth/auth_providers.dart';
@@ -104,23 +106,9 @@ class _ChatsListPageState extends ConsumerState<ChatsListPage>
               ),
             ),
             child: chatsAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, __) => Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      l10n.chatLoadError,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
-                    ),
-                    TextButton(
-                      onPressed: () => ref.invalidate(chatsForModeProvider),
-                      child: Text(l10n.retry),
-                    ),
-                  ],
-                ),
+              loading: () => const ListLoadingPlaceholder(height: 72),
+              error: (_, __) => EmptyStateView.error(
+                onRetry: () => ref.invalidate(chatsForModeProvider),
               ),
               data: (chats) {
                 if (chats.isEmpty) return const _EmptyChats();
@@ -168,13 +156,11 @@ class _ChatListFiltered extends ConsumerWidget {
 
     if (filtered.isEmpty) {
       final l10n = AppLocalizations.of(context)!;
-      return Center(
-        child: Text(
-          activeOnly ? l10n.chatActiveEmpty : l10n.chatDoneEmpty,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium?.copyWith(color: context.oc.secondaryText),
-        ),
+      return EmptyStateView(
+        icon: activeOnly
+            ? Icons.chat_bubble_outline_rounded
+            : Icons.history_rounded,
+        message: activeOnly ? l10n.chatActiveEmpty : l10n.chatDoneEmpty,
       );
     }
 
@@ -413,27 +399,10 @@ class _EmptyChats extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final oc = context.oc;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.chat_bubble_outline_rounded, size: 64, color: oc.icons),
-            const SizedBox(height: 16),
-            Text(l10n.chatEmpty, style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 8),
-            Text(
-              l10n.chatEmptySubtitle,
-              textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
-            ),
-          ],
-        ),
-      ),
+    return EmptyStateView(
+      icon: Icons.chat_bubble_outline_rounded,
+      title: l10n.chatEmpty,
+      message: l10n.chatEmptySubtitle,
     );
   }
 }

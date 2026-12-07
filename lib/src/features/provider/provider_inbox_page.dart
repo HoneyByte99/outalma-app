@@ -10,6 +10,8 @@ import '../shared/schedule_label.dart';
 import '../shared/service_title.dart';
 import '../shared/notification_prompt.dart';
 import '../shared/booking_status_pill.dart';
+import '../shared/empty_state_view.dart';
+import '../shared/list_loading_placeholder.dart';
 import '../shared/mode_badge.dart';
 import '../shared/user_avatar.dart';
 import '../../application/provider/provider_providers.dart';
@@ -130,9 +132,10 @@ class _RequestsTab extends ConsumerWidget {
     final inboxAsync = ref.watch(providerInboxProvider);
 
     return inboxAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, __) =>
-          _ErrorState(onRetry: () => ref.invalidate(providerInboxProvider)),
+      loading: () => const ListLoadingPlaceholder(),
+      error: (_, __) => EmptyStateView.error(
+        onRetry: () => ref.invalidate(providerInboxProvider),
+      ),
       data: (bookings) {
         if (bookings.isEmpty) {
           return const _EmptyState(kind: _InboxEmptyKind.requests);
@@ -140,9 +143,9 @@ class _RequestsTab extends ConsumerWidget {
         final sorted = [...bookings]..sort(byAppointment);
         return ListView.separated(
           padding: EdgeInsets.fromLTRB(
-            20,
             16,
-            20,
+            16,
+            16,
             32 + MediaQuery.paddingOf(context).bottom,
           ),
           itemCount: sorted.length,
@@ -166,8 +169,8 @@ class _ActiveTab extends ConsumerWidget {
     final activeAsync = ref.watch(providerActiveBookingsProvider);
 
     return activeAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, __) => _ErrorState(
+      loading: () => const ListLoadingPlaceholder(),
+      error: (_, __) => EmptyStateView.error(
         onRetry: () => ref.invalidate(providerActiveBookingsProvider),
       ),
       data: (bookings) {
@@ -177,9 +180,9 @@ class _ActiveTab extends ConsumerWidget {
         final sorted = [...bookings]..sort(byAppointment);
         return ListView.separated(
           padding: EdgeInsets.fromLTRB(
-            20,
             16,
-            20,
+            16,
+            16,
             32 + MediaQuery.paddingOf(context).bottom,
           ),
           itemCount: sorted.length,
@@ -204,8 +207,8 @@ class _CompletedTab extends ConsumerWidget {
     final completedAsync = ref.watch(providerCompletedBookingsProvider);
 
     return completedAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, __) => _ErrorState(
+      loading: () => const ListLoadingPlaceholder(),
+      error: (_, __) => EmptyStateView.error(
         onRetry: () => ref.invalidate(providerCompletedBookingsProvider),
       ),
       data: (bookings) {
@@ -217,9 +220,9 @@ class _CompletedTab extends ConsumerWidget {
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
         return ListView.separated(
           padding: EdgeInsets.fromLTRB(
-            20,
             16,
-            20,
+            16,
+            16,
             32 + MediaQuery.paddingOf(context).bottom,
           ),
           itemCount: sorted.length,
@@ -384,7 +387,7 @@ class _InboxCard extends ConsumerWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Empty + error states
+// Empty state
 // ---------------------------------------------------------------------------
 
 enum _InboxEmptyKind { requests, active, completed }
@@ -397,7 +400,6 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final oc = context.oc;
     final (icon, title, subtitle) = switch (kind) {
       _InboxEmptyKind.requests => (
         Icons.inbox_outlined,
@@ -415,62 +417,6 @@ class _EmptyState extends StatelessWidget {
         l10n.inboxEmptyCompletedSubtitle,
       ),
     };
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 56, color: oc.icons),
-            const SizedBox(height: 16),
-            Text(title, style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 8),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ErrorState extends StatelessWidget {
-  const _ErrorState({this.onRetry});
-
-  final VoidCallback? onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final oc = context.oc;
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.wifi_off_rounded, size: 40, color: oc.icons),
-          const SizedBox(height: 12),
-          Text(
-            l10n.inboxLoadError,
-            textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
-          ),
-          if (onRetry != null) ...[
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh, size: 18),
-              label: Text(l10n.retry),
-            ),
-          ],
-        ],
-      ),
-    );
+    return EmptyStateView(icon: icon, title: title, message: subtitle);
   }
 }

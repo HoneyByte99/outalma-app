@@ -109,5 +109,21 @@ void main() {
       await tester.pump();
       expect(find.byIcon(Icons.swap_horiz_rounded), findsOneWidget);
     });
+
+    testWidgets('a tap asks before switching, and cancel keeps the mode', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_wrap(mode: ActiveMode.client));
+      await tester.pump();
+      await tester.tap(find.byType(ModeBadge));
+      await tester.pumpAndSettle();
+      expect(find.text('Switch to provider mode?'), findsOneWidget);
+      expect(find.byKey(const Key('mode-switch-confirm')), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Switch to provider mode?'), findsNothing);
+      expect(find.text('Client'), findsOneWidget);
+    });
   });
 }

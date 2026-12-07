@@ -36,7 +36,6 @@ import '../shared/category_icon.dart';
 import '../shared/category_filter_bar.dart';
 import '../shared/gender_icon.dart';
 import '../shared/identity_trust_signal.dart';
-import '../shared/scroll_safe_center.dart';
 import '../shared/empty_state_view.dart';
 import '../shared/mode_badge.dart';
 import '../shared/network_image.dart';
@@ -1075,8 +1074,9 @@ class _ServiceGrid extends ConsumerWidget {
 
     return servicesAsync.when(
       loading: () => const _ServiceGridLoading(),
-      error: (_, __) =>
-          _ErrorState(onRetry: () => ref.invalidate(serviceListProvider)),
+      error: (_, __) => EmptyStateView.error(
+        onRetry: () => ref.invalidate(serviceListProvider),
+      ),
       data: (services) {
         var filtered = selectedCategory == null
             ? services
@@ -1644,6 +1644,7 @@ class _EmptyState extends ConsumerWidget {
       icon: icon,
       message: message,
       actionLabel: hasActiveFilters ? l10n.clearFilters : null,
+      actionIcon: Icons.filter_alt_off_outlined,
       onAction: hasActiveFilters
           ? () {
               ref.read(_selectedCategoryProvider.notifier).state = null;
@@ -1651,36 +1652,6 @@ class _EmptyState extends ConsumerWidget {
               ref.read(locationFilterProvider.notifier).state = null;
             }
           : null,
-    );
-  }
-}
-
-class _ErrorState extends StatelessWidget {
-  const _ErrorState({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final oc = context.oc;
-    return ScrollSafeCenter(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xxxl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.wifi_off_outlined, size: 56, color: oc.icons),
-            const SizedBox(height: AppSpacing.l),
-            Text(
-              l10n.errorLoading,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: AppSpacing.s),
-            TextButton(onPressed: onRetry, child: Text(l10n.retry)),
-          ],
-        ),
-      ),
     );
   }
 }

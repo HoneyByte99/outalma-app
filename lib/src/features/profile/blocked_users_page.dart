@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_theme.dart';
 import '../../application/chat/chat_providers.dart';
 import '../../domain/models/public_profile.dart';
+import '../shared/empty_state_view.dart';
 import '../shared/user_avatar.dart';
 import '../../../l10n/app_localizations.dart';
 
@@ -53,7 +54,13 @@ class BlockedUsersPage extends ConsumerWidget {
           ),
         ),
         data: (users) {
-          if (users.isEmpty) return _EmptyBlocked(l10n: l10n);
+          if (users.isEmpty) {
+            return EmptyStateView(
+              icon: Icons.block_outlined,
+              title: l10n.blockedUsersEmpty,
+              message: l10n.blockedUsersEmptyHint,
+            );
+          }
           return ListView.separated(
             padding: const EdgeInsets.symmetric(vertical: 8),
             itemCount: users.length,
@@ -123,40 +130,5 @@ class _BlockedUserTile extends ConsumerWidget {
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.errorGeneral)));
     }
-  }
-}
-
-class _EmptyBlocked extends StatelessWidget {
-  const _EmptyBlocked({required this.l10n});
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    final oc = context.oc;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.block_outlined, size: 56, color: oc.icons),
-            const SizedBox(height: 16),
-            Text(
-              l10n.blockedUsersEmpty,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              l10n.blockedUsersEmptyHint,
-              textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: oc.secondaryText),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }

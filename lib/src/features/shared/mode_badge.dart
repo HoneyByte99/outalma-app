@@ -8,11 +8,12 @@ import '../../app/app_theme.dart';
 import '../../application/auth/auth_providers.dart';
 import '../../application/user/user_providers.dart';
 import '../../domain/enums/active_mode.dart';
+import 'confirm_sheet.dart';
 
 /// Persistent indicator of the user's active mode (client/provider).
 ///
 /// Drop this into the `actions:` of any top-level [AppBar]. Tapping it toggles
-/// the mode with a quick fade, haptic feedback, and a snackbar confirmation.
+/// the mode after a confirm sheet, with haptic feedback and a snackbar.
 /// Both modes wear the brand color (design-bar.md: no role tint).
 class ModeBadge extends ConsumerStatefulWidget {
   const ModeBadge({super.key});
@@ -85,9 +86,20 @@ class _ModeBadgeState extends ConsumerState<ModeBadge> {
 
   Future<void> _toggle(bool isClient, AppLocalizations l10n) async {
     if (_switching) return;
+    final newMode = isClient ? ActiveMode.provider : ActiveMode.client;
+    final confirmed = await showConfirmSheet(
+      context,
+      title: newMode == ActiveMode.provider
+          ? l10n.modeSwitchConfirmToProvider
+          : l10n.modeSwitchConfirmToClient,
+      message: l10n.modeSwitchConfirmBody,
+      confirmLabel: l10n.modeSwitchConfirmCta,
+      cancelLabel: l10n.cancel,
+      confirmKey: const Key('mode-switch-confirm'),
+    );
+    if (!confirmed || !mounted) return;
     setState(() => _switching = true);
     await HapticFeedback.selectionClick();
-    final newMode = isClient ? ActiveMode.provider : ActiveMode.client;
     try {
       await ref.read(authNotifierProvider.notifier).switchMode(newMode);
     } catch (_) {

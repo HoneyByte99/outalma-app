@@ -6,6 +6,8 @@ import 'package:table_calendar/table_calendar.dart';
 
 import '../shared/service_title.dart';
 import '../shared/booking_status_pill.dart';
+import '../shared/empty_state_view.dart';
+import '../shared/list_loading_placeholder.dart';
 import '../shared/app_calendar_style.dart';
 import '../shared/calendar_day_marker.dart';
 import '../shared/calendar_header.dart';
@@ -125,14 +127,15 @@ class _BookingTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
     final isProvider = ref.watch(activeModeProvider) == ActiveMode.provider;
     final bookingsAsync = isProvider
         ? ref.watch(providerBookingHistoryProvider)
         : ref.watch(customerBookingsProvider);
 
     return bookingsAsync.when(
-      loading: () => const _BookingListLoading(),
-      error: (_, __) => _BookingListError(
+      loading: () => const ListLoadingPlaceholder(),
+      error: (_, __) => EmptyStateView.error(
         onRetry: () => isProvider
             ? ref.invalidate(providerBookingHistoryProvider)
             : ref.invalidate(customerBookingsProvider),
@@ -145,7 +148,20 @@ class _BookingTab extends ConsumerWidget {
         }).toList();
 
         if (filtered.isEmpty) {
-          return _BookingListEmpty(isActive: isActive);
+          return EmptyStateView(
+            icon: isActive
+                ? Icons.calendar_today_outlined
+                : Icons.history_outlined,
+            message: isActive
+                ? l10n.bookingsActiveEmpty
+                : l10n.bookingsDoneEmpty,
+            // A client with nothing coming up is one step from booking.
+            actionLabel: isActive && !isProvider
+                ? l10n.bookingsExploreCta
+                : null,
+            actionIcon: Icons.search_rounded,
+            onAction: () => context.go(AppRoutes.home),
+          );
         }
 
         // Active tab: calendar + list. Done tab: simple list.
@@ -510,102 +526,6 @@ class _BookingCard extends ConsumerWidget {
             ],
           ],
         ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Loading state
-// ---------------------------------------------------------------------------
-
-class _BookingListLoading extends StatelessWidget {
-  const _BookingListLoading();
-
-  @override
-  Widget build(BuildContext context) {
-    final oc = context.oc;
-    return ListView.separated(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        16,
-        16,
-        32 + MediaQuery.paddingOf(context).bottom,
-      ),
-      itemCount: 4,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (_, __) => Container(
-        height: 90,
-        decoration: BoxDecoration(
-          color: oc.border,
-          borderRadius: BorderRadius.circular(16),
-        ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Empty + error states
-// ---------------------------------------------------------------------------
-
-class _BookingListEmpty extends StatelessWidget {
-  const _BookingListEmpty({required this.isActive});
-
-  final bool isActive;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final oc = context.oc;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              isActive ? Icons.calendar_today_outlined : Icons.history_outlined,
-              size: 56,
-              color: oc.icons,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              isActive ? l10n.bookingsActiveEmpty : l10n.bookingsDoneEmpty,
-              textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: oc.secondaryText),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _BookingListError extends StatelessWidget {
-  const _BookingListError({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final oc = context.oc;
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.wifi_off_outlined, size: 56, color: oc.icons),
-          const SizedBox(height: 16),
-          Text(
-            l10n.errorLoading,
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-          const SizedBox(height: 8),
-          TextButton(onPressed: onRetry, child: Text(l10n.retry)),
-        ],
       ),
     );
   }

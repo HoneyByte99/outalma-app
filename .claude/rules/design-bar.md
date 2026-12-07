@@ -25,7 +25,9 @@
 - Reusable components
 - Every modal bottom sheet goes through `showAppSheet` (`lib/src/features/shared/app_sheet.dart`), never `showModalBottomSheet` directly: it lifts the sheet above the keyboard and caps its height. A sheet with a text field keeps its handle and header outside a `Flexible(SingleChildScrollView(...))`. A fixed footer (submit, save) lives in the body as `Column[Expanded(scroll view), footer]`, never in `bottomNavigationBar`, which the keyboard covers. Enforced by `test/architecture/sheets_go_through_app_sheet_test.dart`.
 - iOS 26 glass language: the native tab bar shrinks while the content scrolls down, so every header sits on the page background (no tinted header strip). A tab's root page uses `LargeTitleSliverAppBar` (`lib/src/features/shared/large_title_app_bar.dart`), in a `CustomScrollView`, or a `NestedScrollView` when it has a `TabBar`. A list under the glass bar ends with `MediaQuery.paddingOf(context).bottom` of extra padding so its last item clears the bar. Content under a pinned header fades out through `SoftTopEdge` (`lib/src/features/shared/soft_top_edge.dart`), with `overlap` set to the folded header height (`LargeTitleSliverAppBar.foldedHeight`) in a `NestedScrollView`. What is pinned under a header (the home search, the tabs of a tab page) follows the native tab bar through `ScrollFold` (`lib/src/features/shared/scroll_fold.dart`): it folds on scroll down and comes back on scroll up, while the title bar stays.
-- Good loading, empty, and error states
+- Good loading, empty, and error states: a list screen uses `EmptyStateView` (`lib/src/features/shared/empty_state_view.dart`) for empty, `EmptyStateView.error` for a load failure with retry, and `ListLoadingPlaceholder` while loading, so they read the same everywhere.
+- A listing is an « annonce » (EN listing) in every string; « service » is the work done.
+- Every route is declared with `appRoute` (`lib/src/app/app_route.dart`), never a bare GoRoute: go_router does not recognize the material_ui app and would drop the slide and the iOS swipe back.
 - Avoid generic scaffold look
 - Keep visual quality high enough for launch confidence
 

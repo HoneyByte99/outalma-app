@@ -113,7 +113,7 @@ abstract class AppLocalizations {
   /// No description provided for @navChats.
   ///
   /// In en, this message translates to:
-  /// **'Chats'**
+  /// **'Messages'**
   String get navChats;
 
   /// No description provided for @navProfile.
@@ -569,7 +569,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeSearchEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No results for « {query} »'**
+  /// **'No results for “{query}”'**
   String homeSearchEmpty(String query);
 
   /// No description provided for @categoryAll.
@@ -635,13 +635,13 @@ abstract class AppLocalizations {
   /// No description provided for @servicesEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No services available\nright now'**
+  /// **'No listings\nright now'**
   String get servicesEmpty;
 
   /// No description provided for @homeCategoryEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No « {category} » listings\nyet'**
+  /// **'No {category} listings\nyet'**
   String homeCategoryEmpty(String category);
 
   /// No description provided for @clearFilters.
@@ -815,7 +815,7 @@ abstract class AppLocalizations {
   /// No description provided for @profileTitle.
   ///
   /// In en, this message translates to:
-  /// **'Profile & Settings'**
+  /// **'Profile'**
   String get profileTitle;
 
   /// No description provided for @profileMyReviews.
@@ -920,6 +920,30 @@ abstract class AppLocalizations {
   /// **'Could not switch mode. Please try again.'**
   String get modeSwitchError;
 
+  /// No description provided for @modeSwitchConfirmToProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to provider mode?'**
+  String get modeSwitchConfirmToProvider;
+
+  /// No description provided for @modeSwitchConfirmToClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to client mode?'**
+  String get modeSwitchConfirmToClient;
+
+  /// No description provided for @modeSwitchConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The tabs, bookings and chats shown change. You can switch back at any time with this same button.'**
+  String get modeSwitchConfirmBody;
+
+  /// No description provided for @modeSwitchConfirmCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch mode'**
+  String get modeSwitchConfirmCta;
+
   /// No description provided for @signOutTitle.
   ///
   /// In en, this message translates to:
@@ -971,7 +995,7 @@ abstract class AppLocalizations {
   /// No description provided for @dashboardMyServices.
   ///
   /// In en, this message translates to:
-  /// **'My services'**
+  /// **'My listings'**
   String get dashboardMyServices;
 
   /// No description provided for @dashboardAdd.
@@ -1106,28 +1130,22 @@ abstract class AppLocalizations {
   /// **'Paused'**
   String get serviceMaskedPaused;
 
-  /// No description provided for @dashboardServicesError.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load your services.'**
-  String get dashboardServicesError;
-
   /// No description provided for @serviceEmptyTitle.
   ///
   /// In en, this message translates to:
-  /// **'No services published'**
+  /// **'No listings published'**
   String get serviceEmptyTitle;
 
   /// No description provided for @serviceEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Create your first service to start receiving requests.'**
+  /// **'Create your first listing to start receiving requests.'**
   String get serviceEmptyBody;
 
   /// No description provided for @serviceCreate.
   ///
   /// In en, this message translates to:
-  /// **'Create a service'**
+  /// **'Create a listing'**
   String get serviceCreate;
 
   /// No description provided for @published.
@@ -1187,7 +1205,7 @@ abstract class AppLocalizations {
   /// No description provided for @serviceDeleteTitle.
   ///
   /// In en, this message translates to:
-  /// **'Delete this service?'**
+  /// **'Delete this listing?'**
   String get serviceDeleteTitle;
 
   /// No description provided for @serviceDeleteBody.
@@ -1199,7 +1217,7 @@ abstract class AppLocalizations {
   /// No description provided for @serviceDeleted.
   ///
   /// In en, this message translates to:
-  /// **'Service deleted'**
+  /// **'Listing deleted'**
   String get serviceDeleted;
 
   /// No description provided for @ratingNew.
@@ -1241,19 +1259,19 @@ abstract class AppLocalizations {
   /// No description provided for @bookingsTitle.
   ///
   /// In en, this message translates to:
-  /// **'My bookings'**
+  /// **'Bookings'**
   String get bookingsTitle;
 
   /// No description provided for @tabActive.
   ///
   /// In en, this message translates to:
-  /// **'In progress'**
+  /// **'Upcoming'**
   String get tabActive;
 
   /// No description provided for @tabDone.
   ///
   /// In en, this message translates to:
-  /// **'Completed'**
+  /// **'Past'**
   String get tabDone;
 
   /// No description provided for @statusPending.
@@ -1295,14 +1313,20 @@ abstract class AppLocalizations {
   /// No description provided for @bookingsActiveEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No active bookings'**
+  /// **'No upcoming bookings'**
   String get bookingsActiveEmpty;
 
   /// No description provided for @bookingsDoneEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No completed bookings'**
+  /// **'Your history is empty'**
   String get bookingsDoneEmpty;
+
+  /// No description provided for @bookingsExploreCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse listings'**
+  String get bookingsExploreCta;
 
   /// No description provided for @bookingNoDateToday.
   ///
@@ -1823,7 +1847,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookingDefaultMessage.
   ///
   /// In en, this message translates to:
-  /// **'Hello, I am interested in your service « {serviceTitle} ». Could you contact me to arrange an appointment? Thank you!'**
+  /// **'Hello, I am interested in your service “{serviceTitle}”. Could you contact me to arrange an appointment? Thank you!'**
   String bookingDefaultMessage(String serviceTitle);
 
   /// No description provided for @bookingStep2Title.
@@ -2069,13 +2093,13 @@ abstract class AppLocalizations {
   /// No description provided for @chatEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No active chats'**
+  /// **'No conversations'**
   String get chatEmpty;
 
   /// No description provided for @chatEmptySubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Conversations start after\na booking is accepted.'**
+  /// **'A conversation opens once the provider accepts a booking.'**
   String get chatEmptySubtitle;
 
   /// No description provided for @chatActiveEmpty.
@@ -2087,7 +2111,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatDoneEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No completed conversations'**
+  /// **'No past conversations'**
   String get chatDoneEmpty;
 
   /// No description provided for @chatStartConversation.
@@ -2135,13 +2159,13 @@ abstract class AppLocalizations {
   /// No description provided for @chatTabActive.
   ///
   /// In en, this message translates to:
-  /// **'In progress'**
+  /// **'Active'**
   String get chatTabActive;
 
   /// No description provided for @chatTabDone.
   ///
   /// In en, this message translates to:
-  /// **'Completed'**
+  /// **'Past'**
   String get chatTabDone;
 
   /// No description provided for @notificationsTitle.
@@ -2282,12 +2306,6 @@ abstract class AppLocalizations {
   /// **'Unavailable'**
   String get calendarLegendBlocked;
 
-  /// No description provided for @calendarServiceFallback.
-  ///
-  /// In en, this message translates to:
-  /// **'Service'**
-  String get calendarServiceFallback;
-
   /// No description provided for @calendarDeleteSlotTitle.
   ///
   /// In en, this message translates to:
@@ -2315,13 +2333,13 @@ abstract class AppLocalizations {
   /// No description provided for @inboxTabActive.
   ///
   /// In en, this message translates to:
-  /// **'In progress'**
+  /// **'Upcoming'**
   String get inboxTabActive;
 
   /// No description provided for @inboxTabCompleted.
   ///
   /// In en, this message translates to:
-  /// **'Completed'**
+  /// **'Past'**
   String get inboxTabCompleted;
 
   /// No description provided for @inboxEmptyRequests.
@@ -2339,7 +2357,7 @@ abstract class AppLocalizations {
   /// No description provided for @inboxEmptyActive.
   ///
   /// In en, this message translates to:
-  /// **'No active missions'**
+  /// **'No upcoming missions'**
   String get inboxEmptyActive;
 
   /// No description provided for @inboxEmptyActiveSubtitle.
@@ -2351,7 +2369,7 @@ abstract class AppLocalizations {
   /// No description provided for @inboxEmptyCompleted.
   ///
   /// In en, this message translates to:
-  /// **'No completed missions'**
+  /// **'Your history is empty'**
   String get inboxEmptyCompleted;
 
   /// No description provided for @inboxEmptyCompletedSubtitle.
@@ -2561,7 +2579,7 @@ abstract class AppLocalizations {
   /// No description provided for @serviceNotFound.
   ///
   /// In en, this message translates to:
-  /// **'Service not found'**
+  /// **'Listing not found'**
   String get serviceNotFound;
 
   /// No description provided for @seeMore.
@@ -2669,19 +2687,19 @@ abstract class AppLocalizations {
   /// No description provided for @serviceFormCreateTitle.
   ///
   /// In en, this message translates to:
-  /// **'New service'**
+  /// **'New listing'**
   String get serviceFormCreateTitle;
 
   /// No description provided for @serviceFormEditTitle.
   ///
   /// In en, this message translates to:
-  /// **'Edit service'**
+  /// **'Edit listing'**
   String get serviceFormEditTitle;
 
   /// No description provided for @serviceFormTitleLabel.
   ///
   /// In en, this message translates to:
-  /// **'Service title'**
+  /// **'Listing title'**
   String get serviceFormTitleLabel;
 
   /// No description provided for @serviceFormTitleHint.
@@ -2747,7 +2765,7 @@ abstract class AppLocalizations {
   /// No description provided for @serviceFormPublish.
   ///
   /// In en, this message translates to:
-  /// **'Publish this service'**
+  /// **'Publish this listing'**
   String get serviceFormPublish;
 
   /// No description provided for @serviceFormPublishSubtitle.
@@ -2765,7 +2783,7 @@ abstract class AppLocalizations {
   /// No description provided for @serviceFormCreate.
   ///
   /// In en, this message translates to:
-  /// **'Create service'**
+  /// **'Create listing'**
   String get serviceFormCreate;
 
   /// No description provided for @serviceFormPhotoError.
@@ -3317,7 +3335,7 @@ abstract class AppLocalizations {
   /// No description provided for @servicesOffered.
   ///
   /// In en, this message translates to:
-  /// **'Services offered'**
+  /// **'Listings'**
   String get servicesOffered;
 
   /// No description provided for @bookingAddressLabel.
@@ -4217,7 +4235,7 @@ abstract class AppLocalizations {
   /// No description provided for @identityStatusNoneBody.
   ///
   /// In en, this message translates to:
-  /// **'Get the « Verified profile » badge so clients can trust you before booking.'**
+  /// **'Get the “Verified profile” badge so clients can trust you before booking.'**
   String get identityStatusNoneBody;
 
   /// No description provided for @identityStatusStartCta.
@@ -4325,7 +4343,7 @@ abstract class AppLocalizations {
   /// No description provided for @hubIdentityVerifySub.
   ///
   /// In en, this message translates to:
-  /// **'Get the « Verified profile » badge'**
+  /// **'Get the “Verified profile” badge'**
   String get hubIdentityVerifySub;
 
   /// No description provided for @hubIdentityActionRequiredSub.
@@ -4849,6 +4867,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This booking is cancelled.'**
   String get statusLineCancelled;
+
+  /// No description provided for @statusLineRejectedProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'You declined this request.'**
+  String get statusLineRejectedProvider;
+
+  /// No description provided for @statusLineCancelledByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You cancelled this booking.'**
+  String get statusLineCancelledByYou;
+
+  /// No description provided for @statusLineCancelledByClient.
+  ///
+  /// In en, this message translates to:
+  /// **'The client cancelled this booking.'**
+  String get statusLineCancelledByClient;
+
+  /// No description provided for @statusLineCancelledByProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'The provider cancelled this booking.'**
+  String get statusLineCancelledByProvider;
 
   /// No description provided for @statusLineExpired.
   ///

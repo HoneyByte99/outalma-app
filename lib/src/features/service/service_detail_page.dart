@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../shared/empty_state_view.dart';
 import '../shared/glass_footer.dart';
 import '../shared/rating_format.dart';
 
@@ -840,43 +841,24 @@ class _ServiceDetailLoadingState extends State<_ServiceDetailLoading>
 class _ServiceDetailError extends StatelessWidget {
   const _ServiceDetailError({this.onRetry});
 
+  /// Set for a load failure; null when the listing does not exist.
   final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final oc = context.oc;
     return Scaffold(
-      backgroundColor: oc.background,
+      backgroundColor: context.oc.background,
       appBar: AppBar(),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xxxl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.error_outline, size: 56, color: oc.icons),
-              const SizedBox(height: AppSpacing.l),
-              Text(
-                l10n.serviceNotFound,
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              const SizedBox(height: AppSpacing.s),
-              if (onRetry != null)
-                ElevatedButton.icon(
-                  onPressed: onRetry,
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: Text(l10n.retry),
-                )
-              else
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(l10n.back),
-                ),
-            ],
-          ),
-        ),
-      ),
+      body: onRetry != null
+          ? EmptyStateView.error(onRetry: onRetry)
+          : EmptyStateView(
+              icon: Icons.search_off_rounded,
+              message: l10n.serviceNotFound,
+              actionLabel: l10n.back,
+              actionIcon: Icons.arrow_back_rounded,
+              onAction: () => Navigator.of(context).pop(),
+            ),
     );
   }
 }

@@ -32,6 +32,7 @@ import '../../domain/utils/distance.dart';
 import '../review/rating_summary.dart';
 import '../review/review_form_page.dart';
 import '../profile/change_phone_sheet.dart';
+import '../shared/empty_state_view.dart';
 import '../shared/service_title.dart';
 import '../shared/booking_status_pill.dart';
 import '../shared/gender_icon.dart';
@@ -83,7 +84,9 @@ class BookingDetailPage extends ConsumerWidget {
 
     return bookingAsync.when(
       loading: () => const _DetailLoading(),
-      error: (_, __) => const _DetailError(),
+      error: (_, __) => _DetailError(
+        onRetry: () => ref.invalidate(bookingDetailProvider(bookingId)),
+      ),
       data: (booking) {
         if (booking == null) return const _DetailError();
         return _DetailContent(booking: booking);
@@ -1230,6 +1233,17 @@ class _StatusHeader extends StatelessWidget {
   final Booking booking;
   final bool asProvider;
 
+  /// Who cancelled, said from the reader's side.
+  String _cancelledLine(AppLocalizations l10n) {
+    final by = booking.cancelledBy;
+    final me = asProvider ? booking.providerId : booking.customerId;
+    if (by == null) return l10n.statusLineCancelled;
+    if (by == me) return l10n.statusLineCancelledByYou;
+    if (by == booking.customerId) return l10n.statusLineCancelledByClient;
+    if (by == booking.providerId) return l10n.statusLineCancelledByProvider;
+    return l10n.statusLineCancelled;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -1249,7 +1263,8 @@ class _StatusHeader extends StatelessWidget {
             : l10n.statusLineInProgress,
       BookingStatus.done =>
         booking.autoClosed ? l10n.timelineAutoClosed : l10n.statusLineDone,
-      BookingStatus.rejected => l10n.statusLineRejected,
+      BookingStatus.rejected =>
+        asProvider ? l10n.statusLineRejectedProvider : l10n.statusLineRejected,
       BookingStatus.cancelled =>
         booking.expired
             ? l10n.statusLineExpired
@@ -1257,7 +1272,7 @@ class _StatusHeader extends StatelessWidget {
             ? (asProvider
                   ? l10n.statusLineServiceRemovedProvider
                   : l10n.statusLineServiceRemoved)
-            : l10n.statusLineCancelled,
+            : _cancelledLine(l10n),
       BookingStatus.unknown => null,
     };
     return Column(
@@ -1850,38 +1865,32 @@ class _DetailLoading extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.bookingTitle)),
+      appBar: AppBar(title: Text(l10n.bookingDetailTitle)),
       body: const Center(child: CircularProgressIndicator()),
     );
   }
 }
 
 class _DetailError extends StatelessWidget {
-  const _DetailError();
+  const _DetailError({this.onRetry});
+
+  /// Set for a load failure; null when the booking does not exist.
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.bookingTitle)),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.error_outline, size: 56, color: context.oc.icons),
-            const SizedBox(height: 16),
-            Text(
-              l10n.bookingNotFound,
-              style: Theme.of(context).textTheme.titleSmall,
+      appBar: AppBar(title: Text(l10n.bookingDetailTitle)),
+      body: onRetry != null
+          ? EmptyStateView.error(onRetry: onRetry)
+          : EmptyStateView(
+              icon: Icons.search_off_rounded,
+              message: l10n.bookingNotFound,
+              actionLabel: l10n.back,
+              actionIcon: Icons.arrow_back_rounded,
+              onAction: () => Navigator.of(context).pop(),
             ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(l10n.back),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
