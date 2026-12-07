@@ -22,6 +22,6 @@ final myIdentityVerificationProvider =
     StreamProvider.autoDispose<IdentityVerificationRecord?>((ref) {
       final auth = ref.watch(authNotifierProvider).valueOrNull;
       final uid = auth is AuthAuthenticated ? auth.user.id : null;
-      if (uid == null) return const Stream.empty();
+      if (uid == null) return Stream.value(null);
       return ref.watch(identityVerificationRepositoryProvider).watchLatest(uid);
     });

@@ -910,6 +910,7 @@ class _AccountSection extends ConsumerWidget {
           final oc = context.oc;
           final l10n = AppLocalizations.of(context)!;
           final messenger = ScaffoldMessenger.of(context);
+          final router = GoRouter.of(context);
           final confirmed = await showConfirmSheet(
             context,
             title: l10n.signOutTitle,
@@ -921,6 +922,8 @@ class _AccountSection extends ConsumerWidget {
           if (confirmed) {
             try {
               await ref.read(authNotifierProvider.notifier).signOut();
+              // Back to the public home, not to a sign-in that returns to Profil.
+              router.go(AppRoutes.home);
             } catch (_) {
               messenger.showSnackBar(
                 SnackBar(
@@ -1099,6 +1102,7 @@ class _DeleteAccountSection extends ConsumerWidget {
     AppLocalizations l10n,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
     final confirmed = await showConfirmSheet(
       context,
       title: l10n.accountDeleteTitle,
@@ -1110,6 +1114,7 @@ class _DeleteAccountSection extends ConsumerWidget {
     if (!confirmed) return;
     try {
       await ref.read(authNotifierProvider.notifier).deleteAccount();
+      router.go(AppRoutes.home);
       messenger.showSnackBar(SnackBar(content: Text(l10n.accountDeleted)));
     } catch (_) {
       messenger.showSnackBar(

@@ -53,7 +53,7 @@ final _stableChatUidProvider = Provider<String?>((ref) {
 /// Watches all chats for the currently authenticated user, sorted by activity.
 final userChatsProvider = StreamProvider<List<Chat>>((ref) {
   final uid = ref.watch(_stableChatUidProvider);
-  if (uid == null) return const Stream.empty();
+  if (uid == null) return Stream.value(const []);
   return ref.watch(chatRepositoryProvider).watchForUser(uid);
 });
 

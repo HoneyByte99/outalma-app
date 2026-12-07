@@ -24,7 +24,7 @@ final notificationPermissionProvider = FutureProvider<AuthorizationStatus>((
 /// Stream of the current user's notifications, newest first, capped at 50.
 final notificationsProvider = StreamProvider<List<AppNotification>>((ref) {
   final authState = ref.watch(authNotifierProvider).valueOrNull;
-  if (authState is! AuthAuthenticated) return const Stream.empty();
+  if (authState is! AuthAuthenticated) return Stream.value(const []);
   final db = ref.watch(firestoreProvider);
   return FirestoreCollections.notifications(db: db, uid: authState.user.id)
       .orderBy('createdAt', descending: true)

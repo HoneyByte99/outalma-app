@@ -12,6 +12,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'firebase_options.dart';
 import 'src/app/app.dart';
+import 'src/application/auth/auth_providers.dart';
 import 'src/application/onboarding/onboarding_provider.dart';
 import 'src/core/utils/crash_reporting.dart';
 import 'src/data/firebase_emulators.dart';
@@ -84,12 +85,25 @@ Future<void> main() async {
         };
       }
 
-      FlutterNativeSplash.remove();
+      final container = ProviderContainer(
+        overrides: [onboardingDoneProvider.overrideWith((_) => onboardingDone)],
+      );
+      // The splash stays until the session is known, so a signed-in user never
+      // sees the guest home first; a slow network cannot hold it past 4 s.
+      var splashGone = false;
+      void dropSplash() {
+        if (splashGone) return;
+        splashGone = true;
+        FlutterNativeSplash.remove();
+      }
+
+      container.listen(authNotifierProvider, (_, next) {
+        if (!next.isLoading) dropSplash();
+      }, fireImmediately: true);
+      Timer(const Duration(seconds: 4), dropSplash);
       runApp(
-        ProviderScope(
-          overrides: [
-            onboardingDoneProvider.overrideWith((_) => onboardingDone),
-          ],
+        UncontrolledProviderScope(
+          container: container,
           child: const OutalmaServiceApp(),
         ),
       );

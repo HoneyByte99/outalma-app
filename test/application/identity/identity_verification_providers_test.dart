@@ -65,7 +65,7 @@ void main() {
     expect(record!.status, IdentityStatus.approved);
   });
 
-  test('emits nothing while unauthenticated (no uid to read)', () async {
+  test('reads no file while unauthenticated, and says there is none', () async {
     final container = ProviderContainer(
       overrides: [
         firestoreProvider.overrideWithValue(FakeFirebaseFirestore()),
@@ -78,8 +78,9 @@ void main() {
 
     await container.read(authNotifierProvider.future);
     await Future<void>.delayed(Duration.zero);
-    // An empty stream never produces a value: the state stays loading rather
-    // than reading a file for a user that is not there.
-    expect(container.read(myIdentityVerificationProvider).isLoading, isTrue);
+    // No uid, no read: the answer is no file, never the previous account's.
+    final state = container.read(myIdentityVerificationProvider);
+    expect(state.hasValue, isTrue);
+    expect(state.value, isNull);
   });
 }

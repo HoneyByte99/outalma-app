@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +11,8 @@ import '../../app/router.dart';
 import '../../application/auth/auth_providers.dart';
 import '../../application/auth/auth_state.dart';
 import '../../application/service/service_providers.dart';
+import '../../application/user/user_providers.dart';
+import '../../domain/enums/active_mode.dart';
 import '../../application/user/public_profile_providers.dart';
 import '../../domain/enums/category_id.dart';
 import '../../domain/models/service.dart';
@@ -130,9 +134,15 @@ class _ServiceDetailContent extends ConsumerWidget {
                         size: 18,
                         color: oc.primaryText,
                       ),
-                      onPressed: () => context.push(
-                        AppRoutes.report(type: 'service', id: service.id),
-                      ),
+                      onPressed: () => uid == null
+                          ? showAuthPrompt(
+                              context,
+                              reason: l10n.reportRequiresLogin,
+                              redirect: AppRoutes.serviceDetail(service.id),
+                            )
+                          : context.push(
+                              AppRoutes.report(type: 'service', id: service.id),
+                            ),
                     ),
                   ),
                 ),
@@ -700,13 +710,24 @@ class _BookingBottomBarState extends ConsumerState<_BookingBottomBar> {
 // Owner edit bottom bar
 // ---------------------------------------------------------------------------
 
-class _EditBottomBar extends StatelessWidget {
+class _EditBottomBar extends ConsumerWidget {
   const _EditBottomBar({required this.serviceId});
 
   final String serviceId;
 
+  // Editing is a provider screen: switch first, or the router sends a client back home.
+  Future<void> _edit(BuildContext context, WidgetRef ref) async {
+    final router = GoRouter.of(context);
+    if (ref.read(activeModeProvider) != ActiveMode.provider) {
+      await ref
+          .read(authNotifierProvider.notifier)
+          .switchMode(ActiveMode.provider);
+    }
+    unawaited(router.push(AppRoutes.serviceEdit(serviceId)));
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final oc = context.oc;
     final bottomPadding = MediaQuery.of(context).padding.bottom;
@@ -722,7 +743,7 @@ class _EditBottomBar extends StatelessWidget {
         border: Border(top: BorderSide(color: oc.border)),
       ),
       child: ElevatedButton.icon(
-        onPressed: () => context.push(AppRoutes.serviceEdit(serviceId)),
+        onPressed: () => _edit(context, ref),
         icon: const Icon(Icons.edit_outlined, size: 18),
         label: Text(l10n.serviceEditListing),
       ),

@@ -16,7 +16,7 @@ final bookingRepositoryProvider = Provider<BookingRepository>((ref) {
 /// Returns an empty stream when unauthenticated.
 final customerBookingsProvider = StreamProvider<List<Booking>>((ref) {
   final authState = ref.watch(authNotifierProvider).valueOrNull;
-  if (authState is! AuthAuthenticated) return const Stream.empty();
+  if (authState is! AuthAuthenticated) return Stream.value(const []);
   return ref
       .watch(bookingRepositoryProvider)
       .watchForCustomer(authState.user.id);

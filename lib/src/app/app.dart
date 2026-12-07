@@ -77,6 +77,21 @@ class _OutalmaServiceAppState extends ConsumerState<OutalmaServiceApp> {
         ref.read(authNotifierProvider).valueOrNull is! AuthAuthenticated) {
       return;
     }
+    // The cascade that deletes a notification alongside its booking/chat is
+    // not instantaneous (see notification_providers.dart), so this system tap
+    // (taken with the app closed or backgrounded, unlike the in-app
+    // notifications list) can reach here after the target is already gone.
+    // Probe before anything, so a stale tap (or one for the previous account)
+    // neither opens a dead screen nor switches the current mode.
+    final exists = await notificationTargetExistsForData(
+      db: ref.read(firestoreProvider),
+      data: message.data,
+    );
+    if (!mounted) return;
+    if (!exists) {
+      showNotificationTargetGoneMessage(_messengerKey);
+      return;
+    }
     // Open in the role the notification concerns so the deep-link lands in the
     // right mode/tab (e.g. a provider's "new request" opens provider mode).
     final mode = activeModeForAudience(
@@ -92,20 +107,6 @@ class _OutalmaServiceAppState extends ConsumerState<OutalmaServiceApp> {
     await Future<void>.delayed(const Duration(milliseconds: 350));
     if (!mounted) return;
 
-    // The cascade that deletes a notification alongside its booking/chat is
-    // not instantaneous (see notification_providers.dart), so this system tap
-    // (taken with the app closed or backgrounded, unlike the in-app
-    // notifications list) can reach here after the target is already gone.
-    // Probe before pushing so a stale tap doesn't open a dead screen.
-    final exists = await notificationTargetExistsForData(
-      db: ref.read(firestoreProvider),
-      data: message.data,
-    );
-    if (!mounted) return;
-    if (!exists) {
-      showNotificationTargetGoneMessage(_messengerKey);
-      return;
-    }
     unawaited(ref.read(routerProvider).push(route));
   }
 

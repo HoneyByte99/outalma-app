@@ -27,7 +27,7 @@ final providerRepositoryProvider = Provider<ProviderRepository>((ref) {
 /// Current user's provider profile: null if they haven't activated yet.
 final currentProviderProfileProvider = StreamProvider<ProviderProfile?>((ref) {
   final uid = ref.watch(_stableUidProvider);
-  if (uid == null) return const Stream.empty();
+  if (uid == null) return Stream.value(null);
   return ref.watch(providerRepositoryProvider).watchByUid(uid);
 });
 
@@ -49,14 +49,14 @@ final providerProfileByIdProvider = StreamProvider.autoDispose
 /// Current provider's own services.
 final providerServicesProvider = StreamProvider<List<Service>>((ref) {
   final uid = ref.watch(_stableUidProvider);
-  if (uid == null) return const Stream.empty();
+  if (uid == null) return Stream.value(const []);
   return ref.watch(serviceRepositoryProvider).watchForProvider(uid);
 });
 
 /// Incoming booking requests for the current provider (status = requested).
 final providerInboxProvider = StreamProvider<List<Booking>>((ref) {
   final uid = ref.watch(_stableUidProvider);
-  if (uid == null) return const Stream.empty();
+  if (uid == null) return Stream.value(const []);
   return ref
       .watch(bookingRepositoryProvider)
       .watchForProvider(uid)
@@ -69,7 +69,7 @@ final providerInboxProvider = StreamProvider<List<Booking>>((ref) {
 /// Active bookings for the current provider (accepted + in_progress).
 final providerActiveBookingsProvider = StreamProvider<List<Booking>>((ref) {
   final uid = ref.watch(_stableUidProvider);
-  if (uid == null) return const Stream.empty();
+  if (uid == null) return Stream.value(const []);
   return ref
       .watch(bookingRepositoryProvider)
       .watchForProvider(uid)
@@ -89,7 +89,7 @@ final providerActiveBookingsProvider = StreamProvider<List<Booking>>((ref) {
 /// done entries, the provider→client review flow.
 final providerCompletedBookingsProvider = StreamProvider<List<Booking>>((ref) {
   final uid = ref.watch(_stableUidProvider);
-  if (uid == null) return const Stream.empty();
+  if (uid == null) return Stream.value(const []);
   return ref
       .watch(bookingRepositoryProvider)
       .watchForProvider(uid)
@@ -117,7 +117,7 @@ final publicProviderServicesProvider = StreamProvider.autoDispose
 /// All bookings the current user has received as provider (full history).
 final providerBookingHistoryProvider = StreamProvider<List<Booking>>((ref) {
   final uid = ref.watch(_stableUidProvider);
-  if (uid == null) return const Stream.empty();
+  if (uid == null) return Stream.value(const []);
   return ref.watch(bookingRepositoryProvider).watchForProvider(uid);
 });
 
@@ -194,7 +194,7 @@ final providerStatsAsyncProvider = Provider<AsyncValue<ProviderStats>>((ref) {
 /// Current provider's blocked slots.
 final providerBlockedSlotsProvider = StreamProvider<List<BlockedSlot>>((ref) {
   final uid = ref.watch(_stableUidProvider);
-  if (uid == null) return const Stream.empty();
+  if (uid == null) return Stream.value(const []);
   return ref.watch(providerRepositoryProvider).watchBlockedSlots(uid);
 });
 
